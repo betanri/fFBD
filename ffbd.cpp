@@ -1,5 +1,5 @@
 // ffbd.cpp -- dedicated MCMC sampler for the Fast FBD model of FBD/tree/fast_fbd_test/rev/fbd_run_root.Rev.
-// C++17, standard library only. See README.md and MANUAL.md. Input file written by scripts/ffbd_convert.py.
+// C++17, standard library only. See README.md. Input file written by scripts/ffbd_convert.py.
 //
 // Model (matches RevBayes 1.3.2 dnBDSTP(rootAge|originAge, lambda, mu, psi, rho, r=0, taxa) inside dnConstrainedTopology):
 // - FBD density as in BirthDeathSamplingTreatmentProcess::computeLnProbabilityTimes + lnProbTreeShape.
@@ -441,7 +441,7 @@ void Chain::init() {
     if (!hasClock) { K = 0; J = 0; bpar.clear(); bch.clear(); tb.clear(); obs.clear(); se.clear(); lnSe.clear(); }
     // clock model: the input's rate_prior (exp or ucln) unless --clock is given
     clk = ucln ? 1 : 0;
-    if (opt.clock.empty() && hasClock && !ucln) fprintf(stderr, "WARNING: no --clock given; using exp. Fit the clocks first and set the best one (MANUAL.md, Choosing the clock).\n");
+    if (opt.clock.empty() && hasClock && !ucln) fprintf(stderr, "WARNING: no --clock given; using exp. Fit the clocks first and set the best one (README, Choosing the clock).\n");
     if (!opt.clock.empty()) {
         const char *cn[] = {"exp", "ln", "gam", "igr", "acln"}; clk = -1;
         for (int i = 0; i < 5; i++) if (opt.clock == cn[i]) clk = i;
