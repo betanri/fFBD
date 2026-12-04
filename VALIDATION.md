@@ -1,6 +1,6 @@
 # Validation of fFBD: details
 
-This file holds the settings and numbers behind the [README Validation section](README.md#validation), which gives the plain-language questions, the approach and the references. Tests are numbered the same way in both. "RevBayes" means RevBayes 1.3.2 and "MrBayes" means MrBayes 3.2.7. Result files and figures are in `validation/` and the scripts are in `scripts/`.
+This file holds the settings and numbers behind the [README Validation section](README.md#validation-how-ffbd-was-tested), which gives the plain-language questions, the approach and the references. Tests are numbered the same way in both. "RevBayes" means RevBayes 1.3.2 and "MrBayes" means MrBayes 3.2.7. Result files and figures are in `validation/` and the scripts are in `scripts/`.
 
 **Data labels.** fFBD's data are a phylogram estimated from the DNA: branch lengths of the fixed living-species tree, in substitutions per site, with standard errors from bootstrapping the alignment. The dating works from these numbers, not from the alignment's sites.
 
