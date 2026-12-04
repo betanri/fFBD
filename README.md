@@ -4,14 +4,54 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
 
 > **Status: research software, not yet published.** The math and the sampling have passed strict tests. fFBD (given a phylogram) matches full-DNA FBD (given the DNA) on two test clades. On simulated trees it dated nodes more accurately than seven node-dating methods. See [How we know it works](#how-we-know-it-works) before using results.
 
-## Where to start
+## Contents
 
-| If you want to | Read |
-|---|---|
-| Know what fFBD is and whether to trust it | This page |
-| Run it on your own data | [MANUAL.md](MANUAL.md): inputs, options, the model, choosing the clock |
-| See the evidence in plain language | [VALIDATION.md](VALIDATION.md): seven questions, each with why it matters, how it was tested and the answer |
-| Check a number or rerun a test | [validation/README.md](validation/README.md): the settings, numbers and result files of every test |
+**This page**
+
+- [The idea](#the-idea)
+- [What goes in and what comes out](#what-goes-in-and-what-comes-out)
+    - [What is fixed and what is estimated](#what-is-fixed-and-what-is-estimated)
+- [How we know it works](#how-we-know-it-works)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Known limits](#known-limits)
+- [Citation and license](#citation-and-license)
+
+**[Manual](MANUAL.md): how to run it**
+
+- [What you need](MANUAL.md#what-you-need)
+    - [Branch lengths and their standard errors](MANUAL.md#branch-lengths-and-their-standard-errors)
+    - [The input file](MANUAL.md#the-input-file)
+    - [Crown and stem rules](MANUAL.md#crown-and-stem-rules)
+    - [Clades of fossils](MANUAL.md#clades-of-fossils)
+    - [Node calibrations](MANUAL.md#node-calibrations)
+- [Tree uncertainty](MANUAL.md#tree-uncertainty)
+- [Main options](MANUAL.md#main-options)
+    - [Heated chains](MANUAL.md#heated-chains)
+- [The model](MANUAL.md#the-model)
+    - [The clock model (rate changes across branches)](MANUAL.md#the-clock-model-rate-changes-across-branches)
+    - [The skyline model (rate changes through time)](MANUAL.md#the-skyline-model-rate-changes-through-time)
+- [Choosing the model](MANUAL.md#choosing-the-model)
+    - [Choosing the clock](MANUAL.md#choosing-the-clock)
+    - [Choosing the rate model](MANUAL.md#choosing-the-rate-model)
+
+**[Validation](VALIDATION.md): how we know it works**
+
+- [Short answers](VALIDATION.md#short-answers)
+- [Where the likelihood comes from](VALIDATION.md#where-the-likelihood-comes-from)
+- [Three kinds of data](VALIDATION.md#three-kinds-of-data)
+- [1. Does fFBD compute the FBD probability correctly?](VALIDATION.md#1-does-ffbd-compute-the-fbd-probability-correctly)
+- [2. When the true answer is known, does it find it?](VALIDATION.md#2-when-the-true-answer-is-known-does-it-find-it)
+- [3. Does an independent program give the same answer?](VALIDATION.md#3-does-an-independent-program-give-the-same-answer)
+- [4. Does the phylogram shortcut give the same dates as the DNA?](VALIDATION.md#4-does-the-phylogram-shortcut-give-the-same-dates-as-the-dna)
+- [5. What changes the dates more than the shortcut does?](VALIDATION.md#5-what-changes-the-dates-more-than-the-shortcut-does)
+- [6. Does it work on large trees?](VALIDATION.md#6-does-it-work-on-large-trees)
+- [7. Does using every fossil give better dates than node dating?](VALIDATION.md#7-does-using-every-fossil-give-better-dates-than-node-dating)
+- [What the validation shows, and what it does not](VALIDATION.md#what-the-validation-shows-and-what-it-does-not)
+- [Why fFBD may do better than full-DNA FBD on real data](VALIDATION.md#why-ffbd-may-do-better-than-full-dna-fbd-on-real-data)
+- [Reproducing the tests](VALIDATION.md#reproducing-the-tests)
+- [References](VALIDATION.md#references)
+- [Settings, numbers and result files of every test](validation/README.md)
 
 ## The idea
 
