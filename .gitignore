@@ -5,3 +5,4 @@ runs/
 *.trees
 *.ckp
 .DS_Store
+__pycache__/
