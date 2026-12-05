@@ -1,0 +1,155 @@
+Rate diffusion through time (--rate-diffusion): checks
+================================================================================
+Model: on a grid of fixed shift times, the log of speciation and of extinction takes a random step from one interval to
+the next (geometric Brownian motion through time, after Quintero et al. 2025): oldest interval ~ Exp(10);
+ln V[i] ~ Normal(ln V[i+1] + alpha dt, sigma^2 dt); sigma ~ Exp(R), alpha ~ Normal(0, S). All lineages share the rates.
+Scripts: scripts/sbc_sky.py --diffusion R,S (SBC; `analyze DIR` prints the tests), scripts/diffusion_study.py (recovery
+study), scripts/fbdd_tapestree.jl (Tapestree on ffbd trees), tests/run_tests.sh (cache checks). Chi-square on 20 bins
+and KS on the normalised ranks; Bonferroni threshold 0.05 / number of quantities.
+
+1. No new option: same output as the previous release
+   32 run settings (4 examples: bears, example, crown/stem, fossil clade; x default, --no-data, fixed shifts 20,60 with
+   lambda,mu, free:2 with 3 heated copies; x gamma and exponential clocks; 300,000 proposals): .log and .trees
+   byte-identical. ffbd_sim: outputs for the old settings identical to the previous simulator.
+
+2. Cache check after every proposal (--check-every-step), tests/run_tests.sh section 7
+   10 runs (lambda,mu / lambda only / mu only with no drift / sigma fixed at 0.1 / 3 heated copies; gamma and
+   autocorrelated-lognormal clocks), no error. Run resumed from a checkpoint with the check on: no error.
+   Stepping-stone run with the powers on the FBD density: runs. `make test`: all tests passed.
+
+3. Prior (FBD density and data off, grid of 9 shifts, prior R,S = 4,0.05)
+   sigma mean 0.2502, sd 0.2503 (prior: 0.25, 0.25). alpha sd 0.0500 (prior 0.05). Variance of the standardized
+   steps 0.98 to 1.02 (prior 1). Oldest interval mean 0.099 (prior 0.1).
+
+4. SBC (ffbd_sim draws sigma, alpha, the oldest interval and every step from the prior; 3 or 4 intervals)
+   Every run is listed. "first" = the first version of the moves; "final" = with the two moves of section 5.
+   run  setting                                                    moves  reps   smallest p (chi2, KS)   threshold
+   A    shifts 5,10; sigma ~ Exp(10), alpha ~ N(0, 0.05)            first  1000   0.0455, 0.0131          0.0022  passed
+   B    shifts 5,10; sigma ~ Exp(3), alpha ~ N(0, 0.1)              first  1000   0.0059, 0.0122          0.0022  passed
+   C    shifts 4,8,12; priors as A; no data                         first  1000   0.0029, 0.0068          0.0019  passed
+   D    shifts 5,10; psi shared; sigma ~ Exp(10); no drift          first  1000   0.0002, 0.1774          0.0026  FAILED
+        (extinction_rate[3], chi2 48.96; KS p 0.22, mean rank 0.492: no shape in the ranks)
+   D    new seeds; stopped when the moves changed                   first   907   0.0840, 0.1164          0.0026  passed
+   A    new seeds                                                   final  1000   0.0513, 0.0148          0.0022  passed
+   B    new seeds                                                   final  1000   0.0629, 0.1214          0.0022  passed
+   C    new seeds                                                   final  1000   0.0044, 0.0562          0.0019  passed
+   D    new seeds; 2,000 replicates decided before any result       final  2000   0.1466, 0.0906          0.0026  passed
+        (extinction_rate[3]: chi2 p 0.688, KS p 0.396)
+   Diffusion parameters, final moves (chi2 p / KS p):
+        A  sigma_lambda 0.60 / 0.51   alpha_lambda 0.98 / 0.91   sigma_mu 0.42 / 0.23   alpha_mu 0.84 / 0.88
+        B  sigma_lambda 0.17 / 0.66   alpha_lambda 0.77 / 0.35   sigma_mu 0.35 / 0.39   alpha_mu 0.62 / 0.84
+        C  sigma_lambda 0.34 / 0.23   alpha_lambda 0.40 / 0.70   sigma_mu 0.21 / 0.47   alpha_mu 0.035 / 0.47
+        D  sigma_lambda 0.51 / 0.11   sigma_mu 0.77 / 0.90
+
+5. Mixing: moves that keep the standardized steps fixed
+   With the first moves (sigma or alpha changed with the rates fixed; all rates of one kind scaled together), sigma
+   could stay near 1e-4 for about a fifth of a run (recovery study, speciation_falls tree 9). Half of the sigma and
+   alpha proposals now rebuild the rates from the oldest interval so that the standardized steps stay the same.
+   60 diffusion fits of section 6, smallest effective sample size over 9 quantities (4 diffusion parameters, youngest
+   and oldest speciation and extinction rate, root age; 451 samples per run):
+                 median   worst   runs below 55   runs below 100
+   first moves   197      8       8               13
+   final moves   270      37      2               6
+   The lowest values left are root ages (37, 37, 70) and the oldest extinction rate (74, 97).
+
+6. Recovery study (scripts/diffusion_study.py run OUTDIR 15 --gens 40000000)
+   60 trees simulated forward, 15 per scenario: 10 intervals of 10 Myr, root 100 Ma, psi 0.01, rho 0.5, exponential
+   clock, exact phylogram. No tree-size filter (4 to 1,500 living species kept): 11 to 836 living species (median 122),
+   9 to 752 fossils (median 93). Fits: constant rates; independent intervals (--rate-shifts 10,...,90 --shift-rates
+   lambda,mu); diffusion (the same plus --rate-diffusion lambda,mu; default priors sigma ~ Exp(9.49), alpha ~
+   N(0, 0.0111)). Scenarios (youngest to oldest interval):
+     constant           lambda 0.10, mu 0.06
+     speciation_falls   lambda 0.06 ... 0.16 (linear), mu 0.06
+     extinction_rises   lambda 0.10, mu 0.09 ... 0.02 (linear)
+     one_sharp_shift    lambda 0.07 after 50 Ma, 0.15 before; mu 0.06
+
+   Rate levels and node ages. error = mean over the 10 intervals of |ln(posterior median / true rate)|; cov = share of
+   intervals (or nodes) whose 95% interval holds the truth; width = mean ln(upper / lower) of the 95% interval;
+   age_err = mean |median - true| / 100 Myr.
+   scenario          fit          trees  speciation_err  speciation_cov  speciation_width  extinction_err  extinction_cov  extinction_width  age_err  age_cov  age_width_Myr
+   constant          const        15     0.450           0.600           0.834             1.048           0.733           3.613             0.0433   0.931    23.06
+   constant          independent  15     0.362           0.987           3.505             0.442           1.000           4.672             0.0425   0.948    22.29
+   constant          diffusion    15     0.604           0.627           1.449             1.600           0.647           5.085             0.0425   0.951    23.18
+   speciation_falls  const        15     0.785           0.107           0.548             1.815           0.067           3.678             0.0489   0.948    23.81
+   speciation_falls  independent  15     0.375           0.947           2.883             0.571           0.973           4.500             0.0516   0.937    24.31
+   speciation_falls  diffusion    15     0.497           0.607           1.135             1.238           0.500           3.808             0.0504   0.944    24.64
+   extinction_rises  const        15     0.442           0.333           0.720             0.732           0.627           2.549             0.0443   0.940    22.14
+   extinction_rises  independent  15     0.351           0.973           3.200             0.451           0.993           4.502             0.0468   0.935    22.90
+   extinction_rises  diffusion    15     0.429           0.793           1.330             0.839           0.820           3.888             0.0449   0.940    22.84
+   one_sharp_shift   const        15     0.757           0.167           0.508             1.470           0.067           2.559             0.0505   0.926    23.88
+   one_sharp_shift   independent  15     0.419           0.913           2.689             0.635           0.947           4.384             0.0508   0.943    24.08
+   one_sharp_shift   diffusion    15     0.410           0.707           1.145             0.897           0.740           3.005             0.0510   0.933    24.57
+
+   Diffusion fit, median over trees of the posterior medians:
+   constant          sigma_speciation 0.043  drift_speciation +0.0011  sigma_extinction 0.062  drift_extinction -0.0025
+   speciation_falls  sigma_speciation 0.043  drift_speciation -0.0074  sigma_extinction 0.060  drift_extinction -0.0014
+   extinction_rises  sigma_speciation 0.046  drift_speciation -0.0009  sigma_extinction 0.058  drift_extinction +0.0007
+   one_sharp_shift   sigma_speciation 0.072  drift_speciation -0.0075  sigma_extinction 0.066  drift_extinction -0.0020
+
+   Trend of a rate = slope of ln rate on time over the 10 intervals, per Myr (positive: rises towards the present),
+   for every posterior sample. error = mean |median - true|; width = mean width of the 95% interval; covered = trees
+   whose 95% interval holds the true trend; rise / fall = trees whose 95% interval is wholly above / below zero.
+   scenario          fit          rate        trees  true_trend  mean_estimate  error   width   covered  rise_detected  fall_detected
+   constant          independent  speciation  15     +0.0000     -0.0008        0.0024  0.0330  15       0              0
+   constant          independent  extinction  15     +0.0000     +0.0000        0.0025  0.0531  15       0              0
+   constant          diffusion    speciation  15     +0.0000     +0.0022        0.0031  0.0243  15       0              0
+   constant          diffusion    extinction  15     +0.0000     -0.0037        0.0039  0.0580  15       0              0
+   speciation_falls  independent  speciation  15     -0.0107     -0.0097        0.0028  0.0284  15       0              1
+   speciation_falls  independent  extinction  15     +0.0000     -0.0017        0.0047  0.0513  15       0              0
+   speciation_falls  diffusion    speciation  15     -0.0107     -0.0095        0.0026  0.0174  15       0              9
+   speciation_falls  diffusion    extinction  15     +0.0000     -0.0018        0.0033  0.0484  15       0              0
+   extinction_rises  independent  speciation  15     +0.0000     -0.0037        0.0038  0.0302  15       0              0
+   extinction_rises  independent  extinction  15     +0.0159     +0.0028        0.0131  0.0503  15       0              0
+   extinction_rises  diffusion    speciation  15     +0.0000     -0.0027        0.0032  0.0191  14       0              1
+   extinction_rises  diffusion    extinction  15     +0.0159     +0.0019        0.0140  0.0481  14       0              0
+   one_sharp_shift   independent  speciation  15     -0.0115     -0.0124        0.0040  0.0256  14       0              7
+   one_sharp_shift   independent  extinction  15     +0.0000     -0.0028        0.0044  0.0500  15       0              0
+   one_sharp_shift   diffusion    speciation  15     -0.0115     -0.0123        0.0033  0.0153  14       0              13
+   one_sharp_shift   diffusion    extinction  15     +0.0000     -0.0004        0.0039  0.0427  15       0              0
+
+   Mean over trees of the posterior median rate per interval: validation/plotdata_diffusion_rates.tsv (figure
+   validation/rate_diffusion_recovery.png).
+
+7. Model choice by marginal likelihood (the 60 trees of section 6; --ss 100 --ss-power fbd --ss-gens 500000
+   --ss-burn 100000 --ss-every 500, burn-in 500,000; two seeds; pick = highest mean of the two seeds)
+   Per-tree values: validation/rate_diffusion_model_choice.tsv. lnBF = difference of stepping-stone estimates.
+   true scenario      picked: constant  independent  diffusion   median lnBF diffusion - independent (range)   diffusion - constant (range)
+   constant                   12        1            2           +3.5 (-0.8 to +10.8)                          -0.7 (-2.8 to +5.1)
+   speciation_falls           1         0            14          +4.5 (+0.3 to +15.1)                          +1.5 (-1.4 to +44.1)
+   extinction_rises           8         2            5           +2.8 (-1.9 to +6.4)                           -0.7 (-4.4 to +23.8)
+   one_sharp_shift            2         5            8           +1.7 (-40.2 to +10.2)                         +11.9 (-2.1 to +113.6)
+   Diffusion above independent intervals on 52 of 60 trees.
+   Seeds: same model picked by both seeds on 11, 9, 8 and 14 of 15 trees (42 of 60). Difference between the two seeds,
+   per scenario: median 0.57, 1.34, 0.79, 2.18 log units; largest 10.7, 37.1, 26.6, 66.7. Largest difference per tree:
+   median 1.3 (largest 5.7) on the 35 trees of up to 150 living species; median 7.9 (largest 66.7) on the 25 larger
+   trees. 100 powers are too few for the large trees; their picks are weak evidence.
+
+8. Per-lineage diffusion on the same data: Tapestree insane_gbmfbd (Quintero et al. 2025) on ffbd trees
+   Tapestree 0.4.2, Julia 1.9 (0.4.3 to 0.4.5 need Julia 1.10 or later). scripts/fbdd_tapestree.jl. 6 data sets of
+   section 6 (33 to 122 living species), 3 posterior trees each from the constant-rate fit, 100,000 iterations per tree,
+   20,000 burn-in, rho 0.5, default priors. ffbd tree files are read unchanged (a sampled ancestor is a fossil tip on a
+   zero-length branch). The paper ran 5.5 million iterations per tree: these are short runs, not a validation.
+   ffbd columns: diffusion fit of section 6. tapestree_alpha = drift of ln rate along lineages, per Myr, samples of the
+   3 trees pooled. tapestree_trend_of_mean_rate = slope of ln(mean rate of the lineages alive) over the 10 intervals.
+   data_set              fossils  rate        true_trend  ffbd_trend  ffbd_trend_95       ffbd_sigma  tapestree_trend_of_mean_rate  tapestree_alpha  tapestree_alpha_95  tapestree_sigma
+   extinction_rises r15  63       speciation  +0.0000     -0.0040     -0.0141 to +0.0068  0.056       +0.0025                       -0.0080          -0.0207 to +0.0048  0.091
+   extinction_rises r15  63       extinction  +0.0159     -0.0015     -0.0387 to +0.0232  0.062       +0.0521                       +0.0685          +0.0297 to +0.1287  0.158
+   extinction_rises r2   65       speciation  +0.0000     +0.0008     -0.0086 to +0.0105  0.041       +0.0074                       -0.0014          -0.0159 to +0.0093  0.094
+   extinction_rises r2   65       extinction  +0.0159     +0.0077     -0.0198 to +0.0295  0.058       +0.0451                       +0.0664          +0.0238 to +0.1117  0.143
+   extinction_rises r9   65       speciation  +0.0000     +0.0032     -0.0073 to +0.0137  0.081       +0.0060                       -0.0016          -0.0157 to +0.0135  0.083
+   extinction_rises r9   65       extinction  +0.0159     -0.0008     -0.0354 to +0.0223  0.061       +0.0204                       +0.0350          +0.0120 to +0.0926  0.146
+   speciation_falls r1   89       speciation  -0.0107     -0.0093     -0.0181 to +0.0001  0.036       -0.0007                       -0.0109          -0.0204 to -0.0023  0.085
+   speciation_falls r1   89       extinction  +0.0000     -0.0069     -0.0346 to +0.0158  0.065       +0.0277                       +0.0395          +0.0128 to +0.0901  0.163
+   speciation_falls r2   22       speciation  -0.0107     -0.0017     -0.0140 to +0.0133  0.043       -0.0045                       -0.0182          -0.0460 to -0.0009  0.110
+   speciation_falls r2   22       extinction  +0.0000     -0.0019     -0.0306 to +0.0202  0.064       +0.0028                       +0.0350          -0.0036 to +0.1069  0.206
+   speciation_falls r7   101      speciation  -0.0107     -0.0108     -0.0202 to -0.0007  0.112       -0.0055                       -0.0132          -0.0218 to -0.0023  0.082
+   speciation_falls r7   101      extinction  +0.0000     -0.0080     -0.0492 to +0.0189  0.073       +0.0329                       +0.0412          +0.0149 to +0.1016  0.145
+   Speciation: Tapestree's alpha excludes zero in 3 of 3 data sets where speciation falls (ffbd trend: 1 of 3) and in
+   0 of 3 where it is constant (ffbd: 0 of 3).
+   Extinction: Tapestree's alpha is positive in 6 of 6 and excludes zero in 5: the 3 with a true rise (2 to 4 times the
+   true slope) and 2 of the 3 with constant extinction. ffbd: no trend detected in any of the 6.
+   Run time: 6 to 18 minutes per tree (100,000 iterations; machine under heavy load from other jobs). About 5 ms per
+   iteration at 80 tips on an idle machine, so 5.5 million iterations would take about 8 hours per tree.
+
+9. Run time of the ffbd fits (speciation_falls tree 1: 122 living species, 89 fossils; 4 million proposals, same machine)
+   constant rates 1.0 s; independent intervals (9 shifts) 3.2 s; diffusion 3.6 s.

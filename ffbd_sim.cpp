@@ -12,6 +12,10 @@
 // Estimated shift times (as ffbd --rate-shifts free:K / lo:hi): 5th argument free:K:lo:hi draws K ordered times uniform on [lo, hi];
 // items lo:hi draw one time uniform on each window (plain numbers stay fixed). The times are drawn inside the rejection loop, jointly with
 // the rates, and appended to the truth line (all K times, youngest first).
+// Rate diffusion (as ffbd --rate-diffusion; fixed shift times): 7th argument diff:R:S. For lambda and mu (those that vary across intervals):
+// sigma ~ Exp(R), alpha ~ Normal(0, S) (S = 0: alpha = 0), oldest interval ~ Exp(10), then ln V[i] ~ Normal(ln V[i+1] + alpha dt_i, sigma^2 dt_i)
+// towards the present, dt_i = time between interval midpoints (oldest interval placed at its lower end). The input gets rate_diffusion and
+// diffusion_prior; the truth line gets sigma_lambda, sigma_mu, alpha_lambda, alpha_mu appended.
 // Fossil-only clade (environment FFBD_SIM_FOSSIL_CLADE=1): FOSSIL_1 and FOSSIL_3 must also form a clade of their own (inside {A,B,F1,F3});
 // the input gets the constraint cl_F13. Without it the output is unchanged.
 #include <algorithm>
@@ -39,8 +43,13 @@ static bool abortSim;
 static const bool fossilClade = getenv("FFBD_SIM_FOSSIL_CLADE") && atoi(getenv("FFBD_SIM_FOSSIL_CLADE")) == 1;
 
 static int newNode(int kind, double age, int l = -1, int r = -1) { nodes.push_back({l, r, age, kind}); return (int)nodes.size() - 1; }
+// Recursion guard: with rate diffusion a draw can have a very large lambda, and the nested calls would overflow the stack. A lineage
+// nested deeper than 20,000 events aborts the attempt (it is rejected like any other). Such a tree would have to end with 4 living
+// species and 3 fossils to be accepted, so the truncation is negligible; draws that stay below the limit are unchanged.
+static int simDepth = 0; struct DepthGuard { DepthGuard() { simDepth++; } ~DepthGuard() { simDepth--; } };
 static int sim(double t) {
     if (abortSim) return -1;
+    DepthGuard dg_; if (simDepth > 20000) { abortSim = true; return -1; }
     double a, l = lam, m = mu, p = psi_;
     if (shiftT.empty()) a = t - EXP(l + m + p);
     else { // waiting time across intervals (memoryless: on reaching a shift, draw again with the younger interval's rates)
@@ -82,6 +91,8 @@ int main(int argc, char **argv) {
     int nI = (int)shiftT.size() + 1;
     bool varyW[3] = {true, true, true}; // optional 6th argument: which rates vary across intervals (as ffbd shift_rates); the others are shared
     if (argc > 6) { string a6 = argv[6]; varyW[0] = a6.find("lambda") != string::npos; varyW[1] = a6.find("mu") != string::npos; varyW[2] = a6.find("psi") != string::npos; }
+    bool diffuse = false; double dR = 10, dS = 0.05, dSg[2] = {0, 0}, dAl[2] = {0, 0};
+    if (argc > 7) { if (sscanf(argv[7], "diff:%lf:%lf", &dR, &dS) != 2 || estimated || shiftT.empty()) { fprintf(stderr, "diff:R:S needs fixed shift times\n"); return 2; } diffuse = true; }
     // fossil windows, label order fixed: F1 in [6,14], F2 in [2,16], F3 in [8,18]; labels: A,B,C,D,F1,F2,F3
     double wMin[3] = {6, 2, 8}, wMax[3] = {14, 16, 18};
     double se = 0.03;
@@ -92,6 +103,10 @@ int main(int argc, char **argv) {
         if (estK > 0) { for (auto &x : shiftT) x = eLo + U() * (eHi - eLo); sort(shiftT.begin(), shiftT.end()); }
         else if (estimated) for (size_t k = 0; k < shiftT.size(); k++) if (wHi[k] > wLo[k]) shiftT[k] = wLo[k] + U() * (wHi[k] - wLo[k]);
         if (!shiftT.empty()) { lamV.assign(nI, 0); muV.assign(nI, 0); psiV.assign(nI, 0); lamV[0] = lam; muV[0] = mu; psiV[0] = psi_; for (int i = 1; i < nI; i++) { lamV[i] = varyW[0] ? EXP(10) : lam; muV[i] = varyW[1] ? EXP(10) : mu; psiV[i] = varyW[2] ? EXP(10) : psi_; } }
+        if (diffuse) { auto mid = [&](int i) { return i == nI - 1 ? shiftT[nI - 2] : 0.5 * ((i ? shiftT[i - 1] : 0.0) + shiftT[i]); };
+            for (int w = 0; w < 2; w++) { if (!varyW[w]) continue; vector<double> &V = w ? muV : lamV; dSg[w] = EXP(dR); dAl[w] = dS > 0 ? NORM(0, dS) : 0.0;
+                for (int i = nI - 2; i >= 0; i--) { double dt = mid(i + 1) - mid(i); V[i] = exp(NORM(log(V[i + 1]) + dAl[w] * dt, dSg[w] * sqrt(dt))); } }
+            lam = lamV[0]; mu = muV[0]; }
         double rootAge = originMode ? 15.0 + 10.0 * U() : NORM(20, 2); if (rootAge < 1) continue;
         nodes.clear(); nExtant = nFossil = 0; abortSim = false;
         int rootId;
@@ -166,6 +181,7 @@ int main(int argc, char **argv) {
         else {
             fprintf(f, "rate_shifts"); for (double x : shiftT) fprintf(f, " %.17g", x); fprintf(f, "\n");
             if (argc > 6) fprintf(f, "shift_rates %s\n", argv[6]);
+            if (diffuse) fprintf(f, "rate_diffusion %s%s%s\ndiffusion_prior %.17g,%.17g\n", varyW[0] ? "lambda" : "", varyW[0] && varyW[1] ? "," : "", varyW[1] ? "mu" : "", dR, dS);
             const vector<double> *V[3] = {&lamV, &muV, &psiV}; const char *nm3[3] = {"init_lambda", "init_mu", "init_psi"};
             for (int w = 0; w < 3; w++) { fprintf(f, "%s", nm3[w]); for (double x : *V[w]) fprintf(f, " %.17g", x); fprintf(f, "\n"); }
             fprintf(f, "init_cond_age %.17g\ninit_clock %.17g\n", rootAge, m);
@@ -193,6 +209,7 @@ int main(int argc, char **argv) {
         printf("\t%d\t%.10g", nsa, nodes[rootId].age);
         if (!shiftT.empty()) { for (double x : lamV) printf("\t%.10g", x); for (double x : muV) printf("\t%.10g", x); for (double x : psiV) printf("\t%.10g", x); }
         if (estimated) for (double x : shiftT) printf("\t%.17g", x);
+        if (diffuse) printf("\t%.10g\t%.10g\t%.10g\t%.10g", dSg[0], dSg[1], dAl[0], dAl[1]);
         printf("\n");
         return 0;
     }

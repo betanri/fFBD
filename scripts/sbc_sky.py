@@ -4,6 +4,7 @@
   sbc_sky.py run NREP OUTDIR FFBD FFBD_SIM SEED --shifts T1,T2 [--vary lambda,mu,psi] [--origin] [--no-data] [--gens G] [--print P] [--burnin B] [--ffbd-extra "OPTIONS"]
       --shifts free:K:lo:hi   K estimated shift times, ordered, uniform on [lo, hi] (ffbd --rate-shifts free:K --shift-window lo,hi)
       --shifts lo:hi,lo:hi    one estimated time per window (plain numbers stay fixed)
+      --diffusion R,S         lambda and mu diffuse through time (ffbd --rate-diffusion; fixed shift times): sigma ~ Exp(R), alpha ~ Normal(0, S)
   sbc_sky.py analyze OUTDIR
 
 ffbd_sim draws lambda_i, mu_i, psi_i ~ Exp(10) per interval (shared rates: one draw), the tree and the phylogram exactly from the model,
@@ -26,7 +27,8 @@ def rate_params(nI, vary):
 
 def run_one(a, inpath, prefix, seed, rep, vary, nI):
     cmd = [a.sim, inpath, str(seed), str(rep), "origin" if a.origin else "root", a.shifts]
-    if a.vary != "lambda,mu,psi": cmd.append(a.vary)
+    if a.vary != "lambda,mu,psi" or a.diffusion: cmd.append(a.vary)
+    if a.diffusion: cmd.append("diff:" + a.diffusion.replace(",", ":"))
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode or not r.stdout.startswith("TRUTH"):
         raise RuntimeError("sim failed: " + r.stderr[:300] + r.stdout[:300])
@@ -35,7 +37,11 @@ def run_one(a, inpath, prefix, seed, rep, vary, nI):
              "age_FOSSIL_1": float(t[11]), "age_FOSSIL_2": float(t[12]), "age_FOSSIL_3": float(t[13]), "mean_rt": float(t[14]),
              "num_samp_anc": float(t[15]), "root_age_tree": float(t[16])}
     rv = [float(x) for x in t[17:17 + 3 * nI]]
-    for k, x in enumerate(t[17 + 3 * nI:]): truth[f"shift_time[{k + 1}]"] = float(x)
+    tail = t[17 + 3 * nI:]
+    if a.diffusion:
+        for nm, x in zip(["diffusion_speciation", "diffusion_extinction", "drift_speciation", "drift_extinction"], tail[-4:]): truth[nm] = float(x)
+        tail = tail[:-4]
+    for k, x in enumerate(tail): truth[f"shift_time[{k + 1}]"] = float(x)
     for w, nm in enumerate(RN):
         vals = rv[w * nI:(w + 1) * nI]
         if vary[w]:
@@ -89,6 +95,7 @@ if __name__ == "__main__":
     ap.add_argument("cmd"); ap.add_argument("nrep", type=int); ap.add_argument("outdir"); ap.add_argument("ffbd"); ap.add_argument("sim"); ap.add_argument("seed", type=int)
     ap.add_argument("--shifts", required=True); ap.add_argument("--vary", default="lambda,mu,psi"); ap.add_argument("--origin", action="store_true")
     ap.add_argument("--no-data", action="store_true"); ap.add_argument("--gens", type=int, default=1000000); ap.add_argument("--print", dest="printe", type=int, default=5000); ap.add_argument("--burnin", type=int, default=50000)
+    ap.add_argument("--diffusion", default="", help="R,S: rate diffusion with sigma ~ Exp(R), alpha ~ Normal(0, S)")
     ap.add_argument("--ffbd-extra", default="", help="more ffbd options, e.g. \"--heated 3 --swap-every 100\"")
     a = ap.parse_args()
     nS = int(a.shifts[5:].split(":")[0]) if a.shifts.startswith("free:") else len(a.shifts.split(","))
@@ -96,6 +103,10 @@ if __name__ == "__main__":
     vary = [w in a.vary.split(",") for w in ["lambda", "mu", "psi"]]
     est = a.shifts.startswith("free:") or ":" in a.shifts
     PARAMS = rate_params(nI, vary) + BASE + ([f"shift_time[{k + 1}]" for k in range(nS)] if est else [])
+    if a.diffusion:
+        drift = float(a.diffusion.split(",")[1]) > 0
+        for w, nm in enumerate(["speciation", "extinction"]):
+            if vary[w]: PARAMS += ["diffusion_" + nm] + (["drift_" + nm] if drift else [])
     o = pathlib.Path(a.outdir); o.mkdir(parents=True, exist_ok=True)
     random.seed(a.seed)
     ranksf = open(o / "ranks.tsv", "w")
