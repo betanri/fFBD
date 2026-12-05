@@ -8,6 +8,8 @@ DATADIR holds (any missing input skips its figure):
   ctrl_A06.tsv, ctrl_A12.tsv      ctrl_compare.py SET --tsv OUT.tsv           (test 5a: phylograms against 23-gene DNA)
   sbc_ranks.tsv                   sbc_ranks.py SBCDIR OUT.tsv                 (test 2b: simulation-based calibration)
   sim_study.tsv                   sim_study_summary.py SIMDIR OUT.tsv         (test 4b: simulation study)
+  diffusion_rates.tsv             diffusion_study.py run OUTDIR NREP -> OUTDIR/rates.tsv   (test 2f: rate diffusion through time)
+  diffusion_tapestree.tsv         optional: mean rates through time from Tapestree on ffbd trees (scenario, rate, interval_1..10)
 """
 import csv, math, os, statistics as st, sys
 import matplotlib
@@ -181,3 +183,38 @@ if sim:
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(f'{O}/simulation_coverage_by_age.png', dpi=160)
     print('wrote simulation_coverage_by_age.png')
+
+
+# ---- test 2f: rate diffusion through time (truth, independent intervals, diffusion; Tapestree on ffbd trees where run)
+dr = rows('diffusion_rates.tsv')
+if dr:
+    tap = rows('diffusion_tapestree.tsv') or []
+    scen = []
+    for x in dr:
+        if x['scenario'] not in scen: scen.append(x['scenario'])
+    title = {'constant': 'Constant rates', 'speciation_falls': 'Speciation falls', 'extinction_rises': 'Extinction rises', 'one_sharp_shift': 'One sharp shift'}
+    mids = [5 + 10 * i for i in range(10)]
+    fig, axes = plt.subplots(2, len(scen), figsize=(3.0 * len(scen), 5.6), sharex=True, sharey=True)
+    for j, sc in enumerate(scen):
+        for i, rate in enumerate(('speciation', 'extinction')):
+            ax = axes[i][j]; grid(ax)
+            get = lambda fit, src=dr: next(([float(x[f'interval_{k + 1}']) for k in range(10)] for x in src if x['scenario'] == sc and x['rate'] == rate and x.get('fit', fit) == fit), None)
+            ax.step([0] + [10 * (k + 1) for k in range(10)], [get('truth')[0]] + get('truth'), where='pre', color=INK, lw=1.6, label='True rate')
+            ax.plot(mids, get('skyline'), 'o-', color=ORANGE, ms=3.5, lw=1.2, label='Independent intervals')
+            ax.plot(mids, get('diffusion'), 'o-', color=BLUE, ms=3.5, lw=1.2, label='Diffusion through time (--rate-diffusion)')
+            ax.plot(mids, get('const'), '--', color=GREY, lw=1.2, label='Constant rates')
+            tp = get('tapestree', tap) if tap else None
+            if tp: ax.plot(mids, tp, 's-', color=AQUA, ms=3.5, lw=1.2, label='Tapestree on fFBD trees (per-lineage diffusion)')
+            if i == 0: ax.set_title(title.get(sc, sc), fontsize=9.5, color=INK)
+            if i == 1: ax.set_xlabel('Age (Ma)')
+            if j == 0: ax.set_ylabel(('Speciation' if i == 0 else 'Extinction') + ' rate (per Myr)')
+            ax.set_xlim(100, 0); ax.set_ylim(0, 0.22)
+    h, l = [], []
+    for ax in axes.flat:
+        for hh, ll in zip(*ax.get_legend_handles_labels()):
+            if ll not in l: h.append(hh); l.append(ll)
+    fig.legend(h, l, loc='lower center', ncol=3, fontsize=8.5)
+    fig.tight_layout(rect=(0, 0.09, 1, 1))
+    fig.savefig(f'{O}/rate_diffusion_recovery.png', dpi=170)
+    plt.close(fig)
+

@@ -30,6 +30,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [2c. Exact 3-species prior (passed)](#2c-exact-3-species-prior-passed)
     - [2d. Estimated shift times (passed)](#2d-estimated-shift-times-passed)
     - [2e. Heated chains (passed on a larger repeat)](#2e-heated-chains-passed-on-a-larger-repeat)
+    - [2f. Rate diffusion through time (passed; extinction trends not recovered)](#2f-rate-diffusion-through-time-passed-extinction-trends-not-recovered)
 - [3. Independent program agrees](#3-independent-program-agrees)
     - [3a. fFBD, MrBayes and RevBayes on the same prior (fFBD = MrBayes)](#3a-ffbd-mrbayes-and-revbayes-on-the-same-prior-ffbd--mrbayes)
     - [3b. fFBD and RevBayes with the collapse-expand move off (passed)](#3b-ffbd-and-revbayes-with-the-collapse-expand-move-off-passed)
@@ -71,6 +72,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 2c | Exact 3-species prior | No data | Passed |
 | | 2d | Estimated shift times: simulation-based calibration; number of shifts by marginal likelihood | No data and simulated phylogram | Passed; 0 or 1 shift recovered on 29 and 27 of 30 trees |
 | | 2e | Heated chains (Metropolis-coupled MCMC): simulation-based calibration; heated against plain chains | Simulated phylogram | Passed on a larger repeat; no difference from plain chains |
+| | 2f | Rate diffusion through time: simulation-based calibration; recovery of trends on 60 simulated trees; Tapestree on the same data | No data and simulated phylogram | Passed; a fall in speciation detected on 9 and 13 of 15 trees (1 and 7 with independent intervals); extinction trends not recovered |
 | 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | fFBD = MrBayes; RevBayes differs |
 | | 3b | fFBD and RevBayes with one RevBayes move off | No data | Agree |
 | 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD | DNA vs phylogram | Agree, within DNA chain noise |
@@ -254,6 +256,92 @@ Replicate stepping-stone estimates differed by a median of 0.45 log units (large
 Four of the first nine runs had one quantity below the Bonferroni threshold (0.0024), more than the about 1 in 10 expected by chance, all with the heat on the FBD density only. The failing quantity changed from run to run, and a longer burn-in did not remove it. The code was checked again (every acceptance ratio uses the same power as the swap step), and two tests with more power were run. A repeat with new seeds and 2,000 replicates in each of the two settings with failures, decided before seeing any result, passed. The direct comparison below found no difference. The earlier failures are most likely chance, made more frequent by rerunning the settings that had failed. Heated chains have still been checked less than the plain sampler.
 
 **Heated against plain chains.** One data set (`examples/example_input.txt`, gamma clock), 20 plain and 20 heated runs (3 copies, heat on FBD, powers 1, 0.55, 0.3), 40 million proposals each, different seeds. Welch t-test of the run means for 24 quantities: smallest p 0.23 with two shift windows, 0.12 with `free:2`. No quantity differs. Earlier, on the bears data, 4 seeds of 30 million: largest difference 1.9 standard errors over 32 quantities.
+
+### 2f. Rate diffusion through time (passed; extinction trends not recovered)
+
+*Data: no data and simulated phylograms.* `--rate-diffusion` links the skyline intervals: the log of speciation and of extinction takes a random step from one interval to the next, with an estimated spread (sigma) and drift (README, Rate diffusion through time). Results: `validation/rate_diffusion_checks.txt`.
+
+**Code checks.** Without `--rate-diffusion`, the log and tree files are byte-identical to the previous release in 32 settings (4 examples; default, no data, fixed shifts, `free:2` with 3 heated copies; gamma and exponential clocks). Cache check after every proposal: 10 runs (5 option sets, 2 clocks) and a run resumed from a checkpoint, no error. With the FBD density and the data off, the chain returns the priors: sigma mean 0.250 and sd 0.250 (prior 0.25 for both), drift sd 0.0500 (prior 0.05), variance of the standardized steps 0.98 to 1.02, oldest interval mean 0.099 (prior 0.1).
+
+**Simulation-based calibration.** `ffbd_sim` draws sigma, the drift, the rate of the oldest interval and every step from their priors, then the tree and the phylogram (`sbc_sky.py --diffusion R,S`). 19 to 26 quantities, including the 2 or 4 diffusion parameters; chi-square and KS tests; Bonferroni threshold 0.05 divided by the number of quantities. Every run is listed:
+
+| Run | Moves | Replicates | Smallest p (chi-square, KS) | Threshold | Result |
+|---|---|---|---|---|---|
+| A: shifts 5 and 10; sigma ~ Exp(10), drift ~ Normal(0, 0.05) | first | 1,000 | 0.046, 0.013 | 0.0022 | Passed |
+| B: shifts 5 and 10; sigma ~ Exp(3), drift ~ Normal(0, 0.1) | first | 1,000 | 0.0059, 0.012 | 0.0022 | Passed |
+| C: shifts 4, 8 and 12; priors as A; no data | first | 1,000 | 0.0029, 0.0068 | 0.0019 | Passed |
+| D: shifts 5 and 10; fossil sampling shared; sigma ~ Exp(10), no drift | first | 1,000 | 0.0002 (extinction, oldest interval), 0.18 | 0.0026 | Failed |
+| D, new seeds | first | 907 (stopped) | 0.084, 0.12 | 0.0026 | Passed |
+| A, new seeds | final | 1,000 | 0.051, 0.015 | 0.0022 | Passed |
+| B, new seeds | final | 1,000 | 0.063, 0.12 | 0.0022 | Passed |
+| C, new seeds | final | 1,000 | 0.0044, 0.056 | 0.0019 | Passed |
+| **Repeat**, D, new seeds | final | 2,000 | 0.15, 0.091 | 0.0026 | Passed |
+
+In run D one quantity fell below the threshold, with no shape in its ranks. A repeat with new seeds found nothing in 907 replicates; it was stopped when the moves were changed for the mixing problem below. All four settings were then rerun with the final moves and new seeds, with 2,000 replicates for D, decided before seeing any result. All passed; the quantity that had failed has p 0.69. The diffusion parameters themselves were uniform in every run (final moves: p 0.035 to 0.98).
+
+**Mixing.** With the first moves, sigma could stay near zero for a long stretch of a run (in one of the 60 fits below, for about a fifth of it). Two moves were added: they change sigma or the drift and rebuild the rates so that the standardized steps stay the same. On the 60 fits, the smallest effective sample size over 9 quantities (451 samples each) went from a median of 197 to 270 and from a worst case of 8 to 37; the lowest values left are root ages, not diffusion parameters.
+
+**Recovery study.** `scripts/diffusion_study.py` simulated 60 trees forward, 15 per scenario, with rates that change in 10 intervals of 10 Myr (root 100 Ma, fossil sampling 0.01, half of the living species sampled): 11 to 836 living species (median 122) and 9 to 752 fossils (median 93). No tree-size filter was used. Each tree was fitted three ways on the same 9 shift times, 40 million proposals each: constant rates, independent intervals, and diffusion.
+
+The trend of a rate is the slope of its log on time over the 10 intervals, per Myr, computed for every posterior sample; a trend is detected when its 95% interval excludes zero.
+
+| Scenario | Rate | True trend | Independent intervals: detected | Diffusion: detected | Diffusion: mean estimate | Width of the 95% interval (independent, diffusion) |
+|---|---|---|---|---|---|---|
+| Constant rates | speciation | 0 | 0 of 15 | 0 of 15 | +0.0022 | 0.033, 0.024 |
+| | extinction | 0 | 0 of 15 | 0 of 15 | -0.0037 | 0.053, 0.058 |
+| Speciation falls (0.16 to 0.06) | speciation | -0.0107 | 1 of 15 | 9 of 15 | -0.0095 | 0.028, 0.017 |
+| | extinction | 0 | 0 of 15 | 0 of 15 | -0.0018 | 0.051, 0.048 |
+| Extinction rises (0.02 to 0.09) | speciation | 0 | 0 of 15 | 1 of 15 (a false fall) | -0.0027 | 0.030, 0.019 |
+| | extinction | +0.0159 | 0 of 15 | 0 of 15 | +0.0019 | 0.050, 0.048 |
+| One sharp shift (0.15 to 0.07 at 50 Ma) | speciation | -0.0115 | 7 of 15 | 13 of 15 | -0.0123 | 0.026, 0.015 |
+| | extinction | 0 | 0 of 15 | 0 of 15 | -0.0004 | 0.050, 0.043 |
+
+- **Speciation trends.** Diffusion finds a real trend in speciation far more often than independent intervals (9 against 1, and 13 against 7, of 15 trees), with the same error (0.0026 against 0.0028 per Myr) and a 95% interval about 40% narrower. The 95% interval of the trend held the truth in 117 of 120 cases with diffusion and in 119 of 120 with independent intervals.
+- **Extinction trends are not recovered.** A true rise in extinction was detected in 0 of 15 trees by either fit, and estimated at +0.002 to +0.003 per Myr against a true +0.016.
+- **Dates do not change.** Mean age error is 0.042 to 0.052 of the root age and 93 to 95% of the 95% intervals hold the true age, for all three fits.
+- **Rate levels.** Every fit underestimates the rates in this study, extinction most. On constant-rate trees the constant-rate fit gives speciation 0.065 and extinction 0.023 on average, against a true 0.10 and 0.06 (as in test 4b); the diffusion fit gives 0.057 and 0.014. The 95% interval of an interval's rate holds the truth in 0.61 to 0.79 of cases for speciation and 0.50 to 0.82 for extinction with diffusion; with independent intervals it does in 0.91 to 1.00, but those intervals are close to the prior (95% widths of 2.7 to 4.7 log units, against 1.1 to 1.4 for speciation with diffusion). Simulation-based calibration, where the true values come from the prior, is the test of calibration; this study uses one fixed set of true values.
+- **Sigma.** The median estimate of sigma was 0.043 to 0.072 for speciation and 0.058 to 0.066 for extinction, in every scenario, including constant rates: on trees of this size sigma stays near what the prior allows, and it is highest with the sharp shift.
+
+![Rate diffusion through time, recovery](validation/rate_diffusion_recovery.png)
+
+Mean over the trees of the posterior median rate in each 10-Myr interval. Black: the true rate. Orange: independent intervals. Blue: diffusion through time. Grey dashes: constant rates. Green: Tapestree on fFBD's dated trees, on three data sets of each of two scenarios (below).
+
+**Model choice by marginal likelihood.** The three rate models were compared on each of the 60 trees by stepping-stone sampling with the powers on the FBD density (`--ss 100 --ss-power fbd --ss-gens 500000`), with two seeds; the model with the highest mean of the two seeds is picked. Per-tree values: `validation/rate_diffusion_model_choice.tsv`.
+
+| True scenario | Constant picked | Independent intervals picked | Diffusion picked | Median log Bayes factor, diffusion against independent | Diffusion against constant | Both seeds pick the same model |
+|---|---|---|---|---|---|---|
+| Constant rates | 12 | 1 | 2 | +3.5 | -0.7 | 11 of 15 |
+| Speciation falls | 1 | 0 | 14 | +4.5 | +1.5 | 9 of 15 |
+| Extinction rises | 8 | 2 | 5 | +2.8 | -0.7 | 8 of 15 |
+| One sharp shift | 2 | 5 | 8 | +1.7 | +11.9 | 14 of 15 |
+
+- **Diffusion against independent intervals.** Diffusion had the higher marginal likelihood on 52 of 60 trees. Independent intervals won mainly with one sharp shift on large trees (4 of the 5 trees above 360 living species), where a jump is not a gradual change.
+- **Diffusion against constant rates.** Constant rates were picked on 12 of 15 constant-rate trees, by a small margin (median 0.7 log units): with sigma near zero, diffusion is nearly the constant model. Diffusion was picked on 14 of 15 trees where speciation falls.
+- **Noise.** The two seeds picked the same model on 42 of 60 trees. The largest difference between seeds had a median of 1.3 log units on the 35 trees of up to 150 living species (largest 5.7), and of 7.9 on the 25 larger trees (largest 67). 100 powers are too few for trees of several hundred species (README, Choosing the rate model), so the picks on the large trees are weak evidence.
+
+**Per-lineage diffusion on the same data (Tapestree).** The model of Quintero et al. (2025), `insane_gbmfbd` in Tapestree 0.4.2 (Julia 1.9), was run with `scripts/fbdd_tapestree.jl` on dated trees from fFBD's constant-rate fit: 6 data sets (3 where speciation falls, 3 where extinction rises; 33 to 122 living species), 3 posterior trees each, 100,000 iterations per tree with 20,000 burn-in, sampling fraction 0.5. Tapestree read fFBD's tree files unchanged (a sampled ancestor is a fossil tip on a zero-length branch). The paper ran 5.5 million iterations per tree, so these runs are a first look, not a validation.
+
+| Data set | Rate | True trend | fFBD diffusion: trend (95% interval) | Tapestree: drift alpha (95% interval) |
+|---|---|---|---|---|
+| Speciation falls, tree 1 | speciation | -0.0107 | -0.0093 (-0.0181 to +0.0001) | -0.0109 (-0.0204 to -0.0023) |
+| | extinction | 0 | -0.0069 (-0.0346 to +0.0158) | +0.0395 (+0.0128 to +0.0901) |
+| Speciation falls, tree 2 | speciation | -0.0107 | -0.0017 (-0.0140 to +0.0133) | -0.0182 (-0.0460 to -0.0009) |
+| | extinction | 0 | -0.0019 (-0.0306 to +0.0202) | +0.0350 (-0.0036 to +0.1069) |
+| Speciation falls, tree 7 | speciation | -0.0107 | -0.0108 (-0.0202 to -0.0007) | -0.0132 (-0.0218 to -0.0023) |
+| | extinction | 0 | -0.0080 (-0.0492 to +0.0189) | +0.0412 (+0.0149 to +0.1016) |
+| Extinction rises, tree 2 | speciation | 0 | +0.0008 (-0.0086 to +0.0105) | -0.0014 (-0.0159 to +0.0093) |
+| | extinction | +0.0159 | +0.0077 (-0.0198 to +0.0295) | +0.0664 (+0.0238 to +0.1117) |
+| Extinction rises, tree 9 | speciation | 0 | +0.0032 (-0.0073 to +0.0137) | -0.0016 (-0.0157 to +0.0135) |
+| | extinction | +0.0159 | -0.0008 (-0.0354 to +0.0223) | +0.0350 (+0.0120 to +0.0926) |
+| Extinction rises, tree 15 | speciation | 0 | -0.0040 (-0.0141 to +0.0068) | -0.0080 (-0.0207 to +0.0048) |
+| | extinction | +0.0159 | -0.0015 (-0.0387 to +0.0232) | +0.0685 (+0.0297 to +0.1287) |
+
+- **Speciation.** Tapestree's drift excluded zero in 3 of 3 data sets where speciation falls (fFBD: 1 of 3, and a second by 0.0001), and in 0 of 3 where it is constant (fFBD: 0 of 3). On these data Tapestree found the fall more often.
+- **Extinction.** Tapestree's extinction drift was positive in all 6 data sets and excluded zero in 5: the 3 where extinction truly rises, at 2 to 4 times the true slope, and 2 of the 3 where extinction is constant. fFBD detected no extinction trend in any of the 6: it missed the true rises and made no false one. Neither route recovers extinction trends on trees of this size.
+- **Sigma.** Tapestree: 0.08 to 0.11 for speciation and 0.14 to 0.21 for extinction. fFBD: 0.04 to 0.11 and 0.06 to 0.07. The two are not the same quantity: one is the spread of rates among lineages, the other the spread of the clade's rate through time.
+- **Cost.** 6 to 18 minutes per dated tree for 100,000 iterations on a busy machine, against under a minute for the whole fFBD fit of 40 million proposals.
+
+**Limits of this test.** The shift times are fixed; diffusion with estimated shift times is not implemented. All lineages share the rates at any one time. The recovery study has 15 trees per scenario and one fixed set of true values per scenario. Tapestree was run far shorter than in its paper and was not validated here.
 
 ## 3. Independent program agrees
 
