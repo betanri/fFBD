@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Test 8b: fFBD's rate diffusion on the dated trees of Quintero et al. (2025), each tree held fixed,
+against the paper's cross-lineage average rates through time.
+
+  fbdd_paper_study.py convert ARCHIVE GROUP TREE OUT.txt     one of the paper's trees as an fFBD input
+  fbdd_paper_study.py run ARCHIVE OUTDIR [--trees 10] [--jobs 4] [--groups a,b] [--gens 4000000]
+  fbdd_paper_study.py summary OUTDIR                         tables and figures, written to OUTDIR
+
+ARCHIVE is the folder empirical/fbd of the paper's unpacked archive (doi 10.5281/zenodo.15535408).
+The paper's rates are in validation/rate_diffusion_paper_read_by_eye.tsv (read by eye from its figures).
+Groups without living species cannot be run by fFBD and are skipped. Lungfishes were not run.
+"""
+import glob, os, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+sys.setrecursionlimit(100000)
+HERE = os.path.dirname(os.path.abspath(__file__))
+FFBD = os.path.join(os.path.dirname(HERE), "ffbd")
+PAPER = os.path.join(os.path.dirname(HERE), "validation", "rate_diffusion_paper_read_by_eye.tsv")
+SKIP = {"dipnoi"}
+# sampling fraction where the authors' script gives it per tip (their Table S1)
+RHO = {"crocodylomorpha": 0.55, "folivora": 0.28, "hominini": 1.0, "spheniscidae": 0.95, "sphenodontidae": 1.0}
+NO_MOVES = "node_slide,fossil_age,regraft_local,regraft_global,collapse_expand,root_slide,origin_slide,regraft_clade"
+TH = 0.3   # change = ln(youngest / oldest): rise above +TH, fall below -TH, flat in between
+
+
+class Nd:
+    def __init__(s): s.ch = []; s.name = ""; s.bl = 0.0; s.par = None
+
+
+def read_newick(nwk):
+    pos = 0
+    def parse():
+        nonlocal pos
+        nd = Nd()
+        if nwk[pos] == "(":
+            pos += 1
+            while True:
+                c = parse(); c.par = nd; nd.ch.append(c)
+                if nwk[pos] == ",": pos += 1; continue
+                assert nwk[pos] == ")"; pos += 1; break
+        j = pos
+        while j < len(nwk) and nwk[j] not in ",():;": j += 1
+        nd.name = nwk[pos:j]; pos = j
+        if pos < len(nwk) and nwk[pos] == ":":
+            j = pos + 1
+            while j < len(nwk) and nwk[j] not in ",();": j += 1
+            nd.bl = float(nwk[pos + 1:j]); pos = j
+        return nd
+    return parse()
+
+
+def convert(E, clade, idx, out):
+    """Write tree idx (1-based) of a group as an fFBD input whose starting tree is that dated tree.
+    Returns (living, fossils, root age, rho, 'root' or 'origin'), or None if the group has no living species."""
+    script = open(f"{E}/run_241218/{clade}/ir.jl").read()
+    m = re.search(r"\bne\s*=\s*(-?[0-9.eE-]+)", script); ne = float(m.group(1)) if m else 1e-8   # tips younger than ne are living
+    forced = re.findall(r'fossilize!\(\w+,\s*"([^"]+)"\)', script)                              # tips the authors treat as fossils
+    m = re.search(r'Dict\(""\s*=>\s*([0-9.eE/+-]+)\)', script)
+    rho = eval(m.group(1)) if m else RHO[clade]
+    fn = [f for f in os.listdir(f"{E}/clades/{clade}") if f.endswith(".trees")][0]
+    trees = [t.strip() for t in open(f"{E}/clades/{clade}/{fn}").read().split(";") if t.strip()]
+    if idx > len(trees): return None
+    root = read_newick(trees[idx - 1])
+    # a named node with one child is a sampled ancestor: make it a fossil tip on a zero-length branch
+    def fix(nd):
+        nonlocal root
+        for c in list(nd.ch): fix(c)
+        if len(nd.ch) == 1:
+            if nd.name:
+                t = Nd(); t.name = nd.name; t.bl = 0.0; t.par = nd; nd.ch.append(t); nd.name = ""
+            else:
+                c = nd.ch[0]; c.bl += nd.bl; c.par = nd.par
+                if nd.par: nd.par.ch[nd.par.ch.index(nd)] = c
+                else: root = c
+        assert len(nd.ch) in (0, 1, 2), "polytomy"
+    fix(root); root.bl = 0.0
+    def setd(nd, d):
+        nd.d = d
+        for c in nd.ch: setd(c, d + c.bl)
+    setd(root, 0.0)
+    allnd = []
+    def coll(nd):
+        allnd.append(nd)
+        for c in nd.ch: coll(c)
+    coll(root)
+    H = max(x.d for x in allnd)
+    for x in allnd: x.age = H - x.d
+    tips = [x for x in allnd if not x.ch]
+    for x in tips: x.living = (x.age < ne) and x.name not in forced
+    liv = [x for x in tips if x.living]; fos = [x for x in tips if not x.living]
+    for x in liv: x.age = 0.0
+    for x in fos:   # a fossil the authors place at the present: fFBD needs a fossil age above 0
+        if x.age < 1e-4: x.age = 1e-4
+    if not liv: return None
+    n, mF = len(liv), len(fos); N = n + mF
+    for i, x in enumerate(liv + fos): x.id = i
+    inner = [x for x in allnd if x.ch]
+    inner.sort(key=lambda x: x is not root)
+    for i, x in enumerate(inner): x.id = N + i
+    def nliv(nd):
+        nd.nl = (1 if nd.living else 0) if not nd.ch else sum(nliv(c) for c in nd.ch)
+        return nd.nl
+    nliv(root)
+    eps = 1e-9
+    for x in inner:   # a parent must not be younger than its children
+        x.age = max([x.age] + [c.age for c in x.ch])
+    def bump(nd):
+        for c in nd.ch: bump(c)
+        if nd.ch:
+            need = max(c.age + (0.0 if (not c.ch and not c.living and c.bl == 0.0) else eps) for c in nd.ch)
+            if nd.age < need: nd.age = need
+    bump(root)
+    def tipset(nd):
+        nd.ts = [nd.id] if not nd.ch else sorted(tipset(nd.ch[0]) + tipset(nd.ch[1]))
+        return nd.ts
+    tipset(root)
+    # every clade of the paper's tree that holds a fossil becomes a constraint (fFBD needs each fossil inside one)
+    cons = [x for x in inner if x is not root and any(t >= n for t in x.ts)]
+    # a fossil that hangs directly from the root has no clade below the root: condition on the origin instead,
+    # placed just above the root
+    origin = any(not c.ch and not c.living for c in root.ch)
+    cond_age = root.age * (1 + 1e-6) + 1e-6 if origin else root.age
+    with open(out, "w") as o:
+        w = 1e-6
+        o.write(f"FFBD 1\ncond {'origin' if origin else 'root'}\nmode control\nn {n}\nm {mF}\nrho {rho}\nroot_prior uniform 0 {max(10.0, 20 * root.age):.6f}\n")
+        o.write(f"origin_prior uniform 0 {max(10.0, 20 * root.age):.6f}\n" if origin else "origin_prior none\n")
+        o.write(f"init_lambda 0.1\ninit_mu 0.05\ninit_psi 0.05\ninit_cond_age {cond_age!r}\ninit_clock 0.001\ntips {N}\n")
+        for x in liv: o.write(f"{x.id} {x.name} E 0 0\n")
+        for x in fos: o.write(f"{x.id} {x.name} F {max(0.0, x.age - w)!r} {x.age + w!r}\n")
+        o.write(f"initial_tree {2 * N - 1}\n")
+        for x in liv + fos:
+            sa = 1 if (not x.living and x.par.age == x.age) else 0
+            o.write(f"{x.id} {x.par.id} -1 -1 {x.age!r} {sa}\n")
+        for x in inner:
+            o.write(f"{x.id} {x.par.id if x.par else -1} {x.ch[0].id} {x.ch[1].id} {x.age!r} 0\n")
+        o.write(f"constraints {len(cons)}\n")
+        for k, x in enumerate(cons): o.write(f"c{k + 1} {len(x.ts)} " + " ".join(map(str, x.ts)) + "\n")
+        ext = [x for x in inner if all(c.nl > 0 for c in x.ch)]
+        o.write(f"extant_nodes {len(ext)}\n")
+        for k, x in enumerate(ext): o.write(f"{x.id} n{k + 1}\n")
+        o.write("branches 0\nterms 0\n")
+    return n, mF, f"{root.age:.4f}", rho, "origin" if origin else "root"
+
+
+def opt(args, name, default):
+    return args[args.index(name) + 1] if name in args else default
+
+
+def run(E, out, args):
+    ntrees, jobs, gens = int(opt(args, "--trees", 10)), int(opt(args, "--jobs", 4)), int(opt(args, "--gens", 4000000))
+    groups = opt(args, "--groups", None); groups = groups.split(",") if groups else sorted(os.listdir(f"{E}/clades"))
+    os.makedirs(f"{out}/inputs", exist_ok=True); os.makedirs(f"{out}/runs", exist_ok=True)
+    todo = []
+    for i in range(1, ntrees + 1):
+        for c in groups:
+            if c in SKIP or not os.path.isdir(f"{E}/clades/{c}"): continue
+            inp = f"{out}/inputs/{c}_{i}.txt"
+            info = convert(E, c, i, inp)
+            if info is None: continue
+            open(inp + ".info", "w").write(" ".join(map(str, info)) + "\n")
+            todo += [(c, i, pr, s, float(info[2])) for pr in ("default", "wide") for s in (1, 2)]
+    def one(job):
+        c, i, pr, s, H = job; pre = f"{out}/runs/{c}_t{i}_{pr}_s{s}"
+        if os.path.exists(pre + ".done"): return
+        cmd = [FFBD, "run", f"{out}/inputs/{c}_{i}.txt", "--prefix", pre, "--mode", "control", "--no-moves", NO_MOVES, "--seed", str(s),
+               "--gens", str(gens), "--burnin", str(gens // 10), "--print", "2000", "--tree-print", str(gens),
+               "--rate-shifts", "grid:9", "--shift-window", f"0,{0.9 * H}", "--shift-rates", "lambda,mu,psi", "--rate-diffusion", "lambda,mu"]
+        if pr == "wide": cmd += ["--diffusion-prior", f"{(0.9 * H) ** 0.5},1"]   # drift ~ Normal(0, sd 1), as in the paper
+        with open(pre + ".out", "w") as o:
+            if subprocess.call(cmd, stdout=o, stderr=subprocess.STDOUT) == 0: open(pre + ".done", "w").close()
+    with ThreadPoolExecutor(jobs) as ex: list(ex.map(one, todo))
+    print(len(todo), "runs;", len(glob.glob(f"{out}/runs/*.done")), "finished")
+
+
+def summary(out):
+    import numpy as np
+    import matplotlib; matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    paper = {}
+    for ln in open(PAPER):
+        if ln[0] == "#" or ln.startswith("group"): continue
+        p = ln.split(); paper[p[0]] = [float(x) for x in p[1:]]
+    cls = lambda v: "rise" if v > TH else "fall" if v < -TH else "flat"
+    rank = lambda x: np.argsort(np.argsort(x)).astype(float)
+    spearman = lambda a, b: float(np.corrcoef(rank(np.array(a)), rank(np.array(b)))[0, 1])
+    BASE = (("spec", "speciation_rate", 0), ("ext", "extinction_rate", 3))
+    tables = {}; curves = {}
+    for pr in ("default", "wide"):
+        rows = []
+        for c in sorted(paper):
+            done = sorted(glob.glob(f"{out}/runs/{c}_t*_{pr}_s*.done"))
+            if not done: continue
+            S = {}; trees = set()   # only the rate columns: trees of one group can differ in their other columns
+            for f in done:
+                trees.add(re.search(r"_t(\d+)_", os.path.basename(f)).group(1))
+                a = np.genfromtxt(f[:-5] + ".log", names=True, delimiter="\t"); names = a.dtype.names
+                for _, base, _ in BASE:
+                    for k in range(1, 11):
+                        n = [n for n in names if re.fullmatch(rf"{base}_?{k}_?", n)][0]
+                        S.setdefault((base, k), []).append(a[n])
+            col = lambda base, k: np.concatenate(S[(base, k)])
+            H = float(np.mean([float(open(f"{out}/inputs/{c}_{t}.txt.info").read().split()[2]) for t in trees]))
+            r = {"group": c, "trees": len(trees), "runs": len(done)}
+            for w, base, j in BASE:
+                old, mid, new = col(base, 10), 0.5 * (col(base, 5) + col(base, 6)), col(base, 1)   # interval 1 is the youngest
+                ch = np.log(new / old); q = np.percentile(ch, [50, 2.5, 97.5])
+                po, pm, pn = paper[c][j:j + 3]; pch = float(np.log(pn / po))
+                same = "yes" if cls(q[0]) == cls(pch) else ("opposite" if {cls(q[0]), cls(pch)} == {"rise", "fall"} else "no")
+                r.update({f"{w}_ffbd_old": np.median(old), f"{w}_ffbd_mid": np.median(mid), f"{w}_ffbd_present": np.median(new),
+                          f"{w}_paper_old": po, f"{w}_paper_mid": pm, f"{w}_paper_present": pn,
+                          f"{w}_ffbd_change": q[0], f"{w}_ffbd_lo": q[1], f"{w}_ffbd_hi": q[2], f"{w}_paper_change": pch,
+                          f"{w}_ffbd_dir": cls(q[0]), f"{w}_ffbd_credible": "yes" if (q[1] > 0 or q[2] < 0) else "no",
+                          f"{w}_paper_dir": cls(pch), f"{w}_same_dir": same})
+                if pr == "default":
+                    X = np.column_stack([col(base, k) for k in range(1, 11)])
+                    curves[(c, w)] = (H, np.percentile(X, [50, 2.5, 97.5], axis=0))
+            rows.append(r)
+        if not rows: continue
+        tables[pr] = rows; keys = list(rows[0].keys())
+        with open(f"{out}/rate_diffusion_vs_paper{'' if pr == 'default' else '_wide'}.tsv", "w") as o:
+            o.write("\t".join(keys) + "\n")
+            for r in rows: o.write("\t".join(f"{r[k]:.4g}" if isinstance(r[k], float) else str(r[k]) for k in keys) + "\n")
+        print(f"== prior {pr}: {len(rows)} groups")
+        for w, lab in (("spec", "speciation"), ("ext", "extinction")):
+            f = lambda k: [float(r[f"{w}_{k}"]) for r in rows]
+            same = sum(r[f"{w}_same_dir"] == "yes" for r in rows); opp = sum(r[f"{w}_same_dir"] == "opposite" for r in rows)
+            cred = [r for r in rows if r[f"{w}_ffbd_credible"] == "yes"]
+            csame = sum((r[f"{w}_ffbd_change"] > 0) == (r[f"{w}_paper_change"] > 0) for r in cred)
+            inside = sum(r[f"{w}_ffbd_lo"] <= r[f"{w}_paper_change"] <= r[f"{w}_ffbd_hi"] for r in rows)
+            ratio = np.median(np.array(f("ffbd_present")) / np.array(f("paper_present")))
+            print(f"  {lab}: same direction {same}/{len(rows)}, opposite {opp}; rank correlation of the change {spearman(f('ffbd_change'), f('paper_change')):.2f}; "
+                  f"credible change {len(cred)}, same sign as the paper {csame}; paper inside the 95% interval {inside}/{len(rows)}; "
+                  f"present-day rate: rank correlation {spearman(f('ffbd_present'), f('paper_present')):.2f}, median fFBD/paper {ratio:.2f}")
+    if "default" not in tables: return
+    rows = tables["default"]; groups = [r["group"] for r in rows]
+    SPEC, EXT, INK, MUTED = "#1f6fb2", "#c2571a", "#222222", "#777777"
+    # figure 1: change in each group, fFBD against the paper
+    fig, axs = plt.subplots(1, 2, figsize=(11, 5.4))
+    for ax, (w, lab, colr) in zip(axs, (("spec", "Speciation", SPEC), ("ext", "Extinction", EXT))):
+        x = np.array([r[f"{w}_paper_change"] for r in rows]); y = np.array([r[f"{w}_ffbd_change"] for r in rows])
+        lo = np.array([r[f"{w}_ffbd_lo"] for r in rows]); hi = np.array([r[f"{w}_ffbd_hi"] for r in rows])
+        lim = (-4.4, 5.6)
+        ax.axhline(0, color=MUTED, lw=0.6); ax.axvline(0, color=MUTED, lw=0.6)
+        ax.plot(lim, lim, color=MUTED, lw=1, ls="--"); ax.text(4.9, 5.25, "equal", color=MUTED, fontsize=8, ha="right")
+        cred = np.array([r[f"{w}_ffbd_credible"] == "yes" for r in rows])
+        ax.vlines(x, np.clip(lo, *lim), np.clip(hi, *lim), color=colr, lw=1.2, alpha=0.35)
+        ax.plot(x[~cred], y[~cred], "o", ms=7, mfc="white", mec=colr, mew=1.6, label="fFBD: change not credible")
+        ax.plot(x[cred], y[cred], "o", ms=7, color=colr, mec="white", mew=0.8, label="fFBD: credible change (95% interval away from 0)")
+        # labels: groups with a credible change or far from the rest; each put where it does not cover another label or point
+        boxes = [(xi - 0.12, yi - 0.12, xi + 0.12, yi + 0.12) for xi, yi in zip(x, y)]
+        hit = lambda b: any(b[0] < c[2] and c[0] < b[2] and b[1] < c[3] and c[1] < b[3] for c in boxes)
+        for r, xi, yi, cr in sorted(zip(rows, x, y, cred), key=lambda t: -abs(t[1] - t[2])):
+            if not (cr or abs(xi - yi) > 1.5 or abs(xi) > 2.5): continue
+            wd, ht = 0.105 * len(r["group"]), 0.26
+            for dx, dy, ha, va in ((0.16, 0.1, "left", "bottom"), (-0.16, 0.1, "right", "bottom"), (0.16, -0.1, "left", "top"), (-0.16, -0.1, "right", "top"),
+                                   (0.16, 0.42, "left", "bottom"), (-0.16, 0.42, "right", "bottom"), (0.16, -0.42, "left", "top"), (-0.16, -0.42, "right", "top")):
+                x0 = xi + dx if ha == "left" else xi + dx - wd; y0 = yi + dy if va == "bottom" else yi + dy - ht
+                b = (x0, y0, x0 + wd, y0 + ht)
+                if not hit(b) and lim[0] < b[0] and b[2] < lim[1]: break
+            boxes.append(b); ax.text(xi + dx, yi + dy, r["group"], ha=ha, va=va, fontsize=7.5, color=INK)
+        ax.set_xlim(*lim); ax.set_ylim(*lim); ax.set_aspect("equal")
+        ax.set_title(f"{lab}: rank correlation {spearman(x, y):.2f}", fontsize=11, loc="left")
+        ax.set_xlabel("Change in the paper (average of its lineages; read by eye)"); ax.set_ylabel("Change in fFBD (median, 95% interval)")
+        ax.grid(alpha=0.15); ax.legend(fontsize=7.5, loc="lower right", frameon=False)
+        for s in ("top", "right"): ax.spines[s].set_visible(False)
+    fig.suptitle("Change of the rate from the oldest to the youngest time, as ln(youngest / oldest): above 0 the rate rose towards the present", fontsize=10)
+    fig.tight_layout(); fig.savefig(f"{out}/rate_diffusion_vs_paper.png", dpi=130); plt.close(fig)
+    # figure 2: rates through time in every group
+    for w, j, colr, lab in (("spec", 0, SPEC, "Speciation rate"), ("ext", 3, EXT, "Extinction rate")):
+        fig, axs = plt.subplots(4, 6, figsize=(15, 9)); axs = axs.ravel()
+        for ax in axs[len(groups):]: ax.axis("off")
+        for ax, c in zip(axs, groups):
+            H, q = curves[(c, w)]; edges = np.append(np.arange(10) * 0.09 * H, H); xs = np.repeat(edges, 2)[1:-1]
+            ax.fill_between(xs, np.repeat(q[1], 2), np.repeat(q[2], 2), color=colr, alpha=0.2, lw=0)
+            ax.plot(xs, np.repeat(q[0], 2), color=colr, lw=2)
+            ax.plot([H, H / 2, 0], paper[c][j:j + 3], "o-", color="black", ms=5, lw=1, mfc="white")
+            ax.set_yscale("log"); ax.set_xlim(H, 0); ax.set_title(c, fontsize=10); ax.tick_params(labelsize=8); ax.grid(alpha=0.2)
+        fig.supxlabel("Time before present (Myr)"); fig.supylabel(lab + " (per Myr, log scale)")
+        fig.suptitle(f"{lab}: fFBD rate diffusion on the paper's trees (line, 95% band) and the paper's average over lineages, read by eye (circles)", fontsize=11)
+        fig.tight_layout(); fig.savefig(f"{out}/rate_diffusion_vs_paper_{'speciation' if w == 'spec' else 'extinction'}.png", dpi=110); plt.close(fig)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if len(a) >= 5 and a[0] == "convert":
+        info = convert(a[1], a[2], int(a[3]), a[4])
+        if info is None: sys.exit(f"{a[2]}: no such tree, or no living species (fFBD cannot take it)")
+        print(*info)
+    elif len(a) >= 3 and a[0] == "run": run(a[1], a[2], a[3:])
+    elif len(a) == 2 and a[0] == "summary": summary(a[1])
+    else: sys.exit(__doc__)
