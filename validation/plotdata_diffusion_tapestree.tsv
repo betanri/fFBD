@@ -1,0 +1,5 @@
+scenario	rate	interval_1	interval_2	interval_3	interval_4	interval_5	interval_6	interval_7	interval_8	interval_9	interval_10
+extinction_rises	speciation	0.08987	0.08057	0.0725	0.06636	0.0626	0.0599	0.0587	0.05861	0.05888	0.05109
+extinction_rises	extinction	0.07093	0.05297	0.03696	0.02539	0.01845	0.01378	0.01058	0.007939	0.006183	0.00379
+speciation_falls	speciation	0.05962	0.05885	0.05906	0.06032	0.0621	0.06519	0.06834	0.07197	0.07776	0.07901
+speciation_falls	extinction	0.04307	0.03665	0.03101	0.02769	0.02582	0.02438	0.02157	0.01878	0.01622	0.01386
