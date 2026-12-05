@@ -6,6 +6,7 @@
 # 4. Estimated shift times (free:2, windows): cache check after every proposal; FBD-power stepping-stone runs.
 # 5. Heated chains (heat on the FBD density, or on FBD and data): cache check of every copy after every proposal; the output does not depend on --threads.
 # 6. A clade of fossils only (examples/example_fossil_clade.txt): cache check after every proposal, every clock.
+# 7. Rate diffusion through time (--rate-diffusion, on a grid of fixed shift times): cache check after every proposal, with sigma estimated or fixed, with heated chains; FBD-power stepping-stone runs.
 set -u
 B=./ffbd; T=$(mktemp -d); fail=0
 [ -x "$B" ] || { echo "build ffbd first (make)"; exit 1; }
@@ -36,5 +37,16 @@ for c in exp ln gam igr acln; do
   out=$($B run examples/example_fossil_clade.txt --prefix "$T/fc" --clock $c --seed 11 --gens 20000 --print 5000 --burnin 5000 --check-every-step 2>&1)
   if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  fossil clade  clock $c"; fail=1; else echo "ok    fossil clade  clock $c"; fi
 done
+for opt in "--rate-diffusion lambda,mu" "--rate-diffusion lambda" "--rate-diffusion mu --diffusion-prior 5,0" "--rate-diffusion lambda,mu --diffusion-sigma 0.1" "--rate-diffusion lambda,mu --heated 3 --heat-on all --swap-every 100"; do
+  for c in gam acln; do
+    out=$($B run examples/example_input.txt --prefix "$T/df" --clock $c --seed 11 --gens 20000 --burnin 5000 --rate-shifts grid:4 --shift-window 0,16 $opt --check-every-step 2>&1)
+    if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  rate diffusion  $opt  clock $c"; fail=1; else echo "ok    rate diffusion  $opt  clock $c"; fi
+  done
+done
+out=$($B run examples/example_input.txt --prefix "$T/dss" --clock gam --seed 3 --burnin 20000 --rate-shifts grid:4 --shift-window 0,16 --rate-diffusion lambda,mu --ss 8 --ss-power fbd --ss-burn 2000 --ss-gens 10000 --ss-every 100 2>&1)
+if echo "$out" | grep -qi "stepping"; then echo "ok    rate diffusion  stepping-stone, FBD power"; else echo "FAIL  rate diffusion  stepping-stone, FBD power"; fail=1; fi
+$B run examples/example_input.txt --prefix "$T/dc" --clock gam --seed 13 --gens 20000 --burnin 5000 --rate-shifts grid:3 --shift-window 0,16 --rate-diffusion lambda,mu --checkpoint 10000 >/dev/null 2>&1
+out=$($B run examples/example_input.txt --prefix "$T/dc" --clock gam --seed 13 --gens 40000 --rate-shifts grid:3 --shift-window 0,16 --rate-diffusion lambda,mu --resume --check-every-step 2>&1)
+if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  rate diffusion  resume from checkpoint"; fail=1; else echo "ok    rate diffusion  resume from checkpoint"; fi
 rm -rf "$T"
 [ $fail -eq 0 ] && echo "all tests passed" || { echo "some tests FAILED"; exit 1; }
