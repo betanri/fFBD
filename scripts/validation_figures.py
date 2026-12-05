@@ -8,7 +8,7 @@ DATADIR holds (any missing input skips its figure):
   ctrl_A06.tsv, ctrl_A12.tsv      ctrl_compare.py SET --tsv OUT.tsv           (test 5a: phylograms against 23-gene DNA)
   sbc_ranks.tsv                   sbc_ranks.py SBCDIR OUT.tsv                 (test 2b: simulation-based calibration)
   sim_study.tsv                   sim_study_summary.py SIMDIR OUT.tsv         (test 4b: simulation study)
-  diffusion_rates.tsv             diffusion_study.py run OUTDIR NREP -> OUTDIR/rates.tsv   (test 2f: rate diffusion through time)
+  diffusion_rates.tsv             diffusion_study.py run OUTDIR NREP -> OUTDIR/rates.tsv   (test 8a: rate diffusion through time)
   diffusion_tapestree.tsv         optional: mean rates through time from Tapestree on ffbd trees (scenario, rate, interval_1..10)
 """
 import csv, math, os, statistics as st, sys
@@ -185,7 +185,7 @@ if sim:
     print('wrote simulation_coverage_by_age.png')
 
 
-# ---- test 2f: rate diffusion through time (truth, independent intervals, diffusion; Tapestree on ffbd trees where run)
+# ---- test 8a: rate diffusion through time (truth, independent intervals, diffusion; Tapestree on ffbd trees where run)
 dr = rows('diffusion_rates.tsv')
 if dr:
     tap = rows('diffusion_tapestree.tsv') or []
