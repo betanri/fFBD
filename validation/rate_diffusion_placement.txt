@@ -1,0 +1,67 @@
+scenario	rep	fossils	const	skyline	diffusion
+constant	r1	10	0.746	0.805	0.778
+constant	r10	62	0.539	0.547	0.533
+constant	r11	120	0.569	0.575	0.559
+constant	r12	59	0.634	0.649	0.638
+constant	r13	133	0.569	0.580	0.556
+constant	r14	16	0.525	0.522	0.529
+constant	r15	46	0.599	0.612	0.584
+constant	r2	36	0.455	0.491	0.466
+constant	r3	38	0.575	0.601	0.576
+constant	r4	16	0.539	0.549	0.535
+constant	r5	42	0.545	0.528	0.523
+constant	r6	9	0.632	0.715	0.653
+constant	r7	48	0.667	0.689	0.675
+constant	r8	54	0.589	0.607	0.581
+constant	r9	158	0.541	0.542	0.542
+extinction_rises	r1	157	0.611	0.606	0.603
+extinction_rises	r10	56	0.582	0.610	0.604
+extinction_rises	r11	25	0.561	0.569	0.592
+extinction_rises	r12	67	0.531	0.526	0.513
+extinction_rises	r13	54	0.619	0.597	0.612
+extinction_rises	r14	80	0.554	0.557	0.544
+extinction_rises	r15	63	0.593	0.589	0.590
+extinction_rises	r2	65	0.530	0.570	0.541
+extinction_rises	r3	173	0.510	0.512	0.515
+extinction_rises	r4	55	0.518	0.508	0.500
+extinction_rises	r5	111	0.588	0.592	0.587
+extinction_rises	r6	280	0.545	0.540	0.540
+extinction_rises	r7	46	0.638	0.633	0.622
+extinction_rises	r8	104	0.583	0.596	0.582
+extinction_rises	r9	65	0.562	0.578	0.556
+one_sharp_shift	r1	285	0.569	0.565	0.573
+one_sharp_shift	r10	196	0.608	0.600	0.592
+one_sharp_shift	r11	92	0.568	0.576	0.557
+one_sharp_shift	r12	48	0.568	0.555	0.534
+one_sharp_shift	r13	438	0.564	0.577	0.574
+one_sharp_shift	r14	752	0.643	0.642	0.639
+one_sharp_shift	r15	34	0.670	0.653	0.646
+one_sharp_shift	r2	110	0.528	0.523	0.523
+one_sharp_shift	r3	150	0.648	0.652	0.653
+one_sharp_shift	r4	351	0.563	0.577	0.561
+one_sharp_shift	r5	343	0.604	0.605	0.609
+one_sharp_shift	r6	157	0.599	0.596	0.597
+one_sharp_shift	r7	306	0.582	0.578	0.587
+one_sharp_shift	r8	94	0.582	0.587	0.586
+one_sharp_shift	r9	216	0.594	0.601	0.601
+speciation_falls	r1	89	0.488	0.490	0.476
+speciation_falls	r10	113	0.516	0.513	0.503
+speciation_falls	r11	168	0.576	0.572	0.584
+speciation_falls	r12	62	0.570	0.593	0.566
+speciation_falls	r13	33	0.599	0.604	0.603
+speciation_falls	r14	211	0.570	0.586	0.572
+speciation_falls	r15	57	0.591	0.592	0.583
+speciation_falls	r2	22	0.471	0.485	0.474
+speciation_falls	r3	505	0.603	0.602	0.596
+speciation_falls	r4	176	0.529	0.543	0.531
+speciation_falls	r5	262	0.568	0.557	0.559
+speciation_falls	r6	195	0.599	0.606	0.599
+speciation_falls	r7	101	0.595	0.580	0.585
+speciation_falls	r8	185	0.523	0.518	0.521
+speciation_falls	r9	162	0.612	0.622	0.609
+
+All fossils pooled:
+  constant rates         fossils 8161  mean posterior probability of the true placement 0.581  most probable placement true 0.647
+  independent intervals  fossils 8161  mean posterior probability of the true placement 0.584  most probable placement true 0.657
+  diffusion              fossils 8161  mean posterior probability of the true placement 0.579  most probable placement true 0.649
+  diffusion minus constant, per fossil: mean -0.0020; |difference| > 0.1 for 950 of 8161 fossils

@@ -1,0 +1,25 @@
+# Diversity trajectories in Quintero et al. (2025), Extended Data Fig. 5, READ BY EYE: the paper's class (rise = highest diversity
+# at present; decline = lower at present than in the past) and the ratio present / peak of its median curve (approximate).
+# The caption says caninae, centrarchidae and sthenurinae are in decline with the peak very close to the present.
+group	paper_class	paper_present_over_peak
+acanthuridae	rise	1
+platyrrhines	rise	1
+siganidae	rise	1
+spheniscidae	rise	1
+testudinata	rise	1
+tetraodontiformes	rise	1
+zoarcoidei	rise	1
+caninae	decline	0.98
+centrarchidae	decline	0.98
+sthenurinae	decline	0.98
+juglandaceae	decline	0.9
+mauritiinae	decline	0.9
+cetacea	decline	0.8
+equinae	decline	0.65
+ruminantia	decline	0.6
+hominini	decline	0.6
+folivora	decline	0.55
+pinnipedia	decline	0.45
+crocodylomorpha	decline	0.4
+proboscidea	decline	0.2
+sphenodontidae	decline	0.05

@@ -58,9 +58,10 @@ This file holds the settings and numbers behind the [README Validation section](
     - [7e. fFBD run checks](#7e-ffbd-run-checks)
     - [7f. Node-dating failures and how they were repaired](#7f-node-dating-failures-and-how-they-were-repaired)
     - [Limits of test 7](#limits-of-test-7)
-- [8. Rate diffusion through time](#8-rate-diffusion-through-time)
-    - [8a. Simulated data: calibration and recovery of trends (passed; extinction trends not recovered)](#8a-simulated-data-calibration-and-recovery-of-trends-passed-extinction-trends-not-recovered)
-    - [8b. The trees of Quintero et al. (2025) (speciation trends mostly agree; extinction trends do not)](#8b-the-trees-of-quintero-et-al-2025-speciation-trends-mostly-agree-extinction-trends-do-not)
+- [8. Rate diffusion: dates and fossil placement](#8-rate-diffusion-dates-and-fossil-placement)
+    - [8a. Calibration and code checks (passed)](#8a-calibration-and-code-checks-passed)
+    - [8b. Dates and fossil placement on 60 simulated trees (no change)](#8b-dates-and-fossil-placement-on-60-simulated-trees-no-change)
+    - [8c. Choosing diffusion by marginal likelihood](#8c-choosing-diffusion-by-marginal-likelihood)
 
 ## Summary
 
@@ -96,8 +97,9 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 7d | Clock chosen by fFBD against the simulated rate model | Simulated phylogram | Autocorrelated clock chosen in 111 of 120 autocorrelated data sets |
 | | 7e | fFBD interval coverage and run time | Simulated phylogram | 95% intervals hold the true age at 87 to 91% of nodes |
 | | 7f | Node-dating failures and repairs | Simulated phylogram | treePL repaired in 130 of 480 data sets, chronos in 17, MD-Cat in 18 |
-| 8. Rate diffusion | 8a | Simulation-based calibration; recovery of trends on 60 simulated trees; Tapestree on the same data | No data and simulated phylogram | Passed; a fall in speciation detected on 9 and 13 of 15 trees (1 and 7 with independent intervals); extinction trends not recovered |
-| | 8b | fFBD's rate diffusion on the dated trees of Quintero et al. (2025), trees held fixed, against the paper's average rates through time (read by eye) | No DNA: the paper's dated trees, 21 groups | Speciation: same direction in 13 of 21 groups, opposite in 0, rank correlation 0.63. Extinction: 12 of 21, opposite in 2, rank correlation 0.10 |
+| 8. Rate diffusion: dates and placement | 8a | Calibration: simulation-based calibration in 4 settings; code checks | No data and simulated phylogram | Passed |
+| | 8b | Dates and fossil placement under constant rates, independent intervals and diffusion, 60 simulated trees | Simulated phylogram | Same age error, coverage and placement accuracy for the three rate models |
+| | 8c | Choosing diffusion by marginal likelihood, 60 simulated trees | Simulated phylogram | Diffusion picked on 14 of 15 trees where speciation falls; constant rates on 12 of 15 constant-rate trees |
 
 ## 1. Right probabilities
 
@@ -823,9 +825,11 @@ Result files (in `validation/`):
 | `ffbd_vs_node_dating_ffbd_runs.csv` | Tests 7d and 7e: for each fFBD run, the clock chosen, chain length, root ESS, error and interval coverage |
 | `ffbd_vs_node_dating_same_nodes.png` | The figure |
 
-## 8. Rate diffusion through time
+## 8. Rate diffusion: dates and fossil placement
 
-### 8a. Simulated data: calibration and recovery of trends (passed; extinction trends not recovered)
+Rate diffusion (`--rate-diffusion`) is a rate model for the tree prior. These tests check that it is sampled correctly, what it does to the dates and the fossil placements, and when marginal likelihood picks it. Its use for testing the rise and fall of clades, with its own tests (trends in simulated trees, the trees of Quintero et al. 2025), is on a separate page: [RISE_AND_FALL.md](RISE_AND_FALL.md).
+
+### 8a. Calibration and code checks (passed)
 
 *Data: no data and simulated phylograms.* `--rate-diffusion` links the skyline intervals: the log of speciation and of extinction takes a random step from one interval to the next, with an estimated spread (sigma) and drift (README, Rate diffusion through time). Results: `validation/rate_diffusion_checks.txt`.
 
@@ -849,32 +853,47 @@ In run D one quantity fell below the threshold, with no shape in its ranks. A re
 
 **Mixing.** With the first moves, sigma could stay near zero for a long stretch of a run (in one of the 60 fits below, for about a fifth of it). Two moves were added: they change sigma or the drift and rebuild the rates so that the standardized steps stay the same. On the 60 fits, the smallest effective sample size over 9 quantities (451 samples each) went from a median of 197 to 270 and from a worst case of 8 to 37; the lowest values left are root ages, not diffusion parameters.
 
-**Recovery study.** `scripts/diffusion_study.py` simulated 60 trees forward, 15 per scenario, with rates that change in 10 intervals of 10 Myr (root 100 Ma, fossil sampling 0.01, half of the living species sampled): 11 to 836 living species (median 122) and 9 to 752 fossils (median 93). No tree-size filter was used. Each tree was fitted three ways on the same 9 shift times, 40 million proposals each: constant rates, independent intervals, and diffusion.
+### 8b. Dates and fossil placement on 60 simulated trees (no change)
 
-The trend of a rate is the slope of its log on time over the 10 intervals, per Myr, computed for every posterior sample; a trend is detected when its 95% interval excludes zero.
+**Design.** `scripts/diffusion_study.py` simulated 60 trees forward, 15 per scenario, with rates that change in 10 intervals of 10 Myr (root 100 Ma, fossil sampling 0.01, half of the living species sampled): 11 to 836 living species (median 122) and 9 to 752 fossils (median 93). No tree-size filter was used. Each tree was fitted three ways on the same 9 shift times, 40 million proposals each: constant rates, independent intervals, and diffusion.
 
-| Scenario | Rate | True trend | Independent intervals: detected | Diffusion: detected | Diffusion: mean estimate | Width of the 95% interval (independent, diffusion) |
-|---|---|---|---|---|---|---|
-| Constant rates | speciation | 0 | 0 of 15 | 0 of 15 | +0.0022 | 0.033, 0.024 |
-| | extinction | 0 | 0 of 15 | 0 of 15 | -0.0037 | 0.053, 0.058 |
-| Speciation falls (0.16 to 0.06) | speciation | -0.0107 | 1 of 15 | 9 of 15 | -0.0095 | 0.028, 0.017 |
-| | extinction | 0 | 0 of 15 | 0 of 15 | -0.0018 | 0.051, 0.048 |
-| Extinction rises (0.02 to 0.09) | speciation | 0 | 0 of 15 | 1 of 15 (a false fall) | -0.0027 | 0.030, 0.019 |
-| | extinction | +0.0159 | 0 of 15 | 0 of 15 | +0.0019 | 0.050, 0.048 |
-| One sharp shift (0.15 to 0.07 at 50 Ma) | speciation | -0.0115 | 7 of 15 | 13 of 15 | -0.0123 | 0.026, 0.015 |
-| | extinction | 0 | 0 of 15 | 0 of 15 | -0.0004 | 0.050, 0.043 |
+Results: `validation/rate_diffusion_checks.txt` (dates) and `validation/rate_diffusion_placement.txt` (fossil placement, `scripts/diffusion_placement.py`).
 
-- **Speciation trends.** Diffusion finds a real trend in speciation far more often than independent intervals (9 against 1, and 13 against 7, of 15 trees), with the same error (0.0026 against 0.0028 per Myr) and a 95% interval about 40% narrower. The 95% interval of the trend held the truth in 117 of 120 cases with diffusion and in 119 of 120 with independent intervals.
-- **Extinction trends are not recovered.** A true rise in extinction was detected in 0 of 15 trees by either fit, and estimated at +0.002 to +0.003 per Myr against a true +0.016.
-- **Dates do not change.** Mean age error is 0.042 to 0.052 of the root age and 93 to 95% of the 95% intervals hold the true age, for all three fits.
-- **Rate levels.** Every fit underestimates the rates in this study, extinction most. On constant-rate trees the constant-rate fit gives speciation 0.065 and extinction 0.023 on average, against a true 0.10 and 0.06 (as in test 4b); the diffusion fit gives 0.057 and 0.014. The 95% interval of an interval's rate holds the truth in 0.61 to 0.79 of cases for speciation and 0.50 to 0.82 for extinction with diffusion; with independent intervals it does in 0.91 to 1.00, but those intervals are close to the prior (95% widths of 2.7 to 4.7 log units, against 1.1 to 1.4 for speciation with diffusion). Simulation-based calibration, where the true values come from the prior, is the test of calibration; this study uses one fixed set of true values.
-- **Sigma.** The median estimate of sigma was 0.043 to 0.072 for speciation and 0.058 to 0.066 for extinction, in every scenario, including constant rates: on trees of this size sigma stays near what the prior allows, and it is highest with the sharp shift.
+**Dates.** Age error = mean |posterior median - true age| over the nodes, as a share of the root age (100 Myr); coverage = share of nodes whose 95% interval holds the true age.
 
-![Rate diffusion through time, recovery](validation/rate_diffusion_recovery.png)
+| Scenario | Age error: constant, independent, diffusion | Coverage: constant, independent, diffusion | 95% width (Myr): constant, independent, diffusion |
+|---|---|---|---|
+| Constant rates | 0.043, 0.043, 0.043 | 0.93, 0.95, 0.95 | 23.1, 22.3, 23.2 |
+| Speciation falls | 0.049, 0.052, 0.050 | 0.95, 0.94, 0.94 | 23.8, 24.3, 24.6 |
+| Extinction rises | 0.044, 0.047, 0.045 | 0.94, 0.94, 0.94 | 22.1, 22.9, 22.8 |
+| One sharp shift | 0.050, 0.051, 0.051 | 0.93, 0.94, 0.93 | 23.9, 24.1, 24.6 |
 
-Mean over the trees of the posterior median rate in each 10-Myr interval. Black: the true rate. Orange: independent intervals. Blue: diffusion through time. Grey dashes: constant rates. Green: Tapestree on fFBD's dated trees, on three data sets of each of two scenarios (below).
+**How much the dates move between rate models.** Difference between the posterior median ages of the diffusion fit and the constant-rate fit, node by node, as a share of the root age:
 
-**Model choice by marginal likelihood.** The three rate models were compared on each of the 60 trees by stepping-stone sampling with the powers on the FBD density (`--ss 100 --ss-power fbd --ss-gens 500000`), with two seeds; the model with the highest mean of the two seeds is picked. Per-tree values: `validation/rate_diffusion_model_choice.tsv`.
+| Scenario | Nodes | Median absolute difference | 95th percentile | Mean (diffusion older if positive) |
+|---|---|---|---|---|
+| Constant rates | 1,545 | 0.003 | 0.019 | -0.003 |
+| Speciation falls | 2,716 | 0.011 | 0.044 | +0.011 |
+| Extinction rises | 1,891 | 0.005 | 0.026 | +0.004 |
+| One sharp shift | 3,837 | 0.011 | 0.056 | +0.008 |
+
+**Fossil placement.** The placement of a fossil is the set of living species of the smallest clade that holds it and at least one living species. It is correct in a posterior tree when that set is the same as in the true tree. 8,161 fossils in the 60 trees; the first 20% of the tree samples dropped.
+
+| Fit | Mean posterior probability of the true placement | Most probable placement is the true one |
+|---|---|---|
+| Constant rates | 0.581 | 0.647 |
+| Independent intervals | 0.584 | 0.657 |
+| Diffusion | 0.579 | 0.649 |
+
+Per tree, the mean probability of the true placement under diffusion minus that under constant rates ranged from -0.034 to +0.032 (mean -0.002).
+
+- **Dates.** The three rate models give the same age error and coverage in every scenario. Where speciation truly changed, the diffusion fit moved node ages by about 1% of the root age, mostly older; the age error did not change.
+- **Fossil placement.** The same under the three rate models.
+- Diffusion does not make dates or placements better in these simulations: the fossils and branch lengths, not the rate model, drive them. What it adds for dating is a rate model that can follow changing rates with few parameters, chosen by fit (8c).
+
+### 8c. Choosing diffusion by marginal likelihood
+
+The three rate models were compared on each of the 60 trees by stepping-stone sampling with the powers on the FBD density (`--ss 100 --ss-power fbd --ss-gens 500000`), with two seeds; the model with the highest mean of the two seeds is picked. Per-tree values: `validation/rate_diffusion_model_choice.tsv`.
 
 | True scenario | Constant picked | Independent intervals picked | Diffusion picked | Median log Bayes factor, diffusion against independent | Diffusion against constant | Both seeds pick the same model |
 |---|---|---|---|---|---|---|
@@ -887,117 +906,4 @@ Mean over the trees of the posterior median rate in each 10-Myr interval. Black:
 - **Diffusion against constant rates.** Constant rates were picked on 12 of 15 constant-rate trees, by a small margin (median 0.7 log units): with sigma near zero, diffusion is nearly the constant model. Diffusion was picked on 14 of 15 trees where speciation falls.
 - **Noise.** The two seeds picked the same model on 42 of 60 trees. The largest difference between seeds had a median of 1.3 log units on the 35 trees of up to 150 living species (largest 5.7), and of 7.9 on the 25 larger trees (largest 67). 100 powers are too few for trees of several hundred species (README, Choosing the rate model), so the picks on the large trees are weak evidence.
 
-**Per-lineage diffusion on the same data (Tapestree).** The model of Quintero et al. (2025), `insane_gbmfbd` in Tapestree 0.4.2 (Julia 1.9), was run with `scripts/fbdd_tapestree.jl` on dated trees from fFBD's constant-rate fit: 6 data sets (3 where speciation falls, 3 where extinction rises; 33 to 122 living species), 3 posterior trees each, 100,000 iterations per tree with 20,000 burn-in, sampling fraction 0.5. Tapestree read fFBD's tree files unchanged (a sampled ancestor is a fossil tip on a zero-length branch). The paper ran 5.5 million iterations per tree, so these runs are a first look, not a validation.
-
-| Data set | Rate | True trend | fFBD diffusion: trend (95% interval) | Tapestree: drift alpha (95% interval) |
-|---|---|---|---|---|
-| Speciation falls, tree 1 | speciation | -0.0107 | -0.0093 (-0.0181 to +0.0001) | -0.0109 (-0.0204 to -0.0023) |
-| | extinction | 0 | -0.0069 (-0.0346 to +0.0158) | +0.0395 (+0.0128 to +0.0901) |
-| Speciation falls, tree 2 | speciation | -0.0107 | -0.0017 (-0.0140 to +0.0133) | -0.0182 (-0.0460 to -0.0009) |
-| | extinction | 0 | -0.0019 (-0.0306 to +0.0202) | +0.0350 (-0.0036 to +0.1069) |
-| Speciation falls, tree 7 | speciation | -0.0107 | -0.0108 (-0.0202 to -0.0007) | -0.0132 (-0.0218 to -0.0023) |
-| | extinction | 0 | -0.0080 (-0.0492 to +0.0189) | +0.0412 (+0.0149 to +0.1016) |
-| Extinction rises, tree 2 | speciation | 0 | +0.0008 (-0.0086 to +0.0105) | -0.0014 (-0.0159 to +0.0093) |
-| | extinction | +0.0159 | +0.0077 (-0.0198 to +0.0295) | +0.0664 (+0.0238 to +0.1117) |
-| Extinction rises, tree 9 | speciation | 0 | +0.0032 (-0.0073 to +0.0137) | -0.0016 (-0.0157 to +0.0135) |
-| | extinction | +0.0159 | -0.0008 (-0.0354 to +0.0223) | +0.0350 (+0.0120 to +0.0926) |
-| Extinction rises, tree 15 | speciation | 0 | -0.0040 (-0.0141 to +0.0068) | -0.0080 (-0.0207 to +0.0048) |
-| | extinction | +0.0159 | -0.0015 (-0.0387 to +0.0232) | +0.0685 (+0.0297 to +0.1287) |
-
-- **Speciation.** Tapestree's drift excluded zero in 3 of 3 data sets where speciation falls (fFBD: 1 of 3, and a second by 0.0001), and in 0 of 3 where it is constant (fFBD: 0 of 3). On these data Tapestree found the fall more often.
-- **Extinction.** Tapestree's extinction drift was positive in all 6 data sets and excluded zero in 5: the 3 where extinction truly rises, at 2 to 4 times the true slope, and 2 of the 3 where extinction is constant. fFBD detected no extinction trend in any of the 6: it missed the true rises and made no false one. Neither route recovers extinction trends on trees of this size.
-- **Sigma.** Tapestree: 0.08 to 0.11 for speciation and 0.14 to 0.21 for extinction. fFBD: 0.04 to 0.11 and 0.06 to 0.07. The two are not the same quantity: one is the spread of rates among lineages, the other the spread of the clade's rate through time.
-- **Cost.** 6 to 18 minutes per dated tree for 100,000 iterations on a busy machine, against under a minute for the whole fFBD fit of 40 million proposals.
-
-**Limits of test 8a.** The shift times are fixed; diffusion with estimated shift times is not implemented. All lineages share the rates at any one time. The recovery study has 15 trees per scenario and one fixed set of true values per scenario. Tapestree was run far shorter than in its paper and was not validated here.
-
-### 8b. The trees of Quintero et al. (2025) (speciation trends mostly agree; extinction trends do not)
-
-*Data: no DNA. The dated trees of the paper, held fixed.* Does fFBD's rate diffusion, on the same trees, give the rates through time that the paper reports? Script: `scripts/fbdd_paper_study.py`. Results: `validation/rate_diffusion_vs_paper.tsv` (default prior) and `rate_diffusion_vs_paper_wide.tsv`.
-
-**The paper.** Quintero et al. (2025) fitted a model where every lineage has its own speciation and extinction rate (Tapestree, `insane_gbmfbd`) to 27 groups, each as a set of dated trees with fossils. Their archive (doi 10.5281/zenodo.15535408) holds the trees and the run scripts, not the results.
-
-**Groups.** 21 of the 27. Five groups have no living species (brontotheres, non-avian dinosaurs, eurypterids, pterosaurs, therocephalians): fFBD needs at least one. Lungfishes were not run.
-
-**Trees.** The first 10 trees of each group; crocodiles have 6 and sloths 1, which is all the archive holds. `fbdd_paper_study.py convert` writes each tree as an fFBD input:
-
-- The tree and its ages are the starting tree. A fossil that the paper's tree has as a sampled ancestor is a fossil tip on a zero-length branch.
-- Tips the authors' scripts treat as fossils are fossils; the sampling fraction of living species is the one in their scripts.
-- Fossil ages are fixed (a window of 2e-6 Myr). A fossil the authors place at the present gets an age of 0.0001 Myr.
-- Every clade of the tree that holds a fossil is a constraint. Where a fossil hangs directly from the root, the model is conditioned on the origin, placed just above the root; otherwise on the root.
-
-**Runs.** No molecular data (`--mode control`) and every tree move off (`--no-moves node_slide,fossil_age,regraft_local,regraft_global,collapse_expand,root_slide,origin_slide,regraft_clade`), so the tree stays as given and only the rates are sampled. 10 intervals: 9 shift times equally spaced from the present to 0.9 of the root age (`--rate-shifts grid:9 --shift-window 0,0.9H --shift-rates lambda,mu,psi --rate-diffusion lambda,mu`). 4 million proposals, the first 10% discarded. Two seeds, and two priors: fFBD's default, and a wide one with drift ~ Normal(0, sd 1) as in the paper (`--diffusion-prior sqrt(0.9H),1`). 197 trees, 788 runs; all finished, none with invalid values. The samples of all trees and both seeds of a group are pooled.
-
-**What is compared.** The paper's supplementary figures 5 to 29 show, for each group, the average speciation and extinction rate over all lineages alive at each time. These curves were read by eye at three times, oldest, middle and present (`validation/rate_diffusion_paper_read_by_eye.tsv`). The change of a rate is ln(rate in the youngest interval / rate in the oldest interval), computed for every posterior sample in fFBD and from the two end values in the paper. A change above +0.3 is a rise, below -0.3 a fall, and flat in between.
-
-The paper's drift (alpha) is not compared. It is the drift of each lineage's own rate; fFBD's drift is that of the clade's rate. In the paper the two differ: the per-lineage drift of speciation is negative in most groups, while the average over lineages rises in many.
-
-| Default prior | Speciation | Extinction |
-|---|---|---|
-| Same direction as the paper | 13 of 21 | 12 of 21 |
-| Opposite direction | 0 | 2 |
-| Rank correlation of the change across groups | 0.63 | 0.10 |
-| Groups where fFBD's 95% interval of the change excludes zero | 6 | 7 |
-| ... of those, same sign as the paper | 5 | 7 |
-| Paper's change inside fFBD's 95% interval | 15 of 21 | 10 of 21 |
-| Present-day rate: rank correlation across groups | 0.86 | 0.86 |
-| Present-day rate: fFBD / paper, median | 1.40 | 1.93 |
-
-| Wide prior | Speciation | Extinction |
-|---|---|---|
-| Same direction as the paper | 13 of 21 | 13 of 21 |
-| Opposite direction | 0 | 5 |
-| Rank correlation of the change across groups | 0.61 | 0.15 |
-| Groups where fFBD's 95% interval of the change excludes zero | 7 | 7 |
-| ... of those, same sign as the paper | 6 | 7 |
-| Paper's change inside fFBD's 95% interval | 17 of 21 | 11 of 21 |
-| Present-day rate: rank correlation across groups | 0.85 | 0.89 |
-| Present-day rate: fFBD / paper, median | 1.41 | 1.92 |
-
-Per group, default prior. Living species and fossils are those of the first tree. "Same" is yes when both are a rise, both a fall or both flat; "opposite" when one rises and the other falls.
-
-| Group | Trees | Living | Fossils | Speciation change, fFBD (95% interval) | Paper | Same | Extinction change, fFBD (95% interval) | Paper | Same |
-|---|---|---|---|---|---|---|---|---|---|
-| acanthuridae | 10 | 72 | 25 | -0.22 (-1.02 to +1.03) | +0.00 | yes | -0.35 (-3.16 to +1.99) | +1.04 | opposite |
-| caninae | 10 | 36 | 42 | +1.05 (+0.14 to +2.33) | +1.58 | yes | +1.52 (+0.51 to +3.00) | +0.51 | yes |
-| centrarchidae | 10 | 40 | 19 | +0.04 (-0.92 to +1.12) | -0.20 | yes | -0.40 (-3.22 to +1.73) | -2.08 | yes |
-| cetacea | 10 | 89 | 405 | -0.50 (-1.07 to +0.22) | -0.19 | no | +0.23 (-0.43 to +1.35) | +1.65 | no |
-| crocodylomorpha | 6 | 14 | 128 | -0.16 (-0.88 to +0.56) | -0.30 | no | +0.22 (-0.55 to +1.01) | +0.39 | no |
-| equinae | 10 | 8 | 130 | +1.39 (+0.71 to +2.09) | -0.26 | no | +2.01 (+1.31 to +2.98) | +0.20 | no |
-| folivora | 1 | 2 | 62 | +0.44 (-0.37 to +1.35) | -0.10 | no | +1.48 (+0.37 to +2.92) | +3.61 | yes |
-| hominini | 10 | 1 | 22 | +1.96 (+0.60 to +3.46) | +0.88 | yes | +3.45 (+2.07 to +5.38) | +3.00 | yes |
-| juglandaceae | 10 | 47 | 130 | -0.40 (-1.35 to +0.80) | +0.15 | no | +0.80 (-0.44 to +2.67) | +2.14 | yes |
-| mauritiinae | 10 | 9 | 9 | -0.61 (-2.02 to +0.66) | +0.00 | no | -0.53 (-3.80 to +1.44) | +3.00 | opposite |
-| pinnipedia | 10 | 36 | 89 | -0.43 (-1.18 to +0.34) | -0.92 | yes | +1.01 (+0.14 to +2.21) | +1.32 | yes |
-| platyrrhines | 10 | 87 | 34 | +0.86 (+0.02 to +2.03) | +1.81 | yes | +0.65 (-1.08 to +2.57) | +0.47 | yes |
-| proboscidea | 10 | 3 | 182 | +1.99 (+1.29 to +2.79) | +0.45 | yes | +2.26 (+1.54 to +3.12) | +1.16 | yes |
-| ruminantia | 10 | 213 | 1064 | +0.54 (+0.12 to +0.97) | +0.28 | no | +1.99 (+1.16 to +3.19) | +4.21 | yes |
-| siganidae | 10 | 24 | 10 | +0.83 (-0.13 to +1.90) | +1.98 | yes | +0.57 (-1.62 to +2.46) | +2.64 | yes |
-| spheniscidae | 10 | 19 | 36 | +0.73 (-0.20 to +1.85) | +2.33 | yes | +0.65 (-0.62 to +2.08) | +1.18 | yes |
-| sphenodontidae | 10 | 1 | 34 | -1.37 (-3.57 to +0.02) | -3.69 | yes | -0.22 (-1.63 to +1.06) | +1.61 | no |
-| sthenurinae | 10 | 28 | 6 | -0.62 (-2.21 to +0.84) | -0.77 | yes | +0.08 (-1.82 to +2.08) | -0.69 | no |
-| testudinata | 10 | 327 | 448 | +0.34 (-0.26 to +0.96) | +1.90 | yes | +0.47 (-0.19 to +1.16) | +2.56 | yes |
-| tetraodontiformes | 10 | 187 | 52 | +0.22 (-0.52 to +1.12) | +1.04 | no | -0.06 (-2.33 to +2.21) | +4.50 | no |
-| zoarcoidei | 10 | 222 | 9 | +0.20 (-0.46 to +0.98) | -0.04 | yes | -0.06 (-2.64 to +1.95) | +1.39 | no |
-
-- **Speciation.** No group goes the opposite way. The 8 groups that differ are flat in one analysis and rising or falling in the other. One of them is a clear disagreement: horses (equinae), where fFBD's rise excludes zero and the paper's rate is flat to falling. In whales (cetacea) fFBD has a fall and the paper a hump.
-- **Extinction.** fFBD's change excludes zero in 7 groups, all rises, and the paper's change is positive in all 7. In the other 14 groups fFBD's 95% interval is 1.3 to 5.2 log units wide and its median does not follow the paper. The paper has extinction rising in 18 of the 21 groups. This matches test 8a, where true rises in extinction were not detected.
-- **Rate levels.** fFBD's present-day rates rank the groups as the paper's do (0.86) but are higher, most in groups with many fossils and few living species (tuataras, elephants, crocodiles, horses). The paper's model also takes extra fossil occurrences per geological epoch, which fFBD did not get, and it has one fossil sampling rate per epoch where fFBD has one per interval.
-- **First tree only.** With the first tree of each group alone the result is the same: 14 and 12 of 21, correlations 0.64 and 0.14.
-
-![Change in fFBD against change in the paper](validation/rate_diffusion_vs_paper.png)
-
-Each point is a group. Horizontal: the change in the paper. Vertical: the change in fFBD, with its 95% interval. Filled points: fFBD's interval excludes zero.
-
-![Speciation through time, fFBD and the paper](validation/rate_diffusion_vs_paper_speciation.png)
-
-![Extinction through time, fFBD and the paper](validation/rate_diffusion_vs_paper_extinction.png)
-
-Rates through time in each group. Line and band: fFBD's median and 95% interval in each of the 10 intervals, all trees pooled; the time axis uses the mean root age of the trees. Circles: the paper's average over lineages, read by eye at three times.
-
-**Limits of this test.**
-
-- **Read by eye.** The paper's values come from its figures, at three times, and are approximate. Its own program was not rerun at full length here (5.5 million iterations per tree in the paper).
-- **Not the truth.** The paper's rates are estimates. This test shows agreement between two methods on the same trees, not which is right.
-- **Different models.** Per-lineage rates, fossil sampling per geological epoch and extra fossil occurrences in the paper; clade-wide rates per interval and fossil sampling per interval in fFBD.
-- **Fixed trees.** fFBD did not date these trees; the test is of the rate model only.
+**Limits of test 8.** The shift times are fixed; diffusion with estimated shift times is not implemented. All lineages share the rates at any one time. 15 trees per scenario, with one set of true values per scenario. The rate changes simulated here are moderate; larger changes may move dates more.
