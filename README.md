@@ -38,7 +38,7 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
     - [5. Which choices change the dates most? The genes, the clock model, the sampling fraction](#5-which-choices-change-the-dates-most-the-genes-the-clock-model-the-sampling-fraction)
     - [6. Does it converge and stay fast on trees of thousands of species?](#6-does-it-converge-and-stay-fast-on-trees-of-thousands-of-species)
     - [7. Is fFBD more accurate than other phylogram-based dating methods (RelTime, treePL, chronos, MD-Cat)?](#7-is-ffbd-more-accurate-than-other-phylogram-based-dating-methods-reltime-treepl-chronos-md-cat)
-    - [8. Does rate diffusion find real changes in speciation and extinction through time? Simulated trends, and the trees of Quintero et al. (2025)](#8-does-rate-diffusion-find-real-changes-in-speciation-and-extinction-through-time-simulated-trends-and-the-trees-of-quintero-et-al-2025)
+    - [8. Does the rate diffusion model change the dates or the fossil placements?](#8-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)
     - [Summary: what these tests prove, and what they do not](#summary-what-these-tests-prove-and-what-they-do-not)
     - [Why fFBD may give better dates than full-DNA FBD on real data: all the genes, and the clock and rate shifts chosen by fit](#why-ffbd-may-give-better-dates-than-full-dna-fbd-on-real-data-all-the-genes-and-the-clock-and-rate-shifts-chosen-by-fit)
     - [How to rerun each test: scripts and result files](#how-to-rerun-each-test-scripts-and-result-files)
@@ -110,8 +110,8 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | | **Is it practical, and is it worth it?** | |
 | 6 | Does it converge and stay fast on trees of thousands of species? | **Yes.** Chains converge at 2,424 species, and speed does not drop with tree size. |
 | 7 | Is fFBD more accurate than other phylogram-based dating methods (RelTime, treePL, chronos, MD-Cat)? | **Yes, on simulated trees, even with few fossils.** fFBD had the lowest mean error of the eight methods in every test. Its age error was 1.5 to 1.8 times smaller than the best of the other seven with few fossils, and 2.6 to 3.5 times smaller with many. |
-| | **Does the rate diffusion option work?** | |
-| 8 | Does rate diffusion find real changes in speciation and extinction through time? | **For speciation, mostly; for extinction, no.** On simulated trees it found a true fall in speciation in 9 and 13 of 15 trees, and no false trend. On the trees of Quintero et al. (2025) its speciation trend went the same way as theirs in 13 of 21 groups and never the opposite way. Trends in extinction are not recovered. |
+| | **Does the rate diffusion model work for dating?** | |
+| 8 | Does the rate diffusion model change the dates or the fossil placements? | **No.** On 60 simulated trees, dates and fossil placements were as accurate as with constant rates or independent intervals, and marginal likelihood picked diffusion where speciation truly changed. Using it to test the rise and fall of clades is on [its own page](RISE_AND_FALL.md). |
 
 [Validation](#validation-how-ffbd-was-tested), below, takes the questions one at a time, with the plots. It also lists what the validation does **not** show: that the dates of real clades are true, that the clock is right, or that the topology is right.
 
@@ -372,7 +372,7 @@ rate_shifts 66 201.3
 
 ### Rate diffusion through time (a diffusion parameter for speciation and extinction)
 
-Rate diffusion lets speciation and extinction change gradually through time, and estimates how fast they change. It is the diffusion idea of Quintero et al. (2025), applied to the rates of the whole clade.
+Rate diffusion is one more rate model for dating: speciation and extinction change gradually through time, and the data say how fast. Like the skyline model, it shapes the tree prior that dates the nodes and places the fossils. It is the diffusion idea of Quintero et al. (2025), applied to the rates of the whole clade.
 
 In the skyline model above, each interval has its own rates and they are unrelated: with many intervals, an interval with few nodes or fossils just returns its prior. With `--rate-diffusion`, each interval starts from the rate of the interval before it:
 
@@ -397,21 +397,9 @@ In the skyline model above, each interval has its own rates and they are unrelat
 - **Model choice.** Diffusion, independent intervals and constant rates can be compared by marginal likelihood (`--ss K --ss-power fbd`, [Choosing the rate model](#choosing-the-rate-model)).
 - Without `--rate-diffusion` the output is byte-identical to the previous version.
 
-**What it is not: rates that differ between lineages.** In Quintero et al. (2025) every lineage has its own speciation and extinction rate, inherited at speciation and diffusing along each branch. That model has no formula for its likelihood: the authors' program, Tapestree, simulates the unseen extinct lineages and the rate of every branch, on trees that are already dated. In fFBD all lineages alive at one time share the same rates, which is what keeps the formula and the speed. The two can be combined: date with fFBD, then run Tapestree on the dated trees.
+**For dating.** Choose it by marginal likelihood against constant rates and independent intervals ([Choosing the rate model](#choosing-the-rate-model)). In the tests it gave dates and fossil placements as accurate as the other rate models ([question 8](#8-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)).
 
-**The two routes, side by side.** Both were run on the same simulated data ([question 8](#8-does-rate-diffusion-find-real-changes-in-speciation-and-extinction-through-time-simulated-trends-and-the-trees-of-quintero-et-al-2025)).
-
-| | Diffusion through time, inside fFBD | Diffusion along each lineage: Tapestree on fFBD's dated trees |
-|---|---|---|
-| How to run | `--rate-diffusion lambda,mu` | `julia scripts/fbdd_tapestree.jl run1.trees RHO out` (needs Julia and Tapestree) |
-| What diffuses | The rates of the whole clade, from one time interval to the next | The rates of every lineage, along every branch |
-| Dates | Estimated in the same run as the rates | Taken as given: it runs after the dating, one dated tree at a time |
-| Likelihood | The skyline FBD formula | No formula: the unseen lineages and their rates are simulated |
-| What it can tell | Whether speciation or extinction rose or fell through time, and how unevenly | The same, and which lineages have the faster rates |
-| Run time, 122 living species and 89 fossils | About 40 seconds for 40 million proposals | 6 to 18 minutes per dated tree for 100,000 iterations; the paper used 5.5 million per tree |
-| Tested here | Simulation-based calibration, a recovery study on 60 trees, and the trees of Quintero et al. (2025) | It reads fFBD's trees unchanged; short runs on 6 data sets, not a validation |
-
-**Validation.** How rate diffusion was tested, and which of its results can be trusted, is under Validation, [question 8](#8-does-rate-diffusion-find-real-changes-in-speciation-and-extinction-through-time-simulated-trends-and-the-trees-of-quintero-et-al-2025): simulated data with known trends, and the dated trees of Quintero et al. (2025).
+**Also a downstream test of the rise and fall of clades.** The same model can be used to ask whether speciation, extinction and diversity rose or fell through time, the question of Quintero et al. (2025). That use is hypothesis testing about diversification, not dating; it has its own page, with how to run it, its tests (including the trees of Quintero et al.), its limits, and whether testing hypotheses on trees dated with the same model is circular: [Rise and fall of clades](RISE_AND_FALL.md).
 
 ## Choosing the model
 
@@ -438,7 +426,7 @@ To choose one, estimate the marginal likelihood of each by stepping-stone sampli
 
 A rate model says whether speciation, extinction and fossil sampling stayed constant or changed at certain times. Like the clock, it is chosen by fit.
 
-Rate models (no shifts, K estimated shifts, fixed or preset shifts) are compared by the marginal likelihood of the whole model, including the FBD density of the tree and fossils. Use `--ss K --ss-power fbd`: the stepping-stone powers go on the FBD density, while the phylogram stays at full weight. Everything else has the same prior in every rate model, so differences of `stepping_stone` in `PREFIX.ml.tsv` are log Bayes factors between rate models. (The default `--ss-power data` puts the powers on the phylogram; that compares clocks, not rate models.) A difference above 3 log units is strong support, above 5 very strong (Kass and Raftery 1995). Run two replicates of each model; they should agree within about 1 log unit, or the run needs more powers or more proposals per power.
+Rate models (no shifts, K estimated shifts, fixed or preset shifts, rate diffusion) are compared by the marginal likelihood of the whole model, including the FBD density of the tree and fossils. Use `--ss K --ss-power fbd`: the stepping-stone powers go on the FBD density, while the phylogram stays at full weight. Everything else has the same prior in every rate model, so differences of `stepping_stone` in `PREFIX.ml.tsv` are log Bayes factors between rate models. (The default `--ss-power data` puts the powers on the phylogram; that compares clocks, not rate models.) A difference above 3 log units is strong support, above 5 very strong (Kass and Raftery 1995). Run two replicates of each model; they should agree within about 1 log unit, or the run needs more powers or more proposals per power.
 
 ```
 for m in none free:1 free:2 free:3 mass-extinctions; do
@@ -514,7 +502,7 @@ The real test clades are Gobiaria (24 living species, 10 fossils) and Protacanth
 - **2d.** Rate shifts: simulation-based calibration with estimated shift times (6 settings, 1,000 replicates each), and recovery of the number of shifts by marginal likelihood on 90 simulated trees. Repeated with the new shift-time moves.
 - **2e.** Heated chains: simulation-based calibration (4 settings, 1,000 replicates each, then 2,000 more in each of the 2 settings with the most failures), and heated against plain chains on one data set (20 runs each).
 
-**Answer.** All passed. In 4 of the first 9 heated-chain runs one quantity fell below the threshold; a larger repeat with new seeds and the direct comparison with plain chains found no difference ([VALIDATION.md](VALIDATION.md), test 2e). Testing found and fixed two bugs along the way (a cached rate sum and a checkpoint restart), and all tests were rerun after the fixes. Rate diffusion has its own question ([question 8](#8-does-rate-diffusion-find-real-changes-in-speciation-and-extinction-through-time-simulated-trends-and-the-trees-of-quintero-et-al-2025)).
+**Answer.** All passed. In 4 of the first 9 heated-chain runs one quantity fell below the threshold; a larger repeat with new seeds and the direct comparison with plain chains found no difference ([VALIDATION.md](VALIDATION.md), test 2e). Testing found and fixed two bugs along the way (a cached rate sum and a checkpoint restart), and all tests were rerun after the fixes. Rate diffusion has its own question ([question 8](#8-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)).
 
 ### 3. Do MrBayes and RevBayes give the same ages as fFBD? Same tree, same fossils, no DNA
 
@@ -663,59 +651,27 @@ There were three tests:
 - **All methods used the true topology.**
 - **Some node-dating runs failed and were repaired** so that every method could be scored on every data set (treePL on 130 of 480 data sets of test 7b). The repairs allow the same ages; they are listed in the details.
 
-### 8. Does rate diffusion find real changes in speciation and extinction through time? Simulated trends, and the trees of Quintero et al. (2025)
+### 8. Does the rate diffusion model change the dates or the fossil placements?
 
-**In short.** For speciation, mostly yes; for extinction, no. On simulated trees rate diffusion found a true fall in speciation in 9 and 13 of 15 trees, and no false trend on trees with constant rates. On the dated trees of Quintero et al. (2025) its speciation trend went the same way as theirs in 13 of 21 groups, and never the opposite way. Trends in extinction were not recovered in the simulations, and did not match the paper's.
+**In short.** No. On 60 simulated trees, dates and fossil placements were as accurate under rate diffusion as under constant rates or independent intervals. The sampler is correct, and marginal likelihood picked diffusion where speciation truly changed.
 
-**Why it matters.** [Rate diffusion](#rate-diffusion-through-time-a-diffusion-parameter-for-speciation-and-extinction) is an option for learning how speciation and extinction changed through time. It takes the diffusion idea of Quintero et al. (2025) and applies it to the rates of the whole clade, not to each lineage. Two things need checking: that the sampler is correct, and which of the trends it reports can be trusted.
+**Why it matters.** [Rate diffusion](#rate-diffusion-through-time-a-diffusion-parameter-for-speciation-and-extinction) is a rate model for the tree prior, so it can move the dates and the fossil placements. A new prior has to be sampled correctly, should not make the dates or placements worse, and should be chosen only when the data support it.
 
-**How it was tested.**
+**How it was tested.** *No data, and simulated phylograms.*
 
-- **8a. Simulated data, where the truth is known.** *No data, and simulated phylograms.* First, simulation-based calibration (4 settings, 1,000 to 2,000 replicates each). Then 60 simulated trees of 11 to 836 living species in four scenarios: constant rates, speciation falls, extinction rises, and one sharp drop in speciation. Each tree was fitted with constant rates, independent intervals and diffusion. Tapestree, the program of Quintero et al. (2025), was run on 6 of the data sets, in short runs.
-- **8b. The trees of Quintero et al. (2025).** *No DNA: the paper's dated trees, held fixed.* The paper analysed 27 groups, from horses to turtles, each as a set of dated trees with fossils. fFBD's rate diffusion was run on those same trees, with the tree and its dates held fixed, so that only the rate model differs: up to 10 trees per group, 2 seeds and 2 priors, 788 runs. 21 groups were run, of 1 to 327 living species and 6 to 1,064 fossils. Five groups have no living species, which fFBD needs, and lungfishes were not run. fFBD's rates through time were compared with the paper's average rate over its lineages through time. The archive of the paper holds its trees and scripts but not its results, so that average was **read by eye** from the paper's supplementary figures, at three times: oldest, middle and present.
+- **8a.** Simulation-based calibration (4 settings, 1,000 to 2,000 replicates each), and code checks.
+- **8b.** 60 simulated trees of 11 to 836 living species and 9 to 752 fossils, in four scenarios: constant rates, speciation falls, extinction rises, one sharp drop in speciation. Each tree was dated with constant rates, independent intervals and diffusion, and the dates and fossil placements were compared with the truth.
+- **8c.** The three rate models compared by marginal likelihood on the same 60 trees.
 
-**Answer, simulated data (8a).** Calibration passed in all four settings, after one early failure that did not repeat. On the 60 simulated trees:
+**Answer.**
 
-- **The dates do not change.** Age error and coverage are the same for the three rate models. Rate diffusion is for learning about the rates, not for better dates.
-- **A trend in speciation is found far more often.** Where speciation truly fell through time, diffusion detected the fall in 9 of 15 trees and independent intervals in 1 of 15; with one sharp drop, 13 against 7. On 15 constant-rate trees neither found a false trend.
-- **Trends in extinction are not recovered.** A true rise in extinction was detected in 0 of 15 trees. Extinction is also underestimated by every fit. Quintero et al. (2025) give the same warning for their extinction diffusion.
-- **Use the trend, the drift and sigma, not the rate of one interval.** With diffusion the 95% interval of a single interval's rate is too narrow: it held the true value in 61 to 79% of cases for speciation.
-- **Model choice by marginal likelihood points the same way.** Diffusion was picked on 14 of 15 trees where speciation falls, and constant rates on 12 of 15 constant-rate trees. Diffusion fitted better than independent intervals on 52 of 60 trees. These estimates are noisy on large trees: two seeds picked the same model on 42 of 60 trees.
-- **Tapestree on the same data.** On 6 of the data sets, in short runs, Tapestree found the fall in speciation in 3 of 3 (fFBD: 1 of 3). It also reported a rise in extinction in 5 of 6, including 2 of the 3 where extinction was constant. fFBD reported no extinction trend in any: it missed the true rises and made no false one.
+- **The sampler is correct.** Calibration passed in all four settings, after one early failure that did not repeat.
+- **The dates do not change.** Age error was 0.043 to 0.052 of the root age and 93 to 95% of the 95% intervals held the true age, for all three rate models. Node ages moved by a median of 0.3 to 1.1% of the root age between the diffusion and constant-rate fits.
+- **The fossil placements do not change.** The true placement of a fossil had a mean posterior probability of 0.58 under each rate model, and was the most probable placement for 65 to 66% of the 8,161 fossils.
+- **Marginal likelihood picks it when it fits.** Diffusion was picked on 14 of 15 trees where speciation falls, and constant rates on 12 of 15 constant-rate trees. Diffusion fitted better than independent intervals on 52 of 60 trees. These estimates are noisy on large trees: two seeds picked the same model on 42 of 60 trees.
+- **What this means for dating.** Diffusion is a safe alternative rate model, but it did not make dates more accurate in these simulations: the fossils and branch lengths drive the dates more than the rate model does.
 
-![Rate diffusion through time: true and estimated rates](validation/rate_diffusion_recovery.png)
-
-Speciation (top) and extinction (bottom) through time in four simulated scenarios, as the mean over 15 trees. Black is the true rate; blue is diffusion through time, orange independent intervals, grey constant rates. Green is Tapestree on fFBD's dated trees (three data sets per scenario, two scenarios). Blue follows the fall in speciation more smoothly than orange. No method follows extinction.
-
-**Answer, the trees of Quintero et al. (2025) (8b).** "Change" compares the rate at the youngest time with the rate at the oldest: a rise, a fall, or flat.
-
-| | Speciation | Extinction |
-|---|---|---|
-| Same direction as the paper | 13 of 21 groups | 12 of 21 groups |
-| Opposite direction | 0 | 2 |
-| Agreement in the size of the change across groups (rank correlation: 1 is perfect, 0 is none) | 0.63 | 0.10 |
-| Groups where fFBD's change is clear (95% interval away from zero) | 6 | 7 |
-| ... of those, same sign as the paper | 5 | 7 |
-| Present-day rate: agreement across groups (rank correlation) | 0.86 | 0.86 |
-| Present-day rate: fFBD against the paper (median) | 1.4 times higher | 1.9 times higher |
-
-- **Speciation trends mostly agree.** The one clear disagreement is horses (Equinae): fFBD finds a clear rise, the paper a flat to falling rate.
-- **Extinction trends do not agree.** Where fFBD finds a clear change (7 groups, all rises), the paper's change is also upward. In the other 14 groups fFBD's interval is too wide to say anything, and its best guess does not follow the paper's. The paper has extinction rising towards the present in 18 of the 21 groups.
-- **fFBD's rates are higher,** most in groups with many fossils and few living species (tuataras, elephants, crocodiles, horses). The paper also uses extra fossil occurrences in each geological epoch, and fFBD only the fossils in the tree; that may explain part of the difference.
-- **The prior matters little.** With a wide prior on the drift, as in the paper, the numbers are nearly the same (13 of 21 for both rates; correlations 0.61 and 0.15).
-- **The paper's drift itself is not compared.** Its drift is that of each lineage's own rate, and fFBD has no such parameter. In the paper itself the two differ: the per-lineage drift of speciation is negative in most groups, while the average over lineages rises in many.
-
-![Rate diffusion on the trees of Quintero et al. (2025): change in fFBD against change in the paper](validation/rate_diffusion_vs_paper.png)
-
-*Test 8b.* Each point is one of the 21 groups. Horizontal: how much the rate changed from the oldest to the youngest time in the paper. Vertical: the same in fFBD, with its 95% interval. Points on the dashed line agree exactly; points above 0 on both axes rose in both. Filled points are groups where fFBD's change is clear. Speciation (left) follows the line; extinction (right) does not. Only some groups are named; all are in `validation/rate_diffusion_vs_paper.tsv`, and the rates through time of every group are plotted in [VALIDATION.md](VALIDATION.md), test 8b.
-
-**Limits of this test.**
-
-- **The paper's rates were read by eye** from its figures, at three times only. They are approximate.
-- **Agreement with the paper is not truth.** The paper's rates are estimates too. Test 8b shows where two methods agree on the same trees; test 8a shows which trends can be trusted.
-- **The two models differ.** The paper gives every lineage its own rates and one fossil sampling rate per geological epoch; fFBD gives the whole clade one rate per time interval. Their average through time should be similar, not identical.
-- **Extinction.** Use rate diffusion for trends in speciation. A trend in extinction is reliable only when its interval is clearly away from zero, and a missing trend says nothing.
-- **In the simulations** the shift times are fixed, there are 15 trees per scenario, and Tapestree was run far shorter than in its paper.
+**Limits of this test.** The shift times are fixed. The simulated rate changes are moderate; larger ones may move dates more. The rise and fall of clades, and the trends in speciation and extinction, are tested on their own page: [Rise and fall of clades](RISE_AND_FALL.md).
 
 ### Summary: what these tests prove, and what they do not
 
@@ -727,7 +683,7 @@ In short: the tests show that fFBD does the FBD calculation correctly, that the 
 - An independent program, MrBayes, gives the same answer (question 3).
 - Given the same DNA and model, the phylogram shortcut gives the same dates as analyzing the DNA (question 4).
 - On simulated trees, fFBD gives more accurate dates than seven other phylogram-based methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and the gain grows with the number of fossils (question 7).
-- Rate diffusion finds real trends in speciation, and on the trees of Quintero et al. (2025) its speciation trends mostly agree with theirs (question 8).
+- The rate diffusion model gives dates and fossil placements as accurate as the other rate models (question 8).
 
 **It does not show that:**
 
@@ -735,7 +691,6 @@ In short: the tests show that fFBD does the FBD calculation correctly, that the 
 - **The clock is right.** The clock and the genes behind the branch lengths can move dates more than the shortcut does (question 5), so they deserve the same care as fossil choice.
 - **Very young nodes are accurate.** Nodes under about 5 Ma tend to come out about 1 Myr too old. Part of this comes from the model and priors, and full-DNA FBD shares it; the rest comes from unpartitioned branch lengths and mostly goes away with partitioning (test 5f).
 - **The topology is right.** Each run dates one tree of living species. Topological uncertainty is covered by dating several trees ([Tree uncertainty](#tree-uncertainty)).
-- **Rate diffusion recovers trends in extinction.** It did not in the simulations, and its extinction trends did not match those of Quintero et al. (2025) (question 8).
 - **fFBD beats these methods on real data.** Question 7 uses simulated fossil records that follow fFBD's own model. Real fossil records are patchier, and node dating with well-chosen maximum ages was not tested.
 
 ### Why fFBD may give better dates than full-DNA FBD on real data: all the genes, and the clock and rate shifts chosen by fit
@@ -791,8 +746,9 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 6d | `ffbd_convert.py --auto-start` | `auto_start_check.txt` |
 | 6e | `examples/example_fossil_clade.txt`, `sbc.py --fossil-clade` | `fossil_clade_checks.txt` |
 | 7a to 7f | Not in this repository (a separate simulation pipeline) | `ffbd_vs_node_dating_by_set.csv`, `ffbd_vs_node_dating_same_nodes.csv`, `ffbd_vs_node_dating_same_nodes_per_dataset.csv`, `ffbd_vs_node_dating_ffbd_runs.csv` |
-| 8a | `sbc_sky.py --diffusion R,S`, `diffusion_study.py`, `fbdd_tapestree.jl` (needs Julia and Tapestree) | `rate_diffusion_checks.txt`, `rate_diffusion_model_choice.tsv`, `rate_diffusion_recovery.png` |
-| 8b | `fbdd_paper_study.py` (needs the archive of Quintero et al. 2025, doi 10.5281/zenodo.15535408) | `rate_diffusion_vs_paper.tsv`, `rate_diffusion_vs_paper_wide.tsv`, `rate_diffusion_paper_read_by_eye.tsv`, `rate_diffusion_vs_paper.png`, `rate_diffusion_vs_paper_speciation.png`, `rate_diffusion_vs_paper_extinction.png` |
+| 8a | `sbc_sky.py --diffusion R,S` | `rate_diffusion_checks.txt` |
+| 8b | `diffusion_study.py`, `diffusion_placement.py` | `rate_diffusion_checks.txt`, `rate_diffusion_placement.txt` |
+| 8c | `diffusion_study.py`, then `ffbd --ss K --ss-power fbd` on each fit | `rate_diffusion_model_choice.tsv` |
 | Figures | `validation_figures.py` | `validation/*.png` |
 
 ### References: the papers cited
@@ -828,7 +784,7 @@ What fFBD does not do, or does only with care:
 - The topology of living species is fixed within a run; date several trees to cover topological uncertainty.
 - Fossils must fall inside a clade constraint below the root in root-conditioned runs.
 - With rate shifts, the number of shifts is chosen by marginal likelihood across runs, not estimated within one run (no reversible jump). On large trees, estimated shift times can have several peaks; check them with two seeds, and use heated chains if the seeds disagree. There are no mass extinctions or extra sampling at the shifts. On small trees (30 to 120 living species), two shifts are rarely detected (test 2d in [VALIDATION.md](VALIDATION.md)).
-- Rate diffusion works on a fixed grid of shift times, and all lineages alive at one time share the same rates; rates that differ between lineages need Tapestree on the dated trees. In the tests it found trends in speciation but not in extinction, it underestimated extinction, and its intervals for the rate of a single time interval were too narrow (question 8).
+- Rate diffusion works on a fixed grid of shift times, and all lineages alive at one time share the same rates. What it can and cannot tell about the rise and fall of clades is on [its own page](RISE_AND_FALL.md).
 - The result depends on the quality of the branch lengths and their standard errors.
 
 ## Citation and license
