@@ -372,7 +372,7 @@ rate_shifts 66 201.3
 
 ### Rate diffusion through time (a diffusion parameter for speciation and extinction)
 
-Rate diffusion is one more rate model for dating: speciation and extinction change gradually through time, and the data say how fast. Like the skyline model, it shapes the tree prior that dates the nodes and places the fossils. It is the diffusion idea of Quintero et al. (2025), applied to the rates of the whole clade.
+Rate diffusion is one more rate model for dating: speciation and extinction change gradually through time, and the data say how fast. Like the skyline model, it shapes the tree prior, which affects the node ages and where each fossil attaches within its constraint. It is the diffusion idea of Quintero et al. (2025), applied to the rates of the whole clade.
 
 In the skyline model above, each interval has its own rates and they are unrelated: with many intervals, an interval with few nodes or fossils just returns its prior. With `--rate-diffusion`, each interval starts from the rate of the interval before it:
 
@@ -655,7 +655,7 @@ There were three tests:
 
 **In short.** No. On 60 simulated trees, dates and fossil placements were as accurate under rate diffusion as under constant rates or independent intervals. The sampler is correct, and marginal likelihood picked diffusion where speciation truly changed.
 
-**Why it matters.** [Rate diffusion](#rate-diffusion-through-time-a-diffusion-parameter-for-speciation-and-extinction) is a rate model for the tree prior, so it can move the dates and the fossil placements. A new prior has to be sampled correctly, should not make the dates or placements worse, and should be chosen only when the data support it.
+**Why it matters.** [Rate diffusion](#rate-diffusion-through-time-a-diffusion-parameter-for-speciation-and-extinction) is a rate model for the tree prior, so it can move the dates and where each fossil attaches within its constraint (its placement, which fFBD samples along with the dates). A new prior has to be sampled correctly, should not make the dates or placements worse, and should be chosen only when the data support it.
 
 **How it was tested.** *No data, and simulated phylograms.*
 
