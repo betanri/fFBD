@@ -1,6 +1,6 @@
 # Rise and fall of clades: rate diffusion as a downstream test
 
-fFBD's main use is **dating and fossil placement** (see the [README](README.md)). There, rate diffusion is one more rate model for the tree prior, chosen by fit and tested for what it does to the dates ([README, question 8](README.md#8-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)).
+fFBD is a **dating** program (see the [README](README.md)): it dates a fixed tree of living species with fossils, and on the way samples where each fossil attaches within the clade the user assigns it to. There, rate diffusion is one more rate model for the tree prior, chosen by fit and tested for what it does to the dates and to where the fossils attach ([README, question 8](README.md#8-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)).
 
 This page is about a different use: after, or alongside, the dating, asking **how speciation, extinction and diversity changed through time**, and whether a clade is rising or declining. That is the question of Quintero et al. (2025). It is hypothesis testing about diversification, downstream of the tree, like a comparative method.
 
