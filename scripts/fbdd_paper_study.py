@@ -7,7 +7,8 @@ against the paper's cross-lineage average rates through time.
   fbdd_paper_study.py summary OUTDIR                         tables and figures, written to OUTDIR
 
 ARCHIVE is the folder empirical/fbd of the paper's unpacked archive (doi 10.5281/zenodo.15535408).
-The paper's rates are in validation/rate_diffusion_paper_read_by_eye.tsv (read by eye from its figures).
+The paper's rates are in validation/rate_diffusion_paper_read_by_eye.tsv and its rise or decline of diversity in
+validation/rate_diffusion_paper_diversity_read_by_eye.tsv (both read by eye from its figures).
 Groups without living species cannot be run by fFBD and are skipped. Lungfishes were not run.
 """
 import glob, os, re, subprocess, sys
@@ -16,6 +17,7 @@ sys.setrecursionlimit(100000)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FFBD = os.path.join(os.path.dirname(HERE), "ffbd")
 PAPER = os.path.join(os.path.dirname(HERE), "validation", "rate_diffusion_paper_read_by_eye.tsv")
+PAPER_DIV = os.path.join(os.path.dirname(HERE), "validation", "rate_diffusion_paper_diversity_read_by_eye.tsv")
 SKIP = {"dipnoi"}
 # sampling fraction where the authors' script gives it per tip (their Table S1)
 RHO = {"crocodylomorpha": 0.55, "folivora": 0.28, "hominini": 1.0, "spheniscidae": 0.95, "sphenodontidae": 1.0}
@@ -231,6 +233,7 @@ def summary(out):
             print(f"  {lab}: same direction {same}/{len(rows)}, opposite {opp}; rank correlation of the change {spearman(f('ffbd_change'), f('paper_change')):.2f}; "
                   f"credible change {len(cred)}, same sign as the paper {csame}; paper inside the 95% interval {inside}/{len(rows)}; "
                   f"present-day rate: rank correlation {spearman(f('ffbd_present'), f('paper_present')):.2f}, median fFBD/paper {ratio:.2f}")
+    diversity(out, spearman)
     if "default" not in tables: return
     rows = tables["default"]; groups = [r["group"] for r in rows]
     SPEC, EXT, INK, MUTED = "#1f6fb2", "#c2571a", "#222222", "#777777"
@@ -270,7 +273,7 @@ def summary(out):
         fig, axs = plt.subplots(4, 6, figsize=(15, 9)); axs = axs.ravel()
         for ax in axs[len(groups):]: ax.axis("off")
         for ax, c in zip(axs, groups):
-            H, q = curves[(c, w)]; edges = np.append(np.arange(10) * 0.09 * H, H); xs = np.repeat(edges, 2)[1:-1]
+            H, q = curves[(c, w)]; edges = np.append(np.arange(10) * 0.1 * H, H); xs = np.repeat(edges, 2)[1:-1]
             ax.fill_between(xs, np.repeat(q[1], 2), np.repeat(q[2], 2), color=colr, alpha=0.2, lw=0)
             ax.plot(xs, np.repeat(q[0], 2), color=colr, lw=2)
             ax.plot([H, H / 2, 0], paper[c][j:j + 3], "o-", color="black", ms=5, lw=1, mfc="white")
@@ -278,6 +281,39 @@ def summary(out):
         fig.supxlabel("Time before present (Myr)"); fig.supylabel(lab + " (per Myr, log scale)")
         fig.suptitle(f"{lab}: fFBD rate diffusion on the paper's trees (line, 95% band) and the paper's average over lineages, read by eye (circles)", fontsize=11)
         fig.tight_layout(); fig.savefig(f"{out}/rate_diffusion_vs_paper_{'speciation' if w == 'spec' else 'extinction'}.png", dpi=110); plt.close(fig)
+
+
+def diversity(out, spearman):
+    """Rise or decline of expected diversity (scripts/diversity_through_time.py) against the paper's classes."""
+    import numpy as np
+    sys.path.insert(0, HERE)
+    from diversity_through_time import read_log, curves
+    paper = {}
+    for ln in open(PAPER_DIV):
+        if ln[0] == "#" or ln.startswith("group"): continue
+        g, c, r = ln.split(); paper[g] = (c, float(r))
+    for pr in ("default", "wide"):
+        rows = []
+        for g in sorted(paper):
+            R = []
+            for f in sorted(glob.glob(f"{out}/runs/{g}_t*_{pr}_s*.done")):
+                t = re.search(r"_t(\d+)_", os.path.basename(f)).group(1)
+                H = float(open(f"{out}/inputs/{g}_{t}.txt.info").read().split()[2])
+                h, L = read_log(f[:-5] + ".log", 0.0)          # fFBD's log already starts after the burn-in
+                R += [c[-1] for c in curves(h, L, [0.1 * H * k for k in range(1, 10)])]
+            if not R: continue
+            R = np.array(R)
+            rows.append((g, paper[g][0], paper[g][1], float(np.median(R)), float(np.mean(R < 1)), float(np.mean(R < 0.8))))
+        if not rows: continue
+        with open(f"{out}/diversity_vs_paper{'' if pr == 'default' else '_wide'}.tsv", "w") as o:
+            o.write("group\tpaper_class\tpaper_present_over_peak\tffbd_present_over_peak_median\tffbd_prob_decline\tffbd_prob_drop_over_20pct\tffbd_class\n")
+            for r in rows:
+                o.write("\t".join([r[0], r[1], f"{r[2]:.2f}", f"{r[3]:.3f}", f"{r[4]:.2f}", f"{r[5]:.2f}", "decline" if r[4] > 0.5 else "rise"]) + "\n")
+        agree = sum((r[4] > 0.5) == (r[1] == "decline") for r in rows)
+        dec = [r for r in rows if r[1] == "decline"]; ris = [r for r in rows if r[1] == "rise"]
+        print(f"== diversity, prior {pr}: class agrees in {agree}/{len(rows)}; paper decline -> decline {sum(r[4] > 0.5 for r in dec)}/{len(dec)}; "
+              f"paper rise -> rise {sum(r[4] <= 0.5 for r in ris)}/{len(ris)}; rank correlation of present / peak "
+              f"{spearman([r[2] for r in rows], [r[3] for r in rows]):.2f}")
 
 
 if __name__ == "__main__":
