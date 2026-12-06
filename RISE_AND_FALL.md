@@ -1,6 +1,6 @@
 # Rise and fall of clades: rate diffusion as a downstream test
 
-fFBD is a **dating** program (see the [README](README.md)): it dates a fixed tree of living species with fossils, and on the way samples where each fossil attaches within the clade the user assigns it to. There, rate diffusion is one more rate model for the tree prior, chosen by fit and tested for what it does to the dates and to where the fossils attach ([README, question 8](README.md#8-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)).
+fFBD is a **dating** program (see the [README](README.md)): it dates a fixed tree of living species with fossils, and on the way samples where each fossil attaches within the clade the user assigns it to. There, rate diffusion is one more rate model for the tree prior, chosen by fit and tested for what it does to the dates and to where the fossils attach ([README, question 9](README.md#9-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)).
 
 This page is about a different use: after, or alongside, the dating, asking **how speciation, extinction and diversity changed through time**, and whether a clade is rising or declining. That is the question of Quintero et al. (2025). It is hypothesis testing about diversification, downstream of the tree, like a comparative method.
 
@@ -44,7 +44,7 @@ This page is about a different use: after, or alongside, the dating, asking **ho
 | Likelihood | The skyline FBD formula | No formula: the unseen lineages and their rates are simulated |
 | What it can tell | Whether speciation or extinction rose or fell through time, and how unevenly | The same, and which lineages have the faster rates |
 | Run time, 122 living species and 89 fossils | About 40 seconds for 40 million proposals | 6 to 18 minutes per dated tree for 100,000 iterations; the paper used 5.5 million per tree |
-| Tested here | Tests R1 to R3 on this page, and README question 8 for the dates | It reads fFBD's trees unchanged; short runs on 6 data sets, not a validation |
+| Tested here | Tests R1 to R3 on this page, and README question 9 for the dates | It reads fFBD's trees unchanged; short runs on 6 data sets, not a validation |
 
 ## How to run
 
@@ -64,7 +64,7 @@ This page is about a different use: after, or alongside, the dating, asking **ho
 
 **Within one fFBD run, no.** The dates, the fossil placements and the rates are estimated together, so the rates through time and the rise or decline of diversity already carry the uncertainty of the dates. This is one model fitted once, not data used twice. The result still depends on the model, so check it against the priors (test R2 used two priors on the drift; the results barely changed) and against the other rate models by marginal likelihood.
 
-**Downstream on dated trees, it can be, a little.** If trees are dated with a rate model and then used as fixed data to test hypotheses about rates (for example with Tapestree, or any diversification method), the tree prior has left some imprint on the dates, and the test can lean towards the model used for dating. How large is that imprint? In the 60 simulated trees of README question 8, the rate model changed node ages by a median of 0.3 to 1.1% of the root age, and at most 2 to 6% (95th percentile); age error was the same for the three rate models (0.042 to 0.052 of the root age). So the imprint is small next to the age error itself when fossils and branch lengths inform the dates, but it is not zero, and it can be larger where the data are weak (young nodes, few fossils, few genes).
+**Downstream on dated trees, it can be, a little.** If trees are dated with a rate model and then used as fixed data to test hypotheses about rates (for example with Tapestree, or any diversification method), the tree prior has left some imprint on the dates, and the test can lean towards the model used for dating. How large is that imprint? In the 60 simulated trees of README question 9, the rate model changed node ages by a median of 0.3 to 1.1% of the root age, and at most 2 to 6% (95th percentile); age error was the same for the three rate models (0.042 to 0.052 of the root age). So the imprint is small next to the age error itself when fossils and branch lengths inform the dates, but it is not zero, and it can be larger where the data are weak (young nodes, few fossils, few genes).
 
 **What to do:**
 

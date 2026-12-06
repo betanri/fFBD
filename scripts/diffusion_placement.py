@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fossil placement under the three rate models of the rate-diffusion recovery study (test 8; diffusion_study.py).
+"""Fossil placement under the three rate models of the rate-diffusion recovery study (test 9b; diffusion_study.py).
 
 For each fossil, its placement is the set of living species of the smallest clade that holds the fossil and at least one
 living species. Placement is correct in a posterior tree when that set is the same as in the true tree (initial.nwk).

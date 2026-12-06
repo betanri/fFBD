@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daughter-stem rule check (validation test 6e): runs with the rule against runs without it, filtered to the samples that meet it.
+"""Daughter-stem rule check (validation test 8b): runs with the rule against runs without it, filtered to the samples that meet it.
 
 A crown, stem or daughter-stem rule only removes trees; it adds no density. So the posterior with the rule must equal the posterior
 without it, conditioned on the trees that meet the rule. The script runs ffbd on both inputs with several seeds, reads every sampled

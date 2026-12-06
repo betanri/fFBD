@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score the partition schemes of test 5f (codon-position rates, sim_codons.py) on the evaluation replicates 51-100 against the true node ages, next to the
+"""Score the partition schemes of test 7f (codon-position rates, sim_codons.py) on the evaluation replicates 51-100 against the true node ages, next to the
 original arms on the same replicates. Same scoring as sim_genes_summary.py (first 10% dropped; 95% interval, posterior median).
   codon_test_summary.py SIM2DIR SIM1DIR [FIRST LAST] [OUT.tsv]
 """

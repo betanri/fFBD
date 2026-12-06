@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Few genes against many genes, with known true ages (test 5e of VALIDATION.md).
+"""Few genes against many genes, with known true ages (test 7e of VALIDATION.md).
 
 Reuses the true trees of the simulation study (sim_study.py simulate: sim1/rN/phylo_subs.nwk = true rate x time per branch).
 Simulates a multi-gene data set on each true tree, gene by gene, so genes differ the way real genes do:
