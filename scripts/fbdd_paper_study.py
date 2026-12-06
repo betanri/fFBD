@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test 8b: fFBD's rate diffusion on the dated trees of Quintero et al. (2025), each tree held fixed,
+"""RISE_AND_FALL.md tests R2 and R3: fFBD's rate diffusion on the dated trees of Quintero et al. (2025), each tree held fixed,
 against the paper's cross-lineage average rates through time.
 
   fbdd_paper_study.py convert ARCHIVE GROUP TREE OUT.txt     one of the paper's trees as an fFBD input

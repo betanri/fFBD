@@ -1,0 +1,25 @@
+"test","set","method","mean_error","true_age_in_95pct","datasets_compared","datasets","ffbd_runs_under_check","fossils_per_mrca"
+"6a","DNA, dense fossils","fFBD",0.02206,0.9018,23,40,0,1.5699
+"6a","DNA, dense fossils","MCMCtree cor tight",0.03158,0.6511,23,40,0,1.5699
+"6a","DNA, dense fossils","MCMCtree ind tight",0.03483,0.6389,23,40,0,1.5699
+"6a","DNA, dense fossils","MCMCtree ind loose",0.04074,0.839,23,40,0,1.5699
+"6a","DNA, dense fossils","MCMCtree cor loose",0.04566,0.817,23,40,0,1.5699
+"6a","DNA, dense fossils","MD-Cat",0.05545,"",23,40,0,1.5699
+"6a","DNA, dense fossils","RelTime",0.0731,"",23,40,0,1.5699
+"6a","DNA, dense fossils","chronos_clock",0.09461,"",23,40,0,1.5699
+"6a","DNA, dense fossils","chronos_discrete",0.09527,"",23,40,0,1.5699
+"6a","DNA, dense fossils","treePL",0.16728,"",23,40,0,1.5699
+"6a","DNA, dense fossils","chronos_correlated",0.17748,"",23,40,0,1.5699
+"6a","DNA, dense fossils","chronos_relaxed",0.17773,"",23,40,0,1.5699
+"6a","DNA, sparse fossils","fFBD",0.03072,0.8789,28,40,0,0.2718
+"6a","DNA, sparse fossils","MCMCtree cor tight",0.03819,0.669,28,40,0,0.2718
+"6a","DNA, sparse fossils","MCMCtree ind loose",0.04262,0.8274,28,40,0,0.2718
+"6a","DNA, sparse fossils","MCMCtree ind tight",0.04377,0.6424,28,40,0,0.2718
+"6a","DNA, sparse fossils","MCMCtree cor loose",0.04759,0.8294,28,40,0,0.2718
+"6a","DNA, sparse fossils","RelTime",0.05814,"",28,40,0,0.2718
+"6a","DNA, sparse fossils","MD-Cat",0.06318,"",28,40,0,0.2718
+"6a","DNA, sparse fossils","chronos_discrete",0.08373,"",28,40,0,0.2718
+"6a","DNA, sparse fossils","chronos_clock",0.08563,"",28,40,0,0.2718
+"6a","DNA, sparse fossils","treePL",0.12321,"",28,40,0,0.2718
+"6a","DNA, sparse fossils","chronos_correlated",0.17428,"",28,40,0,0.2718
+"6a","DNA, sparse fossils","chronos_relaxed",0.17428,"",28,40,0,0.2718

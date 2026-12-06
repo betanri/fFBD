@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Codon-position rate variation for test 5f of VALIDATION.md (partitioned branch lengths and the young-node bias).
+"""Codon-position rate variation for test 7f of VALIDATION.md (partitioned branch lengths and the young-node bias).
 
 Real protein-coding genes differ more between codon positions (third positions are fast and saturate) than between genes.
 The genes of sim_genes.py have no codon structure, so there "partition by gene" was the true scheme. Here the 23 "few" genes of
