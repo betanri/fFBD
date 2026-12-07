@@ -169,11 +169,11 @@ struct Tune {
 };
 
 enum MoveType { M_NODE, M_COUPLED, M_FOSAGE, M_REGRAFT_L, M_REGRAFT_G, M_COLLEXP, M_ROOT, M_ROOTC, M_ORIGIN,
-                M_RATE, M_RATESCALE_JOINT, M_RATESCALE_ALL, M_MEAN, M_SIGMA, M_LAMBDA, M_MU, M_PSI, M_UPDOWN, M_SHIFT, M_SHIFTD, M_RELOC, M_UNIT, M_DIFFH, M_DIFFV, N_MOVES };
+                M_RATE, M_RATESCALE_JOINT, M_RATESCALE_ALL, M_MEAN, M_SIGMA, M_LAMBDA, M_MU, M_PSI, M_UPDOWN, M_SHIFT, M_SHIFTD, M_RELOC, M_UNIT, M_DIFFH, M_DIFFV, M_TSCALE, M_CSCALE, N_MOVES };
 static const int N_MOVES_CKP = 18; // moves whose counts the checkpoint stores in its main block (the shift-time move is stored with the shift times)
 static const char *MOVE_NAMES[] = {"node_slide", "node_slide_coupled", "fossil_age", "regraft_local", "regraft_global",
     "collapse_expand", "root_slide", "root_slide_coupled", "origin_slide", "rate_scale", "rates_mean_joint_scale",
-    "rates_vector_scale", "mean_rate_scale", "ucln_sigma_scale", "lambda_scale", "mu_scale", "psi_scale", "lambda_mu_updown", "shift_time", "shift_data", "shift_relocate", "regraft_clade", "diffusion_hyper", "diffusion_path_scale"};
+    "rates_vector_scale", "mean_rate_scale", "ucln_sigma_scale", "lambda_scale", "mu_scale", "psi_scale", "lambda_mu_updown", "shift_time", "shift_data", "shift_relocate", "regraft_clade", "diffusion_hyper", "diffusion_path_scale", "timescale_tree", "timescale_clade"};
 
 struct Options {
     string input, prefix = "ffbd_run";
@@ -189,6 +189,7 @@ struct Options {
     //                             // --rate-diffusion lambda,mu|none and --diffusion-prior R,S (override the input)
     string evalShifts = "";                                                        // test option: print lnFBD for each line of shift times in a file ("-" = stdin)
     int heated = 1, threads = 0; double hottest = 0.3; string heatOn = "fbd"; long swapEvery = 1000; // Metropolis-coupled MCMC (--heated K)
+    bool tsTree = false, tsClade = false;                                          // --timescale-move [tree|clade|both] (off by default)
 };
 
 class Chain {
@@ -266,6 +267,8 @@ public:
     double lnCalConst = 0.0; vector<double> initRates;
     long iter = 0; long burnDone = 0; RNG rng;
     Tune tLam, tMu, tPsi, tUD, tRootS, tRootCo, tOrigin, tRate, tMean, tJoint, tVec, tSigma;
+    Tune tTS, tCS;               // tunings of the time-scale moves (--timescale-move): whole tree, one clade
+    vector<int> brAbove;         // extant branch whose child end is node v (-1: none), for timescale_clade
     vector<Tune> tSky; // tunings of the lambda, mu, psi and up-down moves of intervals 1..nShift (index 4 * i + w); interval 0 uses tLam, tMu, tPsi, tUD
     Tune &tuneFor(int w, int i) { if (i == 0) return w == 0 ? tLam : w == 1 ? tMu : w == 2 ? tPsi : tUD; return tSky[4 * i + w]; }
     const Tune &tuneFor(int w, int i) const { if (i == 0) return w == 0 ? tLam : w == 1 ? tMu : w == 2 ? tPsi : tUD; return tSky[4 * i + w]; }
@@ -341,6 +344,7 @@ public:
     bool moveNode(); bool moveCoupled(); bool moveFossilAge(); bool moveRegraft(bool local); bool moveCollapseExpand();
     bool moveRoot(bool coupled); bool moveOrigin(); bool moveRate(); bool moveJoint(); bool moveVector(); bool moveMean(); bool moveSigma();
     bool moveFBDScale(int which); bool moveUpDown(); bool moveShift(); bool moveShiftData(); bool moveRelocate(); bool moveUnit(); bool moveDiffHyper(); bool moveDiffPath();
+    bool moveTimeScale(); bool moveCladeScale(); bool scaleAges(int top_, double c, vector<pair<int, double>> &saved);
     vector<int> unitCons; vector<vector<int>> unitFossils;   // constraints with fossils only (moved as one clade by regraft_clade), and their fossils
     // data-guided shift proposals (moves shift_data, shift_relocate): exposure (lineage time) and fossil counts of the sampled tree
     vector<double> exA, exC, exN, foA; void buildExposure();
@@ -578,6 +582,8 @@ void Chain::init() {
     }
     setupMoves();
     recomputeAll();
+    tTS.val = 0.1; tCS.val = 0.1;
+    brAbove.assign(nNodes, -1); for (int b = 0; b < K; b++) if (bch[b] >= 0) brAbove[bch[b]] = b;
     tLam.val = tMu.val = tPsi.val = 0.3; tUD.val = 0.2; tRootS.val = 1.0; tRootCo.val = 1.0; tOrigin.val = 2.0; tRate.val = 0.5; tMean.val = 0.3; tJoint.val = 0.1; tVec.val = 0.05; tSigma.val = 0.2;
     for (int i = 1; i < nInt; i++) for (int w = 0; w < 4; w++) tuneFor(w, i).val = w == 3 ? 0.2 : 0.3;
     tDiff[0].val = tDiff[1].val = 0.5; tDiff[2].val = tDiff[3].val = 0.02; tDiff[4].val = tDiff[5].val = 0.2; tDiff[6].val = tDiff[7].val = 0.5; tDiff[8].val = tDiff[9].val = 0.02;
@@ -1067,6 +1073,100 @@ bool Chain::moveDiffPath() {
     V = old; return false;
 }
 
+// ---- time-scale moves (--timescale-move; off by default, so default runs are unchanged) ----------------------------------------
+// When few, wide calibrations hold the time scale, the posterior is long and thin along one direction: all node ages larger by a
+// factor c and all rates smaller by c leave every rate x time (the phylogram terms) unchanged. Single-node moves cannot follow it.
+// timescale_tree changes the unit of time of the whole model at once:
+//   free node ages a_i -> c a_i (every internal node that is not the parent of a sampled ancestor; the origin in origin mode),
+//   branch rates r_b -> r_b / c (all K), mean rate m -> m / c,
+//   lambda, mu, psi -> / c (constant-rate FBD only; with rate shifts or --fix-fbd they are not changed),
+//   clock hyperparameter: igr variance v -> c v, acln sigma -> sigma / sqrt(c) (so that v / t and sigma^2 t keep their values);
+//   exp, ln, gam: unchanged (their rate prior has no time in it).
+// Fossil ages (in their windows), sampled-ancestor nodes and extant tips (age 0) are not changed. The proposal is rejected when any
+// node would fall below a child (a fossil age is crossed), a node bound or the root (origin) prior support is left, or a rate leaves
+// its support. log c = lambda (u - 1/2), u ~ U(0,1), is symmetric; the reverse move uses 1/c. The map is linear in each scaled
+// variable, so the Jacobian is the product of the factors:
+//   ln Hastings = (nA - K - 1 - nF + h) ln c,   nA = node ages scaled (+ origin), K + 1 = branch rates and the mean rate,
+//   nF = 3 when lambda, mu, psi are scaled (else 0), h = +1 (igr), -1/2 (acln), 0 (other clocks).
+// timescale_clade does the same inside one clade: pick an extant internal node v (not the root in root mode); every free node age at
+// or below v -> c a, the rates of the extant branches inside the clade -> r / c, and the branch above v keeps its rate x time:
+// r -> r t_old / t_new (as node_slide_coupled). Mean rate, hyperparameter and FBD rates are not changed.
+//   ln Hastings = (nA - k) ln c + ln(t_old / t_new),   k = extant branches inside the clade.
+// Both moves recompute every density from scratch (O(number of nodes)). Derivation and checks: VALIDATION.md, tests 2f and 3c.
+bool Chain::scaleAges(int top_, double c, vector<pair<int, double>> &saved) {
+    // scales the free ages of the subtree of top_ (top_ included); returns false if an order, fossil or node bound is broken
+    saved.clear(); vector<int> st{top_}, in; bool ok = true;
+    while (!st.empty()) { int v = st.back(); st.pop_back(); if (v < N) continue; st.push_back(c0[v]); st.push_back(c1[v]); in.push_back(v);
+        if (isSAParent(v)) continue; saved.emplace_back(v, age[v]); age[v] *= c;
+        if (calLo[v] >= 0 && (age[v] < calLo[v] || age[v] > calHi[v])) ok = false; }
+    if (!ok) return false;
+    for (int v : in) for (int ch : {c0[v], c1[v]}) {   // every internal node of the clade above its children (a sampled ancestor sits at its parent's age)
+        if (ch < N && sa[ch]) continue;
+        if (!(age[ch] < age[v])) return false; }
+    return true;
+}
+
+bool Chain::moveTimeScale() {
+    double lc = tTS.val * (rng.u() - 0.5), c = exp(lc), ci = 1.0 / c;
+    vector<pair<int, double>> saved; double oldOrigin = origin;
+    auto undoAges = [&]() { for (auto &q : saved) age[q.first] = q.second; origin = oldOrigin; };
+    bool ok = scaleAges(root, c, saved);
+    if (ok && useOrigin) { origin *= c; ok = origin > age[root]; }
+    double nRoot = useOrigin ? originPrior.ln(origin) : rootPrior.ln(age[root]);
+    if (!ok || !isfinite(nRoot)) { undoAges(); return false; }
+    double logJ = (double)(saved.size() + (useOrigin ? 1 : 0)) * lc;
+    double newM = m, newS = sigma; vector<double> oldR;
+    if (hasClock) {
+        newM = m * ci; if (newM < 1e-100 || newM > 1e100) { undoAges(); return false; }
+        if (clk == 3) newS = sigma * c; else if (clk == 4) newS = sigma / sqrt(c);
+        oldR = rates; for (auto &r : rates) r *= ci;
+        for (double r : rates) if (!rateIn(r)) { rates = oldR; undoAges(); return false; }
+        logJ -= (K + 1) * lc; if (clk == 3) logJ += lc; else if (clk == 4) logJ -= 0.5 * lc;
+    }
+    bool fbdR = !opt.fixFbd && nShift == 0; double oL = lamV[0], oM = muV[0], oP = psiV[0], dH = 0, nF;
+    if (fbdR) { lamV[0] *= ci; muV[0] *= ci; psiV[0] *= ci; logJ -= 3.0 * lc; dH = lnHyperFull() - lnHyper; Pn.set(lamV, muV, psiV, rho); nF = lnFBDFull(Pn); }
+    else nF = lnFBDFull(P);
+    double nP = hasClock ? rateLnPriorGiven(rates, newM, newS) : lnRatePrior, dD = 0; vector<double> nv;
+    if (useData) { nv.resize(J); for (int j = 0; j < J; j++) { nv[j] = termLL(j); dD += nv[j] - tll[j]; } }
+    if (log(rng.u()) < betaF * (nF - lnFBD) + beta * dD + (nP - lnRatePrior) + (nRoot - lnRoot) + dH + logJ) {
+        lnFBD = nF; lnData += dD; if (useData) tll = nv; lnRatePrior = nP; lnRoot = nRoot; lnHyper += dH;
+        if (fbdR) swap(P, Pn);
+        if (hasClock) { m = newM; sigma = newS; uclnMu = log(m) - 0.5 * sigma * sigma; sumRates *= ci; }
+        return true;
+    }
+    undoAges(); if (hasClock) rates = oldR; if (fbdR) { lamV[0] = oL; muV[0] = oM; psiV[0] = oP; }
+    return false;
+}
+
+bool Chain::moveCladeScale() {
+    int v = extNode[rng.below((int)extNode.size())];
+    if (v == root && !useOrigin) return false;
+    double lc = tCS.val * (rng.u() - 0.5), c = exp(lc), ci = 1.0 / c, oldV = age[v];
+    vector<pair<int, double>> saved;
+    auto undoAges = [&]() { for (auto &q : saved) age[q.first] = q.second; };
+    if (!scaleAges(v, c, saved) || !(age[v] < top(v))) { undoAges(); return false; }
+    double logJ = (double)saved.size() * lc; vector<pair<int, double>> oldR;
+    if (hasClock) {
+        for (auto &q : saved) { int u = q.first; if (!isExtInt[u]) continue;
+            for (int i = 0; i < nNodeBranches[u]; i++) { int b = nodeBranches[u][i]; if (bpar[b] != u) continue;
+                oldR.emplace_back(b, rates[b]); rates[b] *= ci; logJ -= lc; } }
+        int b0 = brAbove[v];
+        if (b0 >= 0) { double tO = age[bpar[b0]] - oldV, tN = age[bpar[b0]] - age[v];
+            oldR.emplace_back(b0, rates[b0]); rates[b0] *= tO / tN; logJ += log(tO / tN); }
+        bool bad = false; for (auto &q : oldR) if (!rateIn(rates[q.first])) bad = true;
+        if (bad) { for (auto it = oldR.rbegin(); it != oldR.rend(); ++it) rates[it->first] = it->second; undoAges(); return false; }
+    }
+    double nF = lnFBDFull(P), nP = hasClock ? rateLnPrior() : lnRatePrior, dD = 0; vector<double> nv;
+    if (useData) { nv.resize(J); for (int j = 0; j < J; j++) { nv[j] = termLL(j); dD += nv[j] - tll[j]; } }
+    if (log(rng.u()) < betaF * (nF - lnFBD) + beta * dD + (nP - lnRatePrior) + logJ) {
+        lnFBD = nF; lnData += dD; if (useData) tll = nv; lnRatePrior = nP;
+        for (auto &q : oldR) sumRates += rates[q.first] - q.second;
+        return true;
+    }
+    for (auto it = oldR.rbegin(); it != oldR.rend(); ++it) rates[it->first] = it->second;
+    undoAges(); return false;
+}
+
 bool Chain::moveShift() {
     // one estimated shift time: uniform in its allowed range (its window, between its neighbours), or a sliding window inside that range.
     // Both proposals are symmetric (the range does not depend on the time moved) and the prior is flat on the range: accept on the FBD ratio.
@@ -1317,6 +1417,8 @@ void Chain::setupMoves() {
     if (!opt.fixFbd && nEst > 0 && vary[2]) weights[M_SHIFTD] = 5.0 * nEst;  // data-guided time (and psi) proposal (its guide is the psi part)
     if (!opt.fixFbd && diffOn) { int nd = diffW[0] + diffW[1]; weights[M_DIFFH] = 4.0 * nd * ((diffFixSig ? 0 : 1) + (diffDriftSd > 0 ? 1 : 0)); weights[M_DIFFV] = 3.0 * nd; }
     weights[M_UNIT] = 2.0 * unitCons.size();   // a clade of fossils only, moved as a whole (as regraft_global moves one fossil)
+    if (opt.tsTree && !opt.fixFbd) weights[M_TSCALE] = 5;                       // off by default (--timescale-move); --fix-fbd fixes the root
+    if (opt.tsClade && extNode.size() > 1) weights[M_CSCALE] = 5;
     for (int i = 0; i < N_MOVES; i++) if (opt.noMoves.find(MOVE_NAMES[i]) != string::npos) weights[i] = 0.0;
     // relocation permutes the rates of the intervals, so it needs every rate free (and all times estimated on one window)
     if (!opt.fixFbd && estMode == 2 && nShift >= 2 && weights[M_LAMBDA] > 0 && weights[M_MU] > 0 && weights[M_PSI] > 0 && opt.noMoves.find(MOVE_NAMES[M_RELOC]) == string::npos)
@@ -1503,6 +1605,8 @@ void Chain::saveCheckpoint(const string &path) const {
         if (!unitCons.empty()) o << "UNIT " << att[M_UNIT] << ' ' << acc[M_UNIT] << '\n';
         if (diffOn) { o << "DIFF " << dSig[0] << ' ' << dSig[1] << ' ' << dAlp[0] << ' ' << dAlp[1] << ' ' << att[M_DIFFH] << ' ' << acc[M_DIFFH] << ' ' << att[M_DIFFV] << ' ' << acc[M_DIFFV] << ' ' << lastDiff << '\n';
             for (const Tune &t : tDiff) o << t.val << ' ' << t.att << ' ' << t.acc << ' ' << t.totalAtt << ' ' << t.totalAcc << ' ' << t.cycles << '\n'; }
+        if (opt.tsTree || opt.tsClade) { o << "TSCALE " << att[M_TSCALE] << ' ' << acc[M_TSCALE] << ' ' << att[M_CSCALE] << ' ' << acc[M_CSCALE] << '\n';
+            for (const Tune *t : {&tTS, &tCS}) o << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
         o << "END\n";
     }
     rename(tmp.c_str(), path.c_str());
@@ -1540,6 +1644,8 @@ void Chain::loadCheckpoint(const string &path) {
         in >> dSig[0] >> dSig[1] >> dAlp[0] >> dAlp[1] >> att[M_DIFFH] >> acc[M_DIFFH] >> att[M_DIFFV] >> acc[M_DIFFV] >> lastDiff;
         for (Tune &t : tDiff) in >> t.val >> t.att >> t.acc >> t.totalAtt >> t.totalAcc >> t.cycles; in >> e;
     } else if (diffOn) die("checkpoint has no rate diffusion (written without --rate-diffusion?)");
+    if (e == "TSCALE") { in >> att[M_TSCALE] >> acc[M_TSCALE] >> att[M_CSCALE] >> acc[M_CSCALE];
+        for (Tune *t : {&tTS, &tCS}) in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles; in >> e; }
     if (e != "END") die("truncated checkpoint");
     recomputeAll();
 }
@@ -1554,6 +1660,8 @@ void Chain::summary() const {
         if (i == M_SHIFT) { printf("  tune"); for (int k : estIdx) printf(" %.4g", tSh[k].val); }
         if (i == M_DIFFH) { printf("  tune (sigma lambda, mu; alpha lambda, mu) rates fixed %.4g %.4g %.4g %.4g; steps fixed %.4g %.4g %.4g %.4g", tDiff[0].val, tDiff[1].val, tDiff[2].val, tDiff[3].val, tDiff[6].val, tDiff[7].val, tDiff[8].val, tDiff[9].val); }
         if (i == M_DIFFV) { printf("  tune (lambda, mu) %.4g %.4g", tDiff[4].val, tDiff[5].val); }
+        if (i == M_TSCALE) printf("  tune=%.4g", tTS.val);
+        if (i == M_CSCALE) printf("  tune=%.4g", tCS.val);
         if (nShift > 0 && i >= M_LAMBDA && i <= M_UPDOWN) { int nf = i == M_UPDOWN ? nUD() : nFree(i - M_LAMBDA); if (nf > 1) { printf(" (interval 1)"); for (int q = 1; q < nf; q++) printf(" %.4g", tuneFor(i - M_LAMBDA, q).val); } }
         printf("\n");
     }
@@ -1600,7 +1708,7 @@ void Chain::run() {
                 case M_REGRAFT_L: ok = moveRegraft(true); break; case M_REGRAFT_G: ok = moveRegraft(false); break; case M_COLLEXP: ok = moveCollapseExpand(); break;
                 case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
                 case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
-                case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break;
+                case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
             }
             att[mv]++; if (ok) acc[mv]++;
             tuneHit(mv, ok);
@@ -1623,7 +1731,7 @@ void Chain::run() {
             case M_REGRAFT_L: ok = moveRegraft(true); break; case M_REGRAFT_G: ok = moveRegraft(false); break; case M_COLLEXP: ok = moveCollapseExpand(); break;
             case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
             case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
-            case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break;
+            case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
         }
         att[mv]++; if (ok) acc[mv]++;
         if (opt.checkPerStep || (opt.check && it % 1000 == 0)) validate();
@@ -1658,7 +1766,7 @@ bool Chain::step(int mv) {
         case M_REGRAFT_L: return moveRegraft(true); case M_REGRAFT_G: return moveRegraft(false); case M_COLLEXP: return moveCollapseExpand();
         case M_ROOT: return moveRoot(false); case M_ROOTC: return moveRoot(true); case M_ORIGIN: return moveOrigin();
         case M_RATE: return moveRate(); case M_RATESCALE_JOINT: return moveJoint(); case M_RATESCALE_ALL: return moveVector(); case M_MEAN: return moveMean(); case M_SIGMA: return moveSigma();
-        case M_LAMBDA: return moveFBDScale(0); case M_MU: return moveFBDScale(1); case M_PSI: return moveFBDScale(2); case M_UPDOWN: return moveUpDown(); case M_SHIFT: return moveShift(); case M_SHIFTD: return moveShiftData(); case M_RELOC: return moveRelocate(); case M_UNIT: return moveUnit(); case M_DIFFH: return moveDiffHyper(); case M_DIFFV: return moveDiffPath();
+        case M_LAMBDA: return moveFBDScale(0); case M_MU: return moveFBDScale(1); case M_PSI: return moveFBDScale(2); case M_UPDOWN: return moveUpDown(); case M_SHIFT: return moveShift(); case M_SHIFTD: return moveShiftData(); case M_RELOC: return moveRelocate(); case M_UNIT: return moveUnit(); case M_DIFFH: return moveDiffHyper(); case M_DIFFV: return moveDiffPath(); case M_TSCALE: return moveTimeScale(); case M_CSCALE: return moveCladeScale();
     }
     return false;
 }
@@ -1666,6 +1774,7 @@ void Chain::tuneHit(int mv, bool ok) {
     Tune *tm[N_MOVES] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &tRootS, &tRootCo, &tOrigin, &tRate, &tJoint, &tVec, &tMean, &tSigma, &tLam, &tMu, &tPsi, &tUD};
     if (mv >= M_LAMBDA && mv <= M_UPDOWN) tm[mv] = &tuneFor(mv - M_LAMBDA, lastInt); // the interval the move just used
     if (mv == M_DIFFH || mv == M_DIFFV) { Tune &t = tDiff[lastDiff]; bool slide = lastDiff == 2 || lastDiff == 3 || lastDiff == 8 || lastDiff == 9; t.hit(ok); t.adapt(slide ? 0.44 : 0.30, 1e-6, slide ? 5.0 : 3.0); return; }
+    if (mv == M_TSCALE || mv == M_CSCALE) { Tune &t = mv == M_TSCALE ? tTS : tCS; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_SHIFT) { if (lastShiftSlide && nEst > 0) { Tune &t = tSh[lastShift]; t.hit(ok); t.adapt(0.30, 1e-6, max(1e-6, shHi[lastShift] - shLo[lastShift])); } return; }
     if (tm[mv]) { bool slide = (mv == M_ROOT || mv == M_ROOTC || mv == M_ORIGIN); tm[mv]->hit(ok); tm[mv]->adapt(slide ? 0.44 : 0.30, 1e-6, slide ? 200.0 : 2.0); }
 }
@@ -1921,7 +2030,8 @@ static void usage() {
             "       [--rate-shifts grid:K [--shift-window lo,hi]]   K fixed, equally spaced shift times\n"
             "       [--rate-diffusion lambda,mu|none] [--diffusion-prior R,S] [--diffusion-sigma X]   lambda and/or mu diffuse through time across the intervals (fixed shift times); sigma ~ Exp(R), alpha ~ Normal(0, S), S = 0: no drift (default sqrt(span),1/span, span = the oldest shift time); --diffusion-sigma fixes sigma at X\n"
             "       marginal likelihood: --ss K --ss-gens G [--ss-burn B] [--ss-every E] [--ss-alpha 0.3] [--burnin N] [--ss-power data|fbd]   writes PREFIX.pp, PREFIX.ml.tsv\n"
-            "       heated chains: --heated K [--hottest 0.3] [--heat-on fbd|all] [--swap-every 1000] [--threads T]   Metropolis-coupled MCMC; the cold chain is logged\n";
+            "       heated chains: --heated K [--hottest 0.3] [--heat-on fbd|all] [--swap-every 1000] [--threads T]   Metropolis-coupled MCMC; the cold chain is logged\n"
+            "       [--timescale-move [tree|clade|both]]   off by default; adds moves that rescale time (all node ages x c, rates / c); for trees with few, wide calibrations (default both)\n";
     exit(2);
 }
 
@@ -1947,6 +2057,8 @@ int main(int argc, char **argv) {
         else if (a == "--shift-window") o.shiftWindow = val(); else if (a == "--ss-power") o.ssPower = val(); else if (a == "--eval-shifts") o.evalShifts = val();
         else if (a == "--heated") o.heated = stoi(val()); else if (a == "--hottest") o.hottest = stod(val()); else if (a == "--heat-on") o.heatOn = val();
         else if (a == "--swap-every") o.swapEvery = stol(val()); else if (a == "--threads") o.threads = stoi(val());
+        else if (a == "--timescale-move") { string w = (i + 1 < argc && argv[i + 1][0] != '-') ? string(argv[++i]) : string("both");
+            if (w == "tree") o.tsTree = true; else if (w == "clade") o.tsClade = true; else if (w == "both") o.tsTree = o.tsClade = true; else die("--timescale-move: tree, clade or both"); }
         else usage();
     }
     if (o.heated > 1 && o.evalShifts.empty()) { runHeated(o); return 0; }

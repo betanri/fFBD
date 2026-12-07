@@ -1,0 +1,24 @@
+Test 2f. Exact 3-species prior (test 2c) with --timescale-move: scripts/analytic_check.py, ffbd run with --timescale-move added (6 Dec 2026). The root is fixed (--fix-fbd), so only timescale_clade runs.
+ffbd: taxa 4 (extant 3, fossils 1), mode control, cond root, data 0, rho 0.5, moves total weight 13
+START lnFBD -18.56295691 lnRoot -7.82669381 lnHyper 4.90775528 lnRatePrior 0.00000000 lnData 0.00000000 lnWin -1.38634436 total -22.86823981
+BURNIN done (20000 proposals), lnPost -18.716298
+RUN done: 300000000 generations, s = 92.942
+MOVE SUMMARY (proposals / accepted / rate / tuning):
+  node_slide                   69230798     23097655   0.3336
+  fossil_age                   23078277     22725072   0.9847
+  regraft_local                23077941      7955984   0.3447
+  regraft_global               46151819     24866726   0.5388
+  collapse_expand              23085287     11289985   0.4891
+  timescale_clade             115375878     43311151   0.3754  tune=1.27
+FINAL lnPost -21.387739
+
+
+SAMPLES 150001; trees 150001
+quantity	mcmc	quadrature	diff	batch_se	z
+P(SA)	0.69008	0.68894	+0.00114	0.00111	+1.03
+mean fossil age	4.91677	4.91442	+0.00236	0.00259	+0.91
+mean age_n1	7.46811	7.47186	-0.00375	0.01170	-0.32
+P(on edge A)	0.29512	0.29413	+0.00099	0.00114	+0.87
+P(on edge B)	0.29228	0.29413	-0.00185	0.00124	-1.49
+P(on stem of AB)	0.41260	0.41174	+0.00086	0.00110	+0.78
+ANALYTIC_CHECK PASS

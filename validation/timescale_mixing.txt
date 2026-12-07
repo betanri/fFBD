@@ -1,0 +1,15 @@
+Slow-mixing test (ffbd_slow_mixing_note.md), 150 tips, acln, true root 29.9; root prior uniform 23.9-89.7 (time units)
+run	start	proposals	seed/file	samples	root_mean	root_2.5%	root_97.5%	ESS_root	ESS_likelihood
+flag on	low start (27)	2 billion	L_lo_on_s1.log	2000	75.4	61.4	88.3	642	2000
+flag on	low start (27)	2 billion	L_lo_on_s2.log	2000	75.5	59.8	87.9	633	2000
+flag on	high start (85)	2 billion	L_hi_on_s1.log	2000	75.5	60.6	88.4	623	2000
+flag on	high start (85)	2 billion	L_hi_on_s2.log	2000	75.5	61.1	87.9	637	1394
+flag off	low start (27)	2 billion	acln_s1_long.log	2000	30.0	28.0	32.2	40	2000
+flag off	high start (85)	2 billion	acln_s1_long.log	2000	85.4	76.8	89.6	7	2000
+flag off	low start (27)	200 million	q_lo_off_s1.log	2000	29.5	28.5	30.7	24	2000
+flag off	high start (85)	200 million	q_hi_off_s1.log	2000	89.1	87.9	89.7	68	1862
+no data, flag off	low start (27)	200 million	nd_lo_off.log	2000	73.5	50.5	88.9	720	2000
+no data, flag off	high start (85)	200 million	nd_hi_off.log	2000	73.9	51.7	89.0	731	2000
+
+flag on, node-age means, low start against high start (149 nodes): median difference 0.13%, largest 0.64%
+flag off (2 billion), node-age means, low start against high start: median difference 83.63%, largest 113.14%

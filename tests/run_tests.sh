@@ -7,6 +7,7 @@
 # 5. Heated chains (heat on the FBD density, or on FBD and data): cache check of every copy after every proposal; the output does not depend on --threads.
 # 6. A clade of fossils only (examples/example_fossil_clade.txt): cache check after every proposal, every clock.
 # 7. Rate diffusion through time (--rate-diffusion, on a grid of fixed shift times): cache check after every proposal, with sigma estimated or fixed, with heated chains; FBD-power stepping-stone runs.
+# 8. Time-scale moves (--timescale-move): cache check after every proposal, every clock, root and origin conditioning, control mode, fixed FBD rates, rate shifts, heated chains; resume from a checkpoint.
 set -u
 B=./ffbd; T=$(mktemp -d); fail=0
 [ -x "$B" ] || { echo "build ffbd first (make)"; exit 1; }
@@ -48,5 +49,19 @@ if echo "$out" | grep -qi "stepping"; then echo "ok    rate diffusion  stepping-
 $B run examples/example_input.txt --prefix "$T/dc" --clock gam --seed 13 --gens 20000 --burnin 5000 --rate-shifts grid:3 --shift-window 0,16 --rate-diffusion lambda,mu --checkpoint 10000 >/dev/null 2>&1
 out=$($B run examples/example_input.txt --prefix "$T/dc" --clock gam --seed 13 --gens 40000 --rate-shifts grid:3 --shift-window 0,16 --rate-diffusion lambda,mu --resume --check-every-step 2>&1)
 if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  rate diffusion  resume from checkpoint"; fail=1; else echo "ok    rate diffusion  resume from checkpoint"; fi
+for ex in examples/example_input.txt examples/example_crown_stem.txt examples/bears_input.txt examples/example_fossil_clade.txt; do
+  for c in exp ln gam igr acln; do
+    out=$($B run "$ex" --prefix "$T/ts" --clock $c --seed 11 --gens 20000 --print 5000 --burnin 5000 --timescale-move --check-every-step 2>&1)
+    if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL" || ! echo "$out" | grep -q "timescale_clade"; then echo "FAIL  time-scale moves  $ex  clock $c"; fail=1; else echo "ok    time-scale moves  $ex  clock $c"; fi
+  done
+done
+for opt in "--mode control" "--fix-fbd --clock gam" "--no-data --clock acln" "--rate-shifts free:1 --shift-window 1,16 --clock gam" "--heated 3 --heat-on all --swap-every 100 --clock acln"; do
+  out=$($B run examples/example_input.txt --prefix "$T/ts2" --seed 11 --gens 20000 --burnin 5000 --timescale-move $opt --check-every-step 2>&1)
+  if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  time-scale moves  $opt"; fail=1; else echo "ok    time-scale moves  $opt"; fi
+done
+$B run examples/example_input.txt --prefix "$T/tsa" --clock acln --seed 13 --gens 40000 --burnin 5000 --timescale-move >/dev/null 2>&1
+$B run examples/example_input.txt --prefix "$T/tsb" --clock acln --seed 13 --gens 20000 --burnin 5000 --timescale-move --checkpoint 20000 >/dev/null 2>&1
+$B run examples/example_input.txt --prefix "$T/tsb" --clock acln --seed 13 --gens 40000 --timescale-move --resume >/dev/null 2>&1
+if [ -s "$T/tsa.log" ] && cmp -s "$T/tsa.log" "$T/tsb.log"; then echo "ok    time-scale moves  resume gives the same output"; else echo "FAIL  time-scale moves  resume"; fail=1; fi
 rm -rf "$T"
 [ $fail -eq 0 ] && echo "all tests passed" || { echo "some tests FAILED"; exit 1; }

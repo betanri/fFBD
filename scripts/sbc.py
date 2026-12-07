@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Simulation-based calibration for ffbd (validation step 2).
 
-  sbc.py run  NREP OUTDIR FFBD FFBD_SIM SEED [--no-data] [--rb-sa-move] [--gens G] [--print P] [--burnin B] [--origin] [--fossil-clade]
+  sbc.py run  NREP OUTDIR FFBD FFBD_SIM SEED [--no-data] [--rb-sa-move] [--gens G] [--print P] [--burnin B] [--origin] [--fossil-clade] [--ffbd-extra "OPTIONS"]
   sbc.py analyze OUTDIR
 
 For each replicate: ffbd_sim draws (rates, tree, data) exactly from the prior conditional on the tip configuration and
@@ -13,7 +13,7 @@ import argparse, os, random, subprocess, sys, pathlib, math
 PARAMS = ["speciation_rate", "extinction_rate", "psi", "cond_age", "branch_rates_mean", "age_n1", "age_n2", "mean_rt", "num_samp_anc",
           "age_FOSSIL_1", "age_FOSSIL_2", "age_FOSSIL_3", "diversification", "root_age_tree"]
 
-def run_one(ffbd, sim, inpath, prefix, seed, rep, gens, printe, burnin, nodata, rbsa, origin=False):
+def run_one(ffbd, sim, inpath, prefix, seed, rep, gens, printe, burnin, nodata, rbsa, origin=False, extra=""):
     r = subprocess.run([sim, inpath, str(seed), str(rep)] + (["origin"] if origin else []), capture_output=True, text=True)
     if r.returncode or not r.stdout.startswith("TRUTH"):
         raise RuntimeError("sim failed: " + r.stderr[:300] + r.stdout[:300])
@@ -29,6 +29,7 @@ def run_one(ffbd, sim, inpath, prefix, seed, rep, gens, printe, burnin, nodata, 
         cmd.append("--no-data")
     if rbsa:
         cmd.append("--rb-sa-move")
+    cmd += extra.split()
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError("ffbd failed: " + r.stderr[:300])
@@ -117,6 +118,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd"); ap.add_argument("nrep", type=int); ap.add_argument("outdir"); ap.add_argument("ffbd"); ap.add_argument("sim"); ap.add_argument("seed", type=int)
     ap.add_argument("--no-data", action="store_true"); ap.add_argument("--rb-sa-move", action="store_true"); ap.add_argument("--gens", type=int, default=1000000); ap.add_argument("--print", dest="printe", type=int, default=5000); ap.add_argument("--burnin", type=int, default=50000); ap.add_argument("--origin", action="store_true")
+    ap.add_argument("--ffbd-extra", default="", help="more ffbd options, e.g. \"--clock acln --timescale-move\"")
     ap.add_argument("--fossil-clade", action="store_true", help="FOSSIL_1 and FOSSIL_3 also form a clade of their own (constraint cl_F13; ffbd_sim FFBD_SIM_FOSSIL_CLADE=1)")
     a = ap.parse_args()
     if a.fossil_clade: os.environ["FFBD_SIM_FOSSIL_CLADE"] = "1"
@@ -126,7 +128,7 @@ if __name__ == "__main__":
     ranksf.write("rep\ttries\tL\t" + "\t".join(PARAMS) + "\n")
     for rep in range(a.nrep):
         inp = str(o / f"tmp_{a.seed}.txt"); pre = str(o / f"tmp_{a.seed}")
-        rnk = run_one(a.ffbd, a.sim, inp, pre, a.seed + 2 * rep + 1, rep, a.gens, a.printe, a.burnin, a.no_data, a.rb_sa_move, a.origin)
+        rnk = run_one(a.ffbd, a.sim, inp, pre, a.seed + 2 * rep + 1, rep, a.gens, a.printe, a.burnin, a.no_data, a.rb_sa_move, a.origin, a.ffbd_extra)
         L = rnk["speciation_rate"][1]
         ranksf.write(f"{rep}\t{rnk['tries'][0]}\t{L}\t" + "\t".join(str(rnk[p][0]) for p in PARAMS) + "\n")
         ranksf.flush()
