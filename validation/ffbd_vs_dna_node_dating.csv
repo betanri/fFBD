@@ -8,18 +8,18 @@
 "6a","DNA, dense fossils","RelTime",0.0731,"",23,40,0,1.5699
 "6a","DNA, dense fossils","chronos_clock",0.09461,"",23,40,0,1.5699
 "6a","DNA, dense fossils","chronos_discrete",0.09527,"",23,40,0,1.5699
-"6a","DNA, dense fossils","treePL",0.16728,"",23,40,0,1.5699
-"6a","DNA, dense fossils","chronos_correlated",0.17748,"",23,40,0,1.5699
-"6a","DNA, dense fossils","chronos_relaxed",0.17773,"",23,40,0,1.5699
-"6a","DNA, sparse fossils","fFBD",0.03072,0.8789,28,40,0,0.2718
-"6a","DNA, sparse fossils","MCMCtree cor tight",0.03819,0.669,28,40,0,0.2718
-"6a","DNA, sparse fossils","MCMCtree ind loose",0.04262,0.8274,28,40,0,0.2718
-"6a","DNA, sparse fossils","MCMCtree ind tight",0.04377,0.6424,28,40,0,0.2718
-"6a","DNA, sparse fossils","MCMCtree cor loose",0.04759,0.8294,28,40,0,0.2718
-"6a","DNA, sparse fossils","RelTime",0.05814,"",28,40,0,0.2718
-"6a","DNA, sparse fossils","MD-Cat",0.06318,"",28,40,0,0.2718
-"6a","DNA, sparse fossils","chronos_discrete",0.08373,"",28,40,0,0.2718
-"6a","DNA, sparse fossils","chronos_clock",0.08563,"",28,40,0,0.2718
-"6a","DNA, sparse fossils","treePL",0.12321,"",28,40,0,0.2718
-"6a","DNA, sparse fossils","chronos_correlated",0.17428,"",28,40,0,0.2718
-"6a","DNA, sparse fossils","chronos_relaxed",0.17428,"",28,40,0,0.2718
+"6a","DNA, dense fossils","treePL",0.1673,"",23,40,0,1.5699
+"6a","DNA, dense fossils","chronos_correlated",0.1775,"",23,40,0,1.5699
+"6a","DNA, dense fossils","chronos_relaxed",0.1777,"",23,40,0,1.5699
+"6a","DNA, sparse fossils","fFBD",0.03198,0.8776,32,40,0,0.27179
+"6a","DNA, sparse fossils","MCMCtree cor tight",0.0374,0.6795,32,40,0,0.27179
+"6a","DNA, sparse fossils","MCMCtree ind loose",0.04139,0.8433,32,40,0,0.27179
+"6a","DNA, sparse fossils","MCMCtree ind tight",0.04225,0.6516,32,40,0,0.27179
+"6a","DNA, sparse fossils","MCMCtree cor loose",0.04955,0.829,32,40,0,0.27179
+"6a","DNA, sparse fossils","RelTime",0.05981,"",32,40,0,0.27179
+"6a","DNA, sparse fossils","MD-Cat",0.06296,"",32,40,0,0.27179
+"6a","DNA, sparse fossils","chronos_discrete",0.0856,"",32,40,0,0.27179
+"6a","DNA, sparse fossils","chronos_clock",0.08704,"",32,40,0,0.27179
+"6a","DNA, sparse fossils","treePL",0.1319,"",32,40,0,0.27179
+"6a","DNA, sparse fossils","chronos_correlated",0.1811,"",32,40,0,0.27179
+"6a","DNA, sparse fossils","chronos_relaxed",0.1811,"",32,40,0,0.27179
