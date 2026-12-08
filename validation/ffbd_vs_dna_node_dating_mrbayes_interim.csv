@@ -1,25 +1,49 @@
-test,mrbayes_prior,fossils,data_sets,method,mean_error,true_age_in_95pct,method_better_than_mrbayes_in
-6a,loose,sparse,28,fFBD,0.0327,0.850,22
-6a,loose,sparse,28,MrBayes loose,0.0505,0.656,
-6a,loose,sparse,28,MCMCtree corr. tight,0.0353,0.693,24
-6a,loose,sparse,28,MCMCtree ind. tight,0.0400,0.675,20
-6a,loose,sparse,28,MCMCtree ind. loose,0.0420,0.821,23
-6a,loose,sparse,28,MCMCtree corr. loose,0.0436,0.835,18
-6a,loose,dense,38,fFBD,0.0221,0.892,38
-6a,loose,dense,38,MrBayes loose,0.0419,0.634,
-6a,loose,dense,38,MCMCtree corr. tight,0.0313,0.645,36
-6a,loose,dense,38,MCMCtree ind. tight,0.0343,0.648,33
-6a,loose,dense,38,MCMCtree ind. loose,0.0431,0.817,23
-6a,loose,dense,38,MCMCtree corr. loose,0.0452,0.805,22
-6a,tight,sparse,16,fFBD,0.0336,0.842,15
-6a,tight,sparse,16,MrBayes tight,0.0659,0.500,
-6a,tight,sparse,16,MCMCtree corr. tight,0.0362,0.681,16
-6a,tight,sparse,16,MCMCtree ind. tight,0.0406,0.673,15
-6a,tight,sparse,16,MCMCtree ind. loose,0.0431,0.833,14
-6a,tight,sparse,16,MCMCtree corr. loose,0.0384,0.866,15
-6a,tight,dense,22,fFBD,0.0226,0.891,22
-6a,tight,dense,22,MrBayes tight,0.0579,0.362,
-6a,tight,dense,22,MCMCtree corr. tight,0.0320,0.627,22
-6a,tight,dense,22,MCMCtree ind. tight,0.0349,0.619,22
-6a,tight,dense,22,MCMCtree ind. loose,0.0411,0.824,18
-6a,tight,dense,22,MCMCtree corr. loose,0.0457,0.813,17
+test,runs,mrbayes_prior,fossils,data_sets,method,mean_error,true_age_in_95pct,method_better_than_mrbayes_in
+6a,passed the check,loose,sparse,28,fFBD,0.0327,0.850,22
+6a,passed the check,loose,sparse,28,MrBayes loose,0.0505,0.656,
+6a,passed the check,loose,sparse,28,MCMCtree corr. tight,0.0353,0.693,24
+6a,passed the check,loose,sparse,28,MCMCtree ind. tight,0.0400,0.675,20
+6a,passed the check,loose,sparse,28,MCMCtree ind. loose,0.0420,0.821,23
+6a,passed the check,loose,sparse,28,MCMCtree corr. loose,0.0436,0.835,18
+6a,passed the check,loose,dense,38,fFBD,0.0221,0.892,38
+6a,passed the check,loose,dense,38,MrBayes loose,0.0419,0.634,
+6a,passed the check,loose,dense,38,MCMCtree corr. tight,0.0313,0.645,36
+6a,passed the check,loose,dense,38,MCMCtree ind. tight,0.0343,0.648,33
+6a,passed the check,loose,dense,38,MCMCtree ind. loose,0.0431,0.817,23
+6a,passed the check,loose,dense,38,MCMCtree corr. loose,0.0452,0.805,22
+6a,passed the check,tight,sparse,16,fFBD,0.0336,0.842,15
+6a,passed the check,tight,sparse,16,MrBayes tight,0.0659,0.500,
+6a,passed the check,tight,sparse,16,MCMCtree corr. tight,0.0362,0.681,16
+6a,passed the check,tight,sparse,16,MCMCtree ind. tight,0.0406,0.673,15
+6a,passed the check,tight,sparse,16,MCMCtree ind. loose,0.0431,0.833,14
+6a,passed the check,tight,sparse,16,MCMCtree corr. loose,0.0384,0.866,15
+6a,passed the check,tight,dense,22,fFBD,0.0226,0.891,22
+6a,passed the check,tight,dense,22,MrBayes tight,0.0579,0.362,
+6a,passed the check,tight,dense,22,MCMCtree corr. tight,0.0320,0.627,22
+6a,passed the check,tight,dense,22,MCMCtree ind. tight,0.0349,0.619,22
+6a,passed the check,tight,dense,22,MCMCtree ind. loose,0.0411,0.824,18
+6a,passed the check,tight,dense,22,MCMCtree corr. loose,0.0457,0.813,17
+6a,all,loose,sparse,40,fFBD,0.0347,0.872,32
+6a,all,loose,sparse,40,MrBayes loose,0.0541,0.634,
+6a,all,loose,sparse,40,MCMCtree corr. tight,0.0380,0.698,33
+6a,all,loose,sparse,40,MCMCtree ind. tight,0.0409,0.687,32
+6a,all,loose,sparse,40,MCMCtree ind. loose,0.0423,0.850,32
+6a,all,loose,sparse,40,MCMCtree corr. loose,0.0547,0.811,23
+6a,all,loose,dense,40,fFBD,0.0223,0.895,40
+6a,all,loose,dense,40,MrBayes loose,0.0421,0.625,
+6a,all,loose,dense,40,MCMCtree corr. tight,0.0313,0.643,38
+6a,all,loose,dense,40,MCMCtree ind. tight,0.0342,0.649,35
+6a,all,loose,dense,40,MCMCtree ind. loose,0.0425,0.822,25
+6a,all,loose,dense,40,MCMCtree corr. loose,0.0449,0.807,24
+6a,all,tight,sparse,38,fFBD,0.0345,0.871,36
+6a,all,tight,sparse,38,MrBayes tight,0.0742,0.471,
+6a,all,tight,sparse,38,MCMCtree corr. tight,0.0383,0.696,37
+6a,all,tight,sparse,38,MCMCtree ind. tight,0.0414,0.682,37
+6a,all,tight,sparse,38,MCMCtree ind. loose,0.0427,0.844,35
+6a,all,tight,sparse,38,MCMCtree corr. loose,0.0545,0.807,30
+6a,all,tight,dense,40,fFBD,0.0223,0.895,40
+6a,all,tight,dense,40,MrBayes tight,0.0582,0.361,
+6a,all,tight,dense,40,MCMCtree corr. tight,0.0313,0.643,40
+6a,all,tight,dense,40,MCMCtree ind. tight,0.0342,0.649,40
+6a,all,tight,dense,40,MCMCtree ind. loose,0.0425,0.822,32
+6a,all,tight,dense,40,MCMCtree corr. loose,0.0449,0.807,31
