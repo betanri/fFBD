@@ -106,7 +106,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 7f | Partitioned branch lengths, known true ages | Phylograms from simulated DNA | One model makes young nodes too old; gene x codon (or ModelFinder) partitions remove most of it |
 | 8. Large trees | 8a | Convergence on simulated trees of 1,153 and 2,478 living species | Simulated phylogram | Passed: two chains from different starts agree (0.8% at the median) |
 | | 8b | Crown, stem and daughter-stem rules | Phylogram | Passed |
-| | 8c | Speed on the same trees | Simulated phylogram | 5.0 and 3.7 million proposals per second on a laptop core |
+| | 8c | Speed on the same trees | Simulated phylogram | 7.0 and 6.8 million proposals per second on a laptop core |
 | | 8d | Automatic starting tree | Simulated phylogram | Passed: valid on both trees; same answer as from the true tree |
 | | 8e | Clades of fossils only (`regraft_clade`) | No data and simulated phylogram | Passed: simulation-based calibration in 3 settings; the clade moves between branches; same answer from different starts |
 | | 8f | 150 species, few wide calibrations, chains started young and old | Simulated phylogram | Without `--timescale-move` chains stay at their start; with it they agree (root ESS 623 to 642) |
@@ -143,7 +143,7 @@ RevBayes refused to build one bear state, because its origin was below a fossil'
 | Cache check (`--check-every-step`) | no error in 135 runs on the examples and 15 on a simulated tree of 1,153 living species, all five clocks |
 | Prior recovery | with the FBD density switched off, every interval's rates recover Exp(10) (KS tests, smallest p 0.021 of 26) |
 | Simulation-based calibration, 2 shifts | ranks uniform in 4 settings, 1,600 replicates (smallest p 0.0045, Bonferroni threshold 0.0029) |
-| Speed, 1,153 species (simulated tree of test 8a) | 0.20 s per million proposals without shifts; 0.26 with 2 shifts, 0.29 with 3 |
+| Speed, 1,153 species (simulated tree of test 8a) | 0.14 s per million proposals without shifts; 0.20 with 2 shifts, 0.23 with 3 |
 
 Differences from RevBayes that remain, and why:
 - RevBayes adds a constant from an approximation of ln N! (-4.7e-8 at 7 tips); it was removed before comparing.
@@ -911,7 +911,9 @@ Scoring: `scripts/young_fix_summary.py` (`validation/young_fix_50reps.txt`) and 
 
 ### 8c. Speed
 
-On one core of a laptop (Apple M3 Max, also running other jobs), the simulated trees of test 8a took 0.20 seconds per million proposals at 1,153 living species and 0.27 at 2,478: about 5.0 and 3.7 million proposals per second (20 million proposals, best of 3 runs). Each proposal recomputes only the terms it changes, so doubling the tree added a third to the time, not a factor of two.
+On one core of a laptop (Apple M3 Max, also running other jobs), the simulated trees of test 8a took 0.142 seconds per million proposals at 1,153 living species and 0.148 at 2,478: about 7.0 and 6.8 million proposals per second (100 million proposals, best of 3 runs, exponential clock, a tree printed every 5 million proposals). Each proposal recomputes only the terms it changes, so doubling the tree added 4% to the time. The other clocks took 0.156 (lognormal), 0.203 (gamma), 0.242 (autocorrelated lognormal) and 0.261 seconds (IGR) at 1,153 species.
+
+Writing trees to disk costs time, and more on larger trees. With a tree every 10,000 proposals, the default of `--tree-print`, the same runs took 0.198 and 0.265 seconds. On large trees, print trees rarely.
 
 ### 8d. Automatic starting tree (passed)
 

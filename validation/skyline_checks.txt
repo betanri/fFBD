@@ -64,11 +64,11 @@ becomes a Metropolis-Hastings step when shifts are present.
    Quantities: speciation_rate[1-3], extinction_rate[1-3], psi[1-3] (D: psi), root or origin age, root age, ages of n1 and n2, number of
    sampled ancestors, the three fossil ages, mean clock rate and mean branch rate. Per-quantity tables are at the end of this file.
 
-6. Speed on the same simulated tree (laptop, Apple M3 Max, 20M proposals, burn-in 2e5; minimum of 3 runs; machine shared with other jobs; 10 Dec 2026).
+6. Speed on the same simulated tree (laptop, Apple M3 Max, 100M proposals, burn-in 2e5, a tree printed every 5M; minimum of 3 runs; machine shared with other jobs; 10 Dec 2026).
    s per 1M proposals            exp clock    gam clock
-   no shifts                     0.200        0.261
-   2 shifts (50,100)             0.260        0.321     (+30%, +23%)
-   3 shifts (30,60,110)          0.294        0.351     (+47%, +35%)
+   no shifts                     0.142        0.203
+   2 shifts (50,100)             0.204        0.263     (+43%, +29%)
+   3 shifts (30,60,110)          0.235        0.293     (+65%, +45%)
    Why: each free rate has its own scale move with the weight of the constant-rate move, so 3x or 4x as many proposals recompute the full FBD
    density (O(N) each). Local moves cost the same as before.
 
