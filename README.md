@@ -63,10 +63,10 @@ To date a tree, fossils have to be tied to it. There are two ways to do that.
 FBD dating uses more of the fossil record, but most FBD programs recalculate the DNA likelihood at every step and become extremely slow on large trees. fFBD (program `ffbd`) makes FBD dating practical on large trees with three ideas:
 
 1. **The phylogram shortcut.** The DNA alignment is summarized once, as a tree of branch lengths with a standard error for each branch. The standard error says how precisely the DNA measures that branch: the alignment's sites are resampled at random many times (bootstrap replicates), the branch lengths are re-estimated on each copy, and a branch's error is how much its length varies across copies ([details](#branch-lengths-and-their-standard-errors)). To our knowledge, fFBD is the first FBD program to take these errors from the bootstrap ([related work](#related-work-where-other-programs-get-the-errors)). The program then asks how well each proposed set of dates and rates explains those branch lengths, instead of recalculating the full DNA likelihood. Because the DNA is read only once, the branch lengths can come from all the genes of a genome-scale data set. Full-DNA FBD is in practice limited to a few dozen genes.
-2. **Local updates.** When one age changes, only the affected terms are recalculated. Cost per step does not grow with tree size.
+2. **Local updates.** When one age changes, only the affected terms are recalculated. The cost of a step hardly grows with tree size (test 8c).
 3. **Clock fitting.** Five clock models are built in. Their fit can be measured on the same phylogram (`--ss`), so the clock is chosen by fit on the tree being dated, not by habit. With full-DNA FBD, this kind of fitting is practical only for small clades.
 
-On one laptop core it runs about **4 to 5 million MCMC proposals per second** on simulated trees of 1,153 and 2,478 living species (test 8c).
+On one laptop core it runs about **7 million MCMC proposals per second** on simulated trees of 1,153 and 2,478 living species (test 8c).
 
 ## What goes in and what comes out
 
@@ -114,7 +114,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | 6 | Is fFBD, from a phylogram, as accurate as Bayesian node dating from the DNA (MCMCtree, MrBayes)? | **Yes, on simulated DNA.** fFBD had a lower age error than MCMCtree in all four settings tried (0.032 and 0.022 with sparse and dense fossils, against 0.036 and 0.032 for the best setting) and than MrBayes (0.053 and 0.040), and its 95% intervals held the true age more often (87 to 90% of nodes, against 63 to 84%). |
 | | **What else changes the dates, and is it practical?** | |
 | 7 | Which choices change the dates most? | **How the branch lengths are estimated.** On simulated DNA, partitioning them improved the dates more than adding genes did. A direct test of 1,000 genes in fFBD against 23 genes in full-DNA FBD is **running**. |
-| 8 | Does it converge and stay fast on trees of thousands of species? | **Yes, on simulated trees.** Two chains from different starting trees agree at 1,153 and 2,478 living species, in about half an hour each on a laptop core. Doubling the tree made each proposal a third slower. |
+| 8 | Does it converge and stay fast on trees of thousands of species? | **Yes, on simulated trees.** Two chains from different starting trees agree at 1,153 and 2,478 living species, in about half an hour each on a laptop core. Doubling the tree made each proposal only 4% slower. |
 | | **Does the rate diffusion model work for dating?** | |
 | 9 | Does the rate diffusion model change the dates or the fossil placements? | **No.** On 60 simulated trees, dates and fossil placements were as accurate as with constant rates or independent intervals, and marginal likelihood picked diffusion where speciation truly changed. Using it to test the rise and fall of clades is on [its own page](RISE_AND_FALL.md). |
 
@@ -316,7 +316,7 @@ Options go on the command line after `ffbd run INPUT`. A normal dating run needs
 | `--seed S` | Random seed |
 | `--gens G` | Number of proposals |
 | `--burnin N` | Proposals used to tune moves, not logged |
-| `--print N`, `--tree-print N` | How often to log parameters and trees |
+| `--print N`, `--tree-print N` | How often to log parameters and trees. On large trees print trees rarely (for example every 5 million proposals): writing them is slow (test 8c) |
 | `--checkpoint N`, `--resume` | Save progress and continue a run exactly where it stopped |
 | `--mode control` | Run without molecular data, to see what the fossils and priors alone imply |
 | `--log-rates` | Also log branch rates |
@@ -726,7 +726,7 @@ Two harder tests followed:
 
 ### 8. Does it converge and stay fast on trees of thousands of species?
 
-**In short.** Yes, on simulated trees. Chains converge at 1,153 and 2,478 living species in about half an hour on one laptop core, and doubling the tree slows each proposal by only a third.
+**In short.** Yes, on simulated trees. Chains converge at 1,153 and 2,478 living species in about half an hour on one laptop core, and doubling the tree slows each proposal by only 4%.
 
 **Why it matters.** Large trees are the reason fFBD exists.
 
@@ -739,7 +739,7 @@ Two harder tests followed:
 - **8e. Clades of fossils.** A clade of fossils only was tested by simulation-based calibration (3 settings, 500 to 1,000 replicates), and by runs from different starts. The move `regraft_clade` lets the clade visit every allowed branch.
 - **8f. Few, wide calibrations.** A 150-species simulated tree with 8 wide calibrations was run from a young and an old starting tree, with and without `--timescale-move`. 16 data sets of questions 5 and 6 were rerun with the option.
 
-**Answer.** The chains converge: every node age has an effective sample size above 1,000, and the two chains agree to 0.8% at the median although one started from the true tree and the other from the automatic one. Every automatic starting tree passes all checks. The rules behave exactly as intended (all quantities within 1.4 standard errors for the crown and stem rules and 1.7 for the daughter-stem rule). Speed was about 5.0 million proposals per second at 1,153 species and 3.7 million at 2,478, on one laptop core. With few, wide calibrations, default chains can stay at their starting ages; `--timescale-move` fixes this (8f): chains from a young and an old start then reach the same root age (root-age ESS above 600). Rerun with the option, 16 data sets of questions 5 and 6 kept their published dates within chain noise.
+**Answer.** The chains converge: every node age has an effective sample size above 1,000, and the two chains agree to 0.8% at the median although one started from the true tree and the other from the automatic one. Every automatic starting tree passes all checks. The rules behave exactly as intended (all quantities within 1.4 standard errors for the crown and stem rules and 1.7 for the daughter-stem rule). Speed was about 7.0 million proposals per second at 1,153 species and 6.8 million at 2,478, on one laptop core. Writing trees to disk too often slows large runs: with a tree every 10,000 proposals (the default), they took 39 and 79% longer. With few, wide calibrations, default chains can stay at their starting ages; `--timescale-move` fixes this (8f): chains from a young and an old start then reach the same root age (root-age ESS above 600). Rerun with the option, 16 data sets of questions 5 and 6 kept their published dates within chain noise.
 
 ### 9. Does the rate diffusion model change the dates or the fossil placements?
 
