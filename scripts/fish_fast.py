@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# FAST FBD inputs for a clade: unrooted fixed tree, bootstrap alignments, branch table and Rev terms.
+# fFBD inputs from an alignment or a phylogram: unrooted fixed tree, bootstrap alignments, branch table and Rev terms.
 #   fish_fast.py prep  ALN.fasta BACKBONE.nwk OUTDIR BOOTDIR N SEED     -> OUTDIR/unrooted.nwk, BOOTDIR/bNNNN.fa
 #   fish_fast.py table ALN.fasta BACKBONE.nwk ML.treefile BOOTDIR OUTDIR -> OUTDIR/{extant_nodes.Rev,fast_terms.Rev,branch_table.tsv,clades.tsv}
 #   fish_fast.py rule  PHYLOGRAM.nwk OUTDIR [SITES]                       -> the same four files, without an alignment

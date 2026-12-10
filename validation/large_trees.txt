@@ -1,0 +1,32 @@
+Large simulated trees (tests 8a, 8c, 8d; also cache and speed checks of tests 1b and 7c), 10 Dec 2026. Data: simulated phylogram.
+Trees: scripts/large_trees.py (model of sim_study.py: speciation 0.10, extinction 0.06, fossil sampling 0.01, rho 0.5, exponential clock, mean rate 0.004).
+  n1200: 1,153 living species, 599 fossils (313 sampled ancestors), 458 clade constraints, true root 177 Ma, root prior uniform 159.3-194.7
+  n2400: 2,478 living species, 1,170 fossils (549 sampled ancestors), 860 clade constraints, true root 194 Ma, root prior uniform 174.6-213.4
+Input: ffbd_convert.py, once with the true tree as start (initial.nwk) and once with --auto-start. The automatic trees pass every check.
+Machine: laptop (Apple M3 Max), one core per chain, shared with other jobs.
+
+Convergence: ffbd run INPUT --clock exp (default) --gens 10000000000 --burnin 1000000000 --print 5000000; chain 1 (seed 1) from the true tree, chain 2 (seed 2)
+from the automatic tree; about 30 minutes per chain; 2,001 samples each.
+                                          n1200              n2400
+  node ages compared                      1,152              2,477
+  chain 1 vs chain 2, node-age medians
+    median difference                     0.76%              0.80%
+    95% of nodes within                   4.07%              3.96%
+    largest                               13.23%             14.06%
+  node-age ESS, smaller chain: min        1,193              1,034
+                               median     1,890              1,871
+  root age, median, chain 1 / chain 2     172.91 / 172.45    185.42 / 185.80
+  root age, both chains, 95% interval     161.1-190.5        175.1-207.9
+  speciation rate, chain 1 / chain 2      0.08104 / 0.08069  0.08302 / 0.08306   (true 0.10)
+  extinction rate                         0.04328 / 0.04307  0.04316 / 0.04304   (true 0.06)
+  fossil sampling rate                    0.01001 / 0.01003  0.00959 / 0.00959   (true 0.01)
+  sampled ancestors                       340 / 342          669 / 669           (true 313 / 549)
+  true node age inside the 95% interval   91.1%              93.3%
+
+Speed (20 million proposals, best of 3 runs; seconds per million proposals):
+  n1200: exp 0.200, ln 0.210, acln 0.295, gam 0.261, igr 0.319; with 2 shifts exp 0.260, gam 0.321; with 3 shifts exp 0.294, gam 0.351
+  n2400: exp 0.270
+
+Cache check (--check-every-step: every cached term recomputed after every proposal): no error.
+  n1200: 15 runs (5 clocks x no shifts, 2 shifts, 3 shifts), 5,000 burn-in + 5,000 proposals each
+  n1200 and n2400 from the automatic starting tree: exp clock, 1,000 burn-in + 5,000 proposals

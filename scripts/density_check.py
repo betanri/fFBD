@@ -81,29 +81,11 @@ constraints = v(constraint_ursinae)'''
 BEARS = TEMPLATE.replace('source(data_dir + "/settings.Rev")\ntaxa <- readTaxonData(data_dir + "/fbd_taxa.tsv")', 'rho <- 1.0\ntaxa <- readTaxonData(data_dir + "/bears_taxa_specimen.tsv")')
 BEARS = BEARS.replace('root_time_real ~ dnNormal(root_mean, root_sd)\nroot_time_real.setValue(initial_tree.rootAge())\ncond_age := abs(root_time_real)\nfbd_dist = dnBDSTP(rootAge=cond_age,', 'root_time_real ~ dnUniform(37.0, 55.0)\nroot_time_real.setValue(@COND@)\ncond_age := abs(root_time_real)\nfbd_dist = dnBDSTP(originAge=cond_age,')
 BEARS = BEARS.replace('source(data_dir + "/constraints.Rev")', BEARS_CONS)
-CAT = TEMPLATE.replace('taxa <- readTaxonData(data_dir + "/fbd_taxa.tsv")', 'taxa <- readTaxonData(data_dir + "/taxa.tsv")')
-CAT = CAT.replace('root_time_real ~ dnNormal(root_mean, root_sd)', 'root_time_real ~ dnUniform(root_min, root_max)')
-CAT = CAT.replace('source(data_dir + "/constraints.Rev")', 'source(data_dir + "/extant_clades.Rev")\nsource(data_dir + "/constraints.Rev")')
-CAT = CAT.replace('source(data_dir + "/extant_nodes.Rev")\n', 'source(data_dir + "/extant_nodes.Rev")\nsource(data_dir + "/calibrations.Rev")\n')
-a = CAT.index('branch_rates_mean ~ dnExponential(10.0)'); b = CAT.index('ln_fbd <- fbd_tree.lnProbability()')
-CAT = CAT[:a] + '''moves = VectorMoves()
-ucln_mean ~ dnExponential(10.0)
-ucln_sigma ~ dnExponential(3.0)
-ucln_sigma.setValue(@SIGMA@)
-ucln_mu := ln(ucln_mean) - ucln_sigma * ucln_sigma * 0.5
-source(data_dir + "/fast_terms_rates.Rev")
-ucln_mean.setValue(@M@)
-n_branches <- n_extant_branches
-@RATESLINES@
-for (i in 1:n_branches) { branch_rates[i].setValue(rates_val[i]) }
-''' + CAT[b:]
-CAT = CAT.replace('ln_rp <- branch_rates_mean.lnProbability()', 'ln_rp <- ucln_mean.lnProbability() + ucln_sigma.lnProbability()')
-CAT = CAT.replace('for (j in 1:nf) { ln_win <- ln_win + fossil_win[j].lnProbability() }', 'for (j in 1:nf) { ln_win <- ln_win + fossil_win[j].lnProbability() }\nln_win <- ln_win + cal_otophysi.lnProbability() + cal_stem_characiformes.lnProbability()')
-TEMPLATES = {"fish": TEMPLATE, "bears": BEARS, "cat": CAT}
+TEMPLATES = {"root": TEMPLATE, "bears": BEARS}
 
 if sys.argv[1] == "gen":
     dump, data, outd = sys.argv[2:5]
-    kind = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] in TEMPLATES else "fish"
+    kind = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] in TEMPLATES else "root"
     T = TEMPLATES[kind]
     rows = read_dump(dump)
     o = pathlib.Path(outd); o.mkdir(parents=True, exist_ok=True)
