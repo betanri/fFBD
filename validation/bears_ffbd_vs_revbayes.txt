@@ -1,0 +1,7 @@
+fFBD against RevBayes 1.3.2, bears, phylogram, two chains each. The RevBayes runs used the collapse-expand move (test 3a).
+bears: ffbd_fast chains 2 samples per chain [9001, 9001]; rb_fast chains 2 samples [5401, 5401]
+--- ages: n=7  |%diff medians|: median 8.962, max 12.609 (age_ingroup); #>1%: 7; width ratio: median 0.951, range 0.909-1.000; rb_fast chain-to-chain %diff median 1.223 max 3.244; ESS(min over chains) ffbd_fast: 4351, rb_fast: 258
+--- params: n=13  |%diff medians|: median 10.213, max 53.689 (extinction_rate); #>1%: 10; width ratio: median 1.152, range 0.991-1.500; rb_fast chain-to-chain %diff median 0.940 max 2.800; ESS(min over chains) ffbd_fast: 5913, rb_fast: 614
+--- rates: n=14  |%diff medians|: median 9.808, max 14.167 (branch_rates[3]); #>1%: 14; width ratio: median 1.156, range 1.081-1.229; rb_fast chain-to-chain %diff median 1.677 max 4.624; ESS(min over chains) ffbd_fast: 6430, rb_fast: 481
+
+

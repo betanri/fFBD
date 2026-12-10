@@ -427,7 +427,7 @@ for name, s in cons:
 
 # ---- extant nodes and branches ----
 ent = rd("extant_nodes.Rev")
-# fish sets may have extant_nodes.Rev with clade references; resolve definitions
+# some sets have extant_nodes.Rev with clade references; resolve definitions
 defs = {}
 if os.path.exists(d + "/extant_clades.Rev"):
     ent = rd("extant_clades.Rev") + "\n" + ent

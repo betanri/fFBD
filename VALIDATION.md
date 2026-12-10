@@ -1,0 +1,1053 @@
+# Validation of fFBD: details
+
+This file holds the settings and numbers behind the [README Validation section](README.md#validation-how-ffbd-was-tested), which gives the plain-language questions, the approach and the references. Tests are numbered the same way in both. "RevBayes" means RevBayes 1.3.2 and "MrBayes" means MrBayes 3.2.7. Result files and figures are in `validation/` and the scripts are in `scripts/`. What rate diffusion says about the rise and fall of clades (trends in speciation, extinction and diversity on the dated tree) is a comparative analysis, not dating, and is tested in [RISE_AND_FALL.md](RISE_AND_FALL.md).
+
+**Data labels.** fFBD's data are a phylogram estimated from the DNA: branch lengths of the fixed living-species tree, in substitutions per site, with standard errors from bootstrapping the alignment. The dating works from these numbers, not from the alignment's sites.
+
+- **No data**: fossils and priors only.
+- **Phylogram**: branch lengths and standard errors, estimated from DNA or simulated.
+- **DNA**: the full alignment, analyzed by RevBayes or MrBayes as the reference, while fFBD gets a phylogram estimated from the same DNA.
+
+**Data sets.**
+
+- **Bears**: 8 living and 14 fossil bears, the RevBayes FBD tutorial data (after Heath et al. 2014).
+- **Published data sets**: alignments, trees and fossils of published FBD analyses, listed under [test 4a](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running). These comparisons are running; no result is reported until both chains of a run have converged.
+- **Simulated** data sets, described under each test.
+
+## Contents
+
+- [Summary](#summary)
+- [1. Right probabilities](#1-right-probabilities)
+    - [Test 1. Probabilities on fixed trees (passed)](#test-1-probabilities-on-fixed-trees-passed)
+    - [Test 1b. Rate shifts, skyline FBD (passed)](#test-1b-rate-shifts-skyline-fbd-passed)
+    - [Test 1c. Estimated shift times and the FBD-power stepping-stone (passed)](#test-1c-estimated-shift-times-and-the-fbd-power-stepping-stone-passed)
+- [2. Finds the known truth](#2-finds-the-known-truth)
+    - [2a. Simulation-based calibration, small trees (passed)](#2a-simulation-based-calibration-small-trees-passed)
+    - [2b. Simulation-based calibration at realistic size (passed)](#2b-simulation-based-calibration-at-realistic-size-passed)
+    - [2c. Exact 3-species prior (passed)](#2c-exact-3-species-prior-passed)
+    - [2d. Estimated shift times (passed)](#2d-estimated-shift-times-passed)
+    - [2e. Heated chains (passed on a larger repeat)](#2e-heated-chains-passed-on-a-larger-repeat)
+    - [2f. Time-scale moves (passed)](#2f-time-scale-moves-passed)
+- [3. Independent program agrees](#3-independent-program-agrees)
+    - [3a. fFBD, MrBayes and RevBayes on the same prior (planned on published data)](#3a-ffbd-mrbayes-and-revbayes-on-the-same-prior-planned-on-published-data)
+    - [3b. fFBD and RevBayes with the collapse-expand move off (planned)](#3b-ffbd-and-revbayes-with-the-collapse-expand-move-off-planned)
+    - [3c. MrBayes and RevBayes again, with the time-scale moves (planned)](#3c-mrbayes-and-revbayes-again-with-the-time-scale-moves-planned)
+- [4. Shortcut = DNA](#4-shortcut--dna)
+    - [4a. fFBD against full-DNA FBD on published data sets (running)](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)
+    - [4b. Simulation study at realistic size](#4b-simulation-study-at-realistic-size)
+    - [4c. fFBD against the published ages (planned)](#4c-ffbd-against-the-published-ages-planned)
+- [5. fFBD against phylogram-based node dating](#5-ffbd-against-phylogram-based-node-dating)
+    - [5a. Ten node calibrations per tree](#5a-ten-node-calibrations-per-tree)
+    - [5b. Simulated fossil records](#5b-simulated-fossil-records)
+    - [5c. The same nodes: error against fossils per node](#5c-the-same-nodes-error-against-fossils-per-node)
+    - [5d. Clock models: no method was told the true rate model](#5d-clock-models-no-method-was-told-the-true-rate-model)
+    - [5e. fFBD run checks](#5e-ffbd-run-checks)
+    - [5f. Node-dating failures and how they were repaired](#5f-node-dating-failures-and-how-they-were-repaired)
+    - [5g. Harder rate models](#5g-harder-rate-models)
+    - [5h. Poor fossils: minimum ages much younger than their nodes](#5h-poor-fossils-minimum-ages-much-younger-than-their-nodes)
+    - [Tests 5c, 5g and 5h in one figure](#tests-5c-5g-and-5h-in-one-figure)
+    - [Limits of test 5](#limits-of-test-5)
+- [6. fFBD against Bayesian node dating from the DNA](#6-ffbd-against-bayesian-node-dating-from-the-dna)
+    - [6a. Simulated DNA: MCMCtree and MrBayes from the alignment, fFBD from the phylogram](#6a-simulated-dna-mcmctree-and-mrbayes-from-the-alignment-ffbd-from-the-phylogram)
+    - [Test 6a in one figure](#test-6a-in-one-figure)
+    - [Limits of test 6](#limits-of-test-6)
+- [7. What matters more than the shortcut](#7-what-matters-more-than-the-shortcut)
+    - [7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages (running)](#7a-1000-genes-in-ffbd-against-23-genes-in-full-dna-fbd-with-known-true-ages-running)
+    - [7b. The same data under another clock (planned on published data)](#7b-the-same-data-under-another-clock-planned-on-published-data)
+    - [7c. Clock models by marginal likelihood](#7c-clock-models-by-marginal-likelihood)
+    - [7d. Sampling fraction (planned on published data)](#7d-sampling-fraction-planned-on-published-data)
+    - [7e. Few against many genes, with known true ages](#7e-few-against-many-genes-with-known-true-ages)
+    - [7f. Partitioned branch lengths, with known true ages](#7f-partitioned-branch-lengths-with-known-true-ages)
+- [8. Large trees](#8-large-trees)
+    - [8a. Convergence (passed)](#8a-convergence-passed)
+    - [8b. Crown, stem and daughter-stem rules (passed)](#8b-crown-stem-and-daughter-stem-rules-passed)
+    - [8c. Speed](#8c-speed)
+    - [8d. Automatic starting tree (passed)](#8d-automatic-starting-tree-passed)
+    - [8e. Clades of fossils only (passed)](#8e-clades-of-fossils-only-passed)
+    - [8f. Few, wide calibrations: chains that stay at their start (fixed by the time-scale moves)](#8f-few-wide-calibrations-chains-that-stay-at-their-start-fixed-by-the-time-scale-moves)
+- [9. Rate diffusion: dates and fossil placement](#9-rate-diffusion-dates-and-fossil-placement)
+    - [9a. Calibration and code checks (passed)](#9a-calibration-and-code-checks-passed)
+    - [9b. Dates and fossil placement on 60 simulated trees (no change)](#9b-dates-and-fossil-placement-on-60-simulated-trees-no-change)
+    - [9c. Choosing diffusion by marginal likelihood](#9c-choosing-diffusion-by-marginal-likelihood)
+
+## Summary
+
+| Question | # | Test | Data | Result |
+|---|---|---|---|---|
+| 1. Right probabilities | 1 | Every probability term against RevBayes, on fixed trees | Phylogram | Passed: difference at most 2e-9 |
+| | 1b | Rate shifts (skyline FBD): density against RevBayes; simulation-based calibration | No data and phylogram | Passed: difference at most 8e-12 |
+| | 1c | Estimated shift times: exact numerical integration; fixed shifts against RevBayes | No data | Passed: marginal likelihood within 0.01 of exact |
+| 2. Finds the known truth | 2a | Simulation-based calibration, small trees | No data and simulated phylogram | Passed |
+| | 2b | Simulation-based calibration, 2 to 8,056 living species | Simulated phylogram | Passed |
+| | 2c | Exact 3-species prior | No data | Passed |
+| | 2d | Estimated shift times: simulation-based calibration; number of shifts by marginal likelihood | No data and simulated phylogram | Passed; 0 or 1 shift recovered on 29 and 27 of 30 trees |
+| | 2e | Heated chains (Metropolis-coupled MCMC): simulation-based calibration; heated against plain chains | Simulated phylogram | Passed on a larger repeat; no difference from plain chains |
+| | 2f | Time-scale moves (`--timescale-move`, off by default): default output unchanged; simulation-based calibration, every clock; exact 3-species prior | No data and simulated phylogram | Passed; default runs byte-identical to the previous release |
+| 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | Planned on the bears and published data sets |
+| | 3b | fFBD and RevBayes with one RevBayes move off | No data | Planned |
+| | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Planned |
+| 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Running |
+| | 4b | Simulation study, 100 trees of 30 to 120 tips | Phylogram from simulated DNA | Near 95% coverage |
+| | 4c | fFBD against the published ages of the same data sets | Phylogram | Planned |
+| 5. Better than phylogram-based node dating | 5a | fFBD and 7 node-dating methods, 10 calibrations per tree | Simulated phylogram | fFBD lowest mean error (0.031 and 0.042, against 0.040 and 0.060) |
+| | 5b | The same, with simulated fossil records: sparse or dense fossils, 100, 50 or 25% of the species | Simulated phylogram | fFBD lowest in every set; best in 24 to 39 of 40 data sets |
+| | 5c | The six sets of 5b scored on the same nodes | Simulated phylogram | More fossils cut fFBD's error by a third to a half and do not help node dating; fFBD's lead is 1.5 to 3.5 times |
+| | 5d | Clock chosen by fFBD against the simulated rate model | Simulated phylogram | Autocorrelated clock chosen in 111 of 120 autocorrelated data sets |
+| | 5e | fFBD interval coverage and run time | Simulated phylogram | 95% intervals hold the true age at 87 to 91% of nodes |
+| | 5f | Node-dating failures and repairs | Simulated phylogram | treePL repaired in 130 of 480 data sets, chronos in 17, MD-Cat in 18 |
+| | 5g | The fossil records of 5b on 11 harder rate models | Simulated phylogram, 4 models from simulated DNA | fFBD lowest: 0.061 and 0.037, against 0.085 and 0.070 for MD-Cat |
+| | 5h | Poor fossils: the 10 minimum ages of 5a moved to 30 to 60% of the true age | Simulated phylogram | Root interval as in 5a: fFBD lowest at every level (0.025 to 0.029, against 0.035 to 0.037). Root minimum made poor too: fFBD lowest only at 60% |
+| 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.032 for the best MCMCtree setting and 0.053 and 0.040 for MrBayes |
+| 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | Running |
+| | 7b | The same data under another clock | DNA and phylogram | Planned on published data |
+| | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; published data sets planned |
+| | 7d | Sampling fraction (rho) | Phylogram | Planned on published data |
+| | 7e | Few against many genes, known true ages | Phylograms from simulated DNA | 1,000 genes more accurate than 23 (63% of nodes closer); the gain nearly vanishes with partitioned branch lengths |
+| | 7f | Partitioned branch lengths, known true ages | Phylograms from simulated DNA | One model makes young nodes too old; gene x codon (or ModelFinder) partitions remove most of it |
+| 8. Large trees | 8a | Convergence on simulated trees of 1,153 and 2,478 living species | Simulated phylogram | Passed: two chains from different starts agree (0.8% at the median) |
+| | 8b | Crown, stem and daughter-stem rules | Phylogram | Passed |
+| | 8c | Speed on the same trees | Simulated phylogram | 5.0 and 3.7 million proposals per second on a laptop core |
+| | 8d | Automatic starting tree | Simulated phylogram | Passed: valid on both trees; same answer as from the true tree |
+| | 8e | Clades of fossils only (`regraft_clade`) | No data and simulated phylogram | Passed: simulation-based calibration in 3 settings; the clade moves between branches; same answer from different starts |
+| | 8f | 150 species, few wide calibrations, chains started young and old | Simulated phylogram | Without `--timescale-move` chains stay at their start; with it they agree (root ESS 623 to 642) |
+| 9. Rate diffusion: dates and placement | 9a | Calibration: simulation-based calibration in 4 settings; code checks | No data and simulated phylogram | Passed |
+| | 9b | Dates and fossil placement under constant rates, independent intervals and diffusion, 60 simulated trees | Simulated phylogram | Same age error, coverage and placement accuracy for the three rate models |
+| | 9c | Choosing diffusion by marginal likelihood, 60 simulated trees | Simulated phylogram | Diffusion picked on 14 of 15 trees where speciation falls; constant rates on 12 of 15 constant-rate trees |
+
+## 1. Right probabilities
+
+### Test 1. Probabilities on fixed trees (passed)
+
+*Data: phylogram.* For fixed trees and parameter values, every term was compared with RevBayes: FBD density, root prior, rate priors, data terms and fossil windows (`scripts/density_check.py`; `validation/density_check_bears.txt`). With rate shifts, test 1b compares the FBD density on 740 more states. Published data sets will be added.
+
+| Data set | States compared | Largest difference in the total |
+|---|---|---|
+| Bears | 17 of 18 | 2.0e-9 |
+
+RevBayes refused to build one bear state, because its origin was below a fossil's window maximum. That is a check at model construction, not a difference in density.
+
+**Soft-bound root prior (changed after the audit).** An independent audit of the code against the published equations (November 2026) found that the soft-bound root prior, copied from RevBayes 1.3.2 `SoftBoundUniformNormalDistribution`, weights the two tails by 1 - p/2 instead of 1 - p. That density does not integrate to 1: for p = 0.95 it puts 36% of the prior outside the bounds after normalizing, instead of 5%. fFBD now uses 1 - p, so its root prior differs from RevBayes by the constant ln((1 - p)/(1 - p/2)) whenever the root lies outside the bounds; it is identical inside the bounds and for normal and uniform priors. Checks:
+- The new density integrates to 1.00003 on a 0.001 Myr grid, with 0.0500 of its mass outside the bounds (p = 0.95, sd 2.5, bounds 420.7-444.9).
+- On a run with soft bounds 30-40 Ma, sd 2 and p 0.9 (example tree, no data, FBD density off), the odds of a root above 40 Ma against inside fall by 5.54 compared with the old code; 1 - p/2 over 1 - p predicts 5.50.
+- `make test` passes.
+
+### Test 1b. Rate shifts, skyline FBD (passed)
+
+*Data: no data and phylogram.* With `rate_shifts`, lambda, mu and psi are piecewise-constant between fixed times (README, The skyline model). Results: `validation/skyline_checks.txt`; scripts `sky_density_check.py`, `sbc_sky.py`.
+
+| Check | Result |
+|---|---|
+| No shifts: same output as the constant-rate model | 18 of 18 `.log`/`.trees` files byte-identical (examples and bears, six option sets, 3 million proposals); `make test` passes |
+| FBD density against RevBayes 1.3.2 `dnBDSTP(timeline=...)` | 740 states, 1 to 3 shifts, both conditionings, 7 to 152 tips: largest difference 7.8e-12 |
+| Equal rates in every interval | equals the constant-rate density |
+| Cache check (`--check-every-step`) | no error in 135 runs on the examples and 15 on a simulated tree of 1,153 living species, all five clocks |
+| Prior recovery | with the FBD density switched off, every interval's rates recover Exp(10) (KS tests, smallest p 0.021 of 26) |
+| Simulation-based calibration, 2 shifts | ranks uniform in 4 settings, 1,600 replicates (smallest p 0.0045, Bonferroni threshold 0.0029) |
+| Speed, 1,153 species (simulated tree of test 8a) | 0.20 s per million proposals without shifts; 0.26 with 2 shifts, 0.29 with 3 |
+
+Differences from RevBayes that remain, and why:
+- RevBayes adds a constant from an approximation of ln N! (-4.7e-8 at 7 tips); it was removed before comparing.
+- When a node or fossil age equals a shift time exactly, RevBayes can differ slightly; an independent 50-digit evaluation agrees with fFBD there.
+
+### Test 1c. Estimated shift times and the FBD-power stepping-stone (passed)
+
+*Data: no data.* With `--rate-shifts free:K` or `lo:hi` windows the shift times are parameters (README, The skyline model); `--ss-power fbd` puts the stepping-stone powers on the FBD density to compare rate models. Results: `validation/skyline_estimated_checks.txt`; scripts `est_grid_check.py`, `est_rb_check.py`.
+
+| Check | Result |
+|---|---|
+| No new option: same output as the previous release | 24 run settings (3 examples; default, burn-in, no data, gam, acln, control, fixed shifts) byte-identical, plus checkpoint and stepping-stone files; 120 `ffbd_sim` runs identical |
+| Cache check (`--check-every-step`) | no error in 60 runs: 3 examples, 5 clocks, `free:1`, `free:2`, windows, windows with a fixed time |
+| Restart from a checkpoint | byte-identical to an uninterrupted run |
+| Prior recovery | with the FBD density switched off, shift times follow their prior (order statistics of uniforms; KS p 0.07 to 0.74) and rates Exp(10) |
+| Exact integration, one time | bears tree and rates fixed, one time in a 3-10 Ma window: posterior against a 1,400-cell grid, KS p 0.74; marginal likelihood -186.577 and -186.572 against exact -186.576 |
+| Exact integration, two free times | `free:2` on [0, 33.9]: marginal likelihood -188.950 and -188.942 against -188.944 on a 0.01 Myr grid (5.7 million cells); posterior against the grid, KS p 0.37 (first time) and 0.06 (second) |
+| New moves `shift_data`, `shift_relocate` | cache check in 105 runs; prior recovered by each move alone (KS p 0.17 to 0.95); one time: KS p 0.43, marginal likelihood within 0.004 of exact; two times: within 0.01, posterior against the grid KS p 0.32 and 0.25 (20,000 samples); runs without estimated shifts byte-identical to the previous release |
+| Fixed shifts against RevBayes | bears tree fixed, rates free: posterior means of all 9 rates agree (within 1.9 Monte Carlo standard errors); marginal likelihood -201.050 / -201.035 against RevBayes -201.048 / -201.092 |
+
+Notes:
+- The FBD density jumps where a shift time crosses a node or fossil age, because the event then falls in the other interval, so the grid has to be fine: on a 0.1 Myr grid the two-time posterior seemed off (KS p < 0.001); on the 0.01 Myr grid it agrees. The grid is computed with the test option `--eval-shifts FILE`, which prints the FBD density of the start tree and rates for each line of shift times.
+- The grid KS test interpolates the grid CDF inside each 0.01 Myr cell. An earlier version of the script gave each sample the CDF at the top of its cell, which made the first time look slightly off (KS p 0.015 to 0.033) for the old and new moves alike.
+- RevBayes 1.3.2 cannot check estimated shift times. With a stochastic timeline (`t ~ dnUniform(...)`, `timeline := v(t, ...)`), dnBDSTP gives the right value after `setValue`, but during MCMC it is not recomputed when the time moves: the likelihood stays at its start value in every sample, so the time samples its prior (KS p 8e-112 against the exact posterior). Exact integration replaces RevBayes for these checks.
+
+## 2. Finds the known truth
+
+### 2a. Simulation-based calibration, small trees (passed)
+
+*Data: no data, and simulated phylograms.* Data sets were simulated exactly from the model with known true values, using `ffbd_sim` (separate code from the sampler; `scripts/sbc.py`). If the sampler is correct, the rank of each true value among the posterior samples is uniform. There were 500 replicates per setting. 13 parameters were tested by chi-square and Kolmogorov-Smirnov tests, with a Bonferroni threshold of 0.0038.
+
+| Setting | Smallest p-value | Result |
+|---|---|---|
+| Root-conditioned, with data | 0.014 | Passed |
+| Root-conditioned, no data | 0.079 | Passed |
+| Origin-conditioned, with data | 0.014 | Passed |
+
+Testing found and fixed two bugs: a cached sum of rates that could become corrupted, and a checkpoint restart that was not exactly reproducible. All tests were rerun after the fixes, and a restarted run now gives byte-identical output.
+
+### 2b. Simulation-based calibration at realistic size (passed)
+
+*Data: simulated phylograms.* Run with `scripts/sim_study.py sbc`.
+
+- **Priors and truth.** Each of 500 replicates draws speciation, extinction, fossil sampling and the mean clock rate from the fFBD priors (exponential, rate 10), and the root from the analysis prior Normal(30, 2).
+- **Simulation.** It then simulates an FBD tree with no size filter. Only information that is exact for this test is used: fossil windows on a fixed 4-Myr grid, one constraint per side of the root, and a constant observation standard deviation (0.01).
+- **Tree sizes.** 2 to 8,056 living tips (median 20) and 0 to 15,838 fossils (median 25).
+- **Scoring.** Each replicate ran 100 million proposals, thinned to 99 draws. The rank of the true value among them was scored with `scripts/sbc_ranks.py` (`validation/sbc_realistic_500reps.txt`).
+- **Threshold.** Bonferroni for 9 tests: p < 0.0056.
+
+| Quantity | n | Uniformity p (20 bins) | Mean rank (0.5 expected) | Median ESS |
+|---|---|---|---|---|
+| Speciation | 500 | 0.66 | 0.490 | 361 |
+| Extinction | 500 | 0.50 | 0.503 | 361 |
+| Fossil sampling | 500 | 0.65 | 0.488 | 361 |
+| Mean clock rate | 500 | 0.087 | 0.485 | 320 |
+| Root age | 500 | 0.79 | 0.493 | 361 |
+| Number of sampled ancestors | 500 | 0.91 | 0.504 | 361 |
+| Crown age, root side 1 | 407 | 0.24 | 0.522 | 172 |
+| Crown age, root side 2 | 407 | 0.17 | 0.513 | 180 |
+| One random fossil's age | 482 | 0.87 | 0.494 | 361 |
+
+![Simulation-based calibration](validation/sbc_rank_histograms.png)
+
+Each panel is a histogram of the rank of the true value (0 to 99) over the 500 replicates. A correct sampler gives flat bars. The dashed line is the expected height, and the dotted lines are the 99% range for chance. Low ends would mean intervals too narrow, a central hump intervals too wide, and a slope bias. All nine panels are flat.
+
+### 2c. Exact 3-species prior (passed)
+
+*Data: no data.* An exact analytic check of a 3-species, 1-fossil prior agreed (`scripts/analytic_check.py`; `validation/analytic_check.txt`):
+
+| Quantity | MCMC | Exact |
+|---|---|---|
+| Sampled-ancestor probability | 0.6871 | 0.6889 |
+| Mean fossil age | 4.913 | 4.914 |
+
+### 2d. Estimated shift times (passed)
+
+*Data: no data and simulated phylograms.*
+
+**Simulation-based calibration.** `ffbd_sim` draws the shift times from their prior inside its rejection loop, jointly with the rates (`sbc_sky.py --shifts free:K:lo:hi` or windows). 1,000 replicates per setting, 17 to 21 quantities including the shift times, chi-square and KS tests; Bonferroni threshold 0.05 divided by the number of quantities (0.0024 to 0.0029).
+
+| Setting | Smallest p-value | Shift times | Result |
+|---|---|---|---|
+| `free:1` on [2, 16] | 0.011 | uniform | Passed |
+| `free:2` on [2, 16] | 0.0022 (a node age; KS 0.029); repeated with new seeds: 0.041 | p 0.07 to 0.94 | Passed on repeat |
+| Windows 3-8 and 10-15 Ma | 0.0088 | uniform | Passed |
+| `free:2`, origin conditioning | 0.012 | uniform | Passed |
+| `free:2`, only lambda and mu vary | 0.064 | uniform | Passed |
+| `free:2`, no data | 0.013 | uniform | Passed |
+
+**Recovery of the number of shifts.** `sim_study.py simulate --shifts` simulated 90 trees forward (31 to 119 living species, 11 to 60 fossils, phylogram from the model), 30 per scenario. Each tree was fitted with no shift, `free:1` and `free:2`, two stepping-stone replicates each (`--ss 100 --ss-power fbd --ss-gens 2000000`).
+
+| True model | Picked | Notes |
+|---|---|---|
+| No shift (lambda 0.10, mu 0.06, psi 0.01) | none 29, one 1 | the one miss by 0.3 log units |
+| One shift at 50 Ma (fossil sampling 0.03 before, 0.006 after) | one 27, two 2, none 1 | median log Bayes factor one vs none +6.1; true time inside the 95% interval on 26 of 30 |
+| Two shifts at 30 and 70 Ma | one 18, none 11, two 1 | two shifts are rarely detected on trees this small |
+
+Replicate stepping-stone estimates differed by a median of 0.45 log units (largest 3.3).
+
+**With the new shift-time moves** (`shift_data`, `shift_relocate`; README, The skyline model) all six SBC settings were rerun with 1,000 new replicates each: smallest p-values 0.010 to 0.069 (chi-square or KS), shift times p 0.015 to 0.98; all passed. The recovery study was rerun on 90 new trees: no shift picked on 30 of 30, one shift on 27 of 30 (two on 3) with the true time inside the 95% interval on 26 of 30, and for two true shifts one 15, none 11, two 4. Details: `validation/shift_moves_heated_checks.txt`. The four misses of the shift time all fell on the older side (lower bounds 51 to 55 Ma); this study simulates with fixed parameters and a tree-size filter, so unlike SBC it does not have to give exactly 95%.
+
+### 2e. Heated chains (passed on a larger repeat)
+
+*Data: simulated phylograms.* `--heated K` runs K copies with the FBD density (or FBD and phylogram) raised to powers between 1 and `--hottest`, and logs the cold copy (README, Heated chains). Results: `validation/shift_moves_heated_checks.txt`.
+
+**Code checks.** Cache check of every copy after every proposal: 72 runs (4 examples, 3 clocks, no shift / `free:2` / fixed shifts, heat on FBD or on FBD and data), no error. Output with 1 and 4 threads byte-identical; checkpoint and resume byte-identical. Exact integration, one shift time: KS p 0.17, marginal likelihood -186.579 to -186.572 against exact -186.576.
+
+**Simulation-based calibration.** 3 copies, `--swap-every 100`, 1,000 replicates per run. Every run is listed:
+
+| Run | Burn-in | Replicates | Smallest p (chi-square, KS) | Result |
+|---|---|---|---|---|
+| `free:2`, heat on FBD | 100k | 1,000 | 0.011, 0.13 | Passed |
+| `free:2`, heat on FBD and data | 100k | 1,000 | 0.022, 0.059 | Passed |
+| Windows 3-8 and 10-15 Ma, heat on FBD | 100k | 1,000 | 0.0019 (first shift time), 0.005 | Failed |
+| Fixed shifts 6 and 12, heat on FBD and data, hottest 0.2 | 100k | 1,000 | 0.034, 0.027 | Passed |
+| Windows, heat on FBD, new seeds | 100k | 755 (stopped) | 0.062, 0.0011 (a node age) | Failed |
+| `free:2`, heat on FBD, new seeds | 2M | 1,000 | 0.0004 (sampled ancestors), 0.018 | Failed |
+| Windows, heat on FBD, new seeds | 2M | 468 (stopped) | 0.0022 (sampled ancestors), 0.014 | Failed |
+| Windows, heat on FBD, hottest 0.9 | 2M | 1,000 | 0.15, 0.024 | Passed |
+| Windows, heat on FBD, new seeds | 10M | 1,000 | 0.022, 0.11 | Passed |
+| **Repeat**, `free:2`, heat on FBD, new seeds | 100k | 2,000 | 0.0067, 0.010 | Passed |
+| **Repeat**, windows, heat on FBD, new seeds | 100k | 2,000 | 0.019, 0.010 | Passed |
+
+Four of the first nine runs had one quantity below the Bonferroni threshold (0.0024), more than the about 1 in 10 expected by chance, all with the heat on the FBD density only. The failing quantity changed from run to run, and a longer burn-in did not remove it. The code was checked again (every acceptance ratio uses the same power as the swap step), and two tests with more power were run. A repeat with new seeds and 2,000 replicates in each of the two settings with failures, decided before seeing any result, passed. The direct comparison below found no difference. The earlier failures are most likely chance, made more frequent by rerunning the settings that had failed. Heated chains have still been checked less than the plain sampler.
+
+**Heated against plain chains.** One data set (`examples/example_input.txt`, gamma clock), 20 plain and 20 heated runs (3 copies, heat on FBD, powers 1, 0.55, 0.3), 40 million proposals each, different seeds. Welch t-test of the run means for 24 quantities: smallest p 0.23 with two shift windows, 0.12 with `free:2`. No quantity differs. Earlier, on the bears data, 4 seeds of 30 million: largest difference 1.9 standard errors over 32 quantities.
+
+### 2f. Time-scale moves (passed)
+
+*Data: no data, and simulated phylograms.* `--timescale-move` adds two moves that change the time scale of the tree (README, Time-scale moves). They are **off by default**. They change how the chain moves, not the density it samples, so test 1 (probabilities on fixed trees) does not apply to them and still holds. Results: `validation/timescale_default_unchanged.txt`, `timescale_sbc.txt`, `timescale_analytic_check.txt`.
+
+**Why they are needed.** When few, wide calibrations hold the time scale, the posterior is long and thin along one direction: all node ages larger by a factor c and all rates smaller by c leave every rate x time, and so the phylogram terms, unchanged. Moves that change one node or one rate at a time cannot follow that direction, and chains stay near their starting ages (test 8f).
+
+**The moves.** Each draws u ~ Uniform(0, 1) and c = exp(w (u - 1/2)), w tuned during burn-in (target acceptance 0.3).
+
+- `timescale_tree` (weight 5) changes the unit of time of the whole model:
+    - every free node age a -> c a: each internal node except the parent of a sampled ancestor (which sits at the fossil's age), and the origin in origin conditioning;
+    - every branch rate r -> r / c (all K branches) and the mean rate m -> m / c;
+    - speciation, extinction and fossil sampling -> / c, in the constant-rate model only (not with rate shifts, whose times are fixed in Ma, and not with `--fix-fbd`);
+    - the clock hyperparameter where the clock prior contains time: `igr` variance v -> c v, `acln` sigma -> sigma / sqrt(c), so that v / t and sigma^2 t keep their values. `exp`, `ln` and `gam` have no time in their rate prior and keep theirs.
+    - Fossil ages, sampled-ancestor nodes and living tips (age 0) do not change. The move is off with `--fix-fbd`, which fixes the root.
+- `timescale_clade` (weight 5) does the same inside one clade. It picks a node v of the living-species tree at random (not the root, under root conditioning). Every free node age at or below v -> c a, and the rate of every branch of the living-species tree inside the clade -> r / c. The branch above v keeps its rate x time: r -> r t_old / t_new, as in `node_slide_coupled`. The mean rate, the hyperparameter and the FBD rates do not change.
+- Both reject the proposal if a node would fall below one of its children (so a fossil age is never crossed), if a node bound, the root (origin) prior support or the rate support [1e-100, 1e100] would be left. Every density is then recomputed in full.
+
+**Hastings ratio.** For a fixed c the map x -> x' multiplies each changed variable by a power of c, and the reverse move is the same map with 1/c, which has the same proposal density because log c is symmetric about 0. The pair (x, log c) -> (x', -log c) is an involution, so the acceptance probability is min(1, [p(x') / p(x)] |J|), with J the Jacobian determinant of x -> x'. Each new value is the old one times a factor, so J is the product of the factors:
+
+- `timescale_tree`: ln |J| = (n_A - K - 1 - n_F + h) ln c, where n_A is the number of node ages scaled (plus the origin), K + 1 the branch rates and the mean rate, n_F = 3 when speciation, extinction and fossil sampling are scaled (0 otherwise), and h = +1 for `igr`, -1/2 for `acln`, 0 for the other clocks.
+- `timescale_clade`: ln |J| = (n_A - k) ln c + ln(t_old / t_new), where k is the number of branches inside the clade. The new rate of the branch above v also depends on the new age of v, but only through a factor that does not depend on the rate itself. Ordered with the ages first, the Jacobian matrix is block triangular, so its determinant is the product of the diagonal: c for each age, 1/c for each inner rate, t_old / t_new for the rate above v.
+
+The validity checks are the same for x and x', so the move is reversible on the support. The tuning of w stops at the end of burn-in.
+
+**Default output unchanged.** `scripts/default_unchanged.sh` ran the previous release (main 54b7ea4) and this build without the flag, with the same seeds: every clock, four example inputs, control mode, no data, `--fix-fbd`, estimated shift times, rate diffusion, heated chains, stepping-stone, and checkpoint and resume. Log, tree, stepping-stone and printed output were byte-identical in all 17 cases. So every other result in this file holds for a default run.
+
+**Code checks.** Cache check after every proposal with the flag on: 4 example inputs (root and origin conditioning) x 5 clocks, control mode, `--fix-fbd`, no data, estimated shift times and heated chains; restart from a checkpoint byte-identical (`tests/run_tests.sh`, part 8).
+
+**Exact 3-species prior (as test 2c).** The root is fixed here, so only `timescale_clade` runs (37.5% of its proposals accepted, 115 million proposals):
+
+| Quantity | MCMC with the moves | Exact | z |
+|---|---|---|---|
+| Sampled-ancestor probability | 0.6901 | 0.6889 | +1.0 |
+| Mean fossil age | 4.917 | 4.914 | +0.9 |
+| Mean age of node n1 | 7.468 | 7.472 | -0.3 |
+| Fossil on the stem of A + B | 0.4126 | 0.4117 | +0.8 |
+
+**Simulation-based calibration (as test 2a).** `scripts/sbc.py --ffbd-extra "--clock C --timescale-move"`, 500 replicates per setting, 1 million proposals each, 14 quantities, Bonferroni threshold 0.0036:
+
+| Setting | Smallest p, chi-square | Smallest p, KS | Result |
+|---|---|---|---|
+| No data, `exp` | 0.22 | 0.001 (fossil 3) | Passed (chi-square); fossil 3 as without the moves, below |
+| No data, `ln` | 0.005 (node n1) | 0.039 | Passed |
+| No data, `gam` | 0.057 | 0.001 (fossil 3) | Passed (chi-square); fossil 3, below |
+| No data, `igr` | 0.021 | 0.028 | Passed |
+| No data, `acln` | 0.031 | 0.005 (fossil 3) | Passed |
+| No data, `acln`, origin conditioning | 0.025 | 0.032 | Passed |
+| Simulated phylogram, `exp` | 0.041 | 0.030 | Passed |
+
+**Fossil 3.** In three settings the KS test put the age of fossil 3 (window 8 to 18) at or below the threshold. Its ranks lean low (mean rank 0.457 on a 0 to 1 scale, instead of about 0.5). To check whether the moves cause this, the first setting was rerun on the same 500 simulated data sets (same seed) without the moves, and with each move alone:
+
+| Run on the same 500 data sets | KS p, fossil 3 | Mean rank, fossil 3 | Largest shift of any quantity's mean rank against the run without the moves |
+|---|---|---|---|
+| Without the moves (default) | 0.004 | 0.460 | |
+| Both moves | 0.001 | 0.457 | 1.6 standard errors (fossil 3, -0.003) |
+| `timescale_tree` only | 0.001 | 0.459 | 1.8 standard errors (sampled ancestors) |
+| `timescale_clade` only | 0.001 | 0.458 | 1.3 standard errors |
+
+The default sampler gives the same lean on these data sets, and the moves shift no quantity's mean rank by more than 1.8 standard errors. So the lean does not come from the new moves. The same quantity was also the lowest KS value in earlier tests (0.014 in test 2a with data, 0.007 in test 8e). It is left as an open check of the default sampler and of `ffbd_sim`.
+
+## 3. Independent program agrees
+
+### 3a. fFBD, MrBayes and RevBayes on the same prior (planned on published data)
+
+*Data: no data.* With every rate and the root age fixed and no sequence data, three programs given the same model must give the same node ages and the same number of sampled ancestors. Each program gets:
+
+- the same fixed tree of living species (in MrBayes, one partial constraint per living-species node, with fossils free);
+- the same clade constraints;
+- uniform fossil age windows (MrBayes `calibrate`);
+- the same **fixed** speciation, extinction, fossil sampling and root age.
+
+**Status: planned**, on the bears and on the published data sets of test 4a. Two chains per program and data set.
+
+| Data set | Mean sampled ancestors, fFBD / MrBayes / RevBayes | Node ages, fFBD vs MrBayes | Node ages, RevBayes vs MrBayes |
+|---|---|---|---|
+| Bears | [planned] | [planned] | [planned] |
+| Published data sets | [planned] | [planned] | [planned] |
+
+**What is known so far.** With estimated rates and a phylogram, RevBayes 1.3.2 and fFBD do not give the same ages on the bears: the node-age medians differ by 9.0% at the median and 12.6% at most, against 1.2% between two RevBayes chains (`validation/bears_ffbd_vs_revbayes.txt`). Both programs assign the same probability to the same tree (test 1), so the difference comes from how one of them moves through trees.
+
+**Explanation.** The likely cause is the RevBayes move `mvCollapseExpandFossilBranch` (`CollapseExpandFossilBranchProposal.cpp`, v1.3.2):
+
+- When the move adds a sampled ancestor's branch, it draws the new age from above the maximum of the fossil's age window.
+- The reverse move can start from attachments inside the window, and the forward move cannot reach those.
+- So the move is not reversible for fossils with age ranges.
+
+Two results support this:
+
+1. The probabilities are identical (test 1).
+2. fFBD recovers the truth in simulation (tests 2a to 2c).
+
+Tests 3a and 3b will show whether MrBayes, written independently, agrees with fFBD, and whether RevBayes does once the move is removed. The full-DNA RevBayes runs of tests 4a and 7a leave the move out.
+
+This has not yet been confirmed with the RevBayes developers. `ffbd --rb-sa-move` imitates that proposal, for testing only.
+
+**BEAST2.** The sampled-ancestor package of BEAST2 (Gavryushkina et al. 2014) was not used. Its clade constraints count fossils as clade members, so it cannot hold the living-species tree fixed while fossils move within their clades.
+
+### 3b. fFBD and RevBayes with the collapse-expand move off (planned)
+
+*Data: no data.* The same data sets as test 3a, with `mvCollapseExpandFossilBranch` removed from the RevBayes runs. Scoring: `scripts/compare_runs.py`. **Status: planned.**
+
+### 3c. MrBayes and RevBayes again, with the time-scale moves (planned)
+
+*Data: no data.* Tests 3a and 3b repeated in fFBD with `--timescale-move` (test 2f) and each of the five clocks. With no data the clock cannot change the node ages, so every run must give the ages of tests 3a and 3b. **Status: planned.** The moves already pass simulation-based calibration and the exact 3-species check (test 2f).
+
+## 4. Shortcut = DNA
+
+### 4a. fFBD against full-DNA FBD on published data sets (running)
+
+*Data: DNA (RevBayes) against a phylogram from the same DNA (fFBD).*
+
+- **Data.** Published FBD analyses whose fossils are placed by taxonomic constraints, with no morphological matrix. The alignments, trees and fossils are the authors' own.
+- **Model.** For each data set, RevBayes 1.3.2 analyzes the alignment under the FBD process and fFBD analyzes the phylogram estimated from that same alignment (ML branch lengths on the fixed tree, 100 bootstrap standard errors).
+- **Shared settings.** The same fixed tree of living species, fossils, age windows, clade constraints, sampling fraction, root or origin prior, rate priors and exponential clock. The only intended difference is the branch-length shortcut.
+- **RevBayes script.** `scripts/dna_fbd.Rev`, run by `scripts/dna_fbd.sh`. It leaves out `mvCollapseExpandFossilBranch` (test 3a). It adds two moves, a local node-age move (`mvNodeTimeSlideBeta`) and one that scales the tree against the rates: without them, node ages hardly moved from the starting tree.
+- **Substitution model.** The same on both sides. Coding genes are partitioned by gene and codon position, then merged by ModelFinder; each subset has its own GTR+G4 model and rate multiplier. The vipers are also run with one model for all sites, to see what the partition changes.
+- **Scoring.** Two chains per program. Node-age medians and 95% intervals are compared node by node, next to the difference between the two DNA chains (`scripts/compare_dna_ffbd.py`). A DNA run counts only when its two chains agree.
+
+Status on 10 December 2026. Numbers will replace the placeholders as runs converge.
+
+| Data set | Reference | Living species | Fossils | Sequence data | Full-DNA FBD | fFBD | Median difference | Chain noise |
+|---|---|---|---|---|---|---|---|---|
+| Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | planned | done | [pending] | [pending] |
+| Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | running | done | [pending] | [pending] |
+| Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | queued | done | [pending] | [pending] |
+| Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | queued | done | [pending] | [pending] |
+| Pines | Saladin et al. 2017 | 115 | 14 or 21 | 8 plastid genes, 5,866 sites | planned | planned | [pending] | [pending] |
+| New World monkeys | Silvestro et al. 2019 | 87 | 34 | 55 genes, 36,065 sites | planned | planned | [pending] | [pending] |
+| Pufferfishes and allies | Arcila et al. 2015 | 95 | 36 | 16 loci | planned | planned | [pending] | [pending] |
+| Ants | Economo et al. 2018 | 512 to 679 | about 510 | 11 nuclear loci | not planned (size) | planned | [pending] | [pending] |
+
+Counts for data sets not yet run are from the papers and will be checked against the files.
+
+### 4b. Simulation study at realistic size
+
+*Data: simulated phylograms, exact and estimated from simulated DNA.* After Heath et al. (2014), `scripts/sim_study.py simulate`:
+
+- **Trees.** FBD trees grow forward from a known root (100 Ma; speciation 0.10, extinction 0.06, fossil sampling 0.01, extant sampling 0.5). Trees are kept at 30 to 120 living tips with at least 5 fossils.
+- **Fossils.** Each fossil gets an age window of 2 to 8 Myr containing its true age, and a clade constraint that is true on the true tree.
+- **Rates.** Branch rates are drawn from an exponential with mean 0.004.
+
+Every tree has two versions:
+
+- **exact**: branch lengths drawn from the fFBD likelihood itself. This tests the sampler.
+- **dna**: 2,000 sites simulated with AliSim (GTR+G4), then ML branch lengths and 100 bootstrap standard errors on the true topology, exactly as for real data (`scripts/fish_fast.py`). This tests the shortcut.
+
+The root prior is soft-bounded on 90 to 110 Ma, with 200 million proposals per run and 100 trees. Scoring: `scripts/sim_study_summary.py` (`validation/sim_study_100reps.txt`). Coverage of the 95% interval:
+
+| Version | Node ages (6,911) | Fossil ages (3,631) | Root | Speciation | Extinction | Fossil sampling | Sampled ancestors | Mean clock rate |
+|---|---|---|---|---|---|---|---|---|
+| exact | 0.931 | 0.956 | 0.99 | 0.58 | 0.60 | 0.89 | 0.83 | 0.87 |
+| dna | 0.914 | 0.954 | 0.99 | 0.56 | 0.54 | 0.92 | 0.82 | 0.38 |
+
+- **Coverage.** Node and fossil ages are close to 95% coverage, and the DNA shortcut costs only 1 to 2 points.
+- **Young nodes.** Nodes younger than 5 Ma come out too old in both versions (median error +56% in exact and +59% in dna, about 1.2 Myr). The error falls with age: +10 to 12% at 15 to 30 Ma, and +1 to 2% above 60 Ma. Both versions show it, so it comes from the model and prior, not from the shortcut.
+- **Rates.** Speciation and extinction are under-covered, and the dna version overestimates the mean clock rate. Test 2b shows the sampler itself is calibrated, so this comes from the study design: one fixed set of true values, trees kept only at 30 to 120 tips, and exponential priors that pull the rates down.
+
+![Simulation study, coverage by node age](validation/simulation_coverage_by_age.png)
+
+Left: coverage of the 95% interval by true node age (target 0.95). Right: median error in % (above 0 means too old). Blue uses exact branch lengths, orange branch lengths estimated from simulated DNA.
+
+### 4c. fFBD against the published ages (planned)
+
+*Data: phylogram (fFBD) against the dated trees of the original papers.* The data sets of test 4a, scored with `scripts/compare_published.py`. This is not a like-for-like test: the original analyses used other programs (mostly BEAST2), clocks and priors. It shows how far fFBD's dates are from those in the literature. **Status: planned.**
+
+## 5. fFBD against phylogram-based node dating
+
+*Data: simulated phylograms, with known true ages.* fFBD (fast mode, phylogram input) was compared with 7 node-dating methods that date a phylogram. Bayesian node dating from the DNA (MCMCtree, MrBayes) is test 6. Every method got the same phylogram of the living species, on the true topology, and the same fossil information. Result tables: `validation/ffbd_vs_node_dating_*.csv` (listed at the end of this section).
+
+**Methods and settings.**
+
+| Method | Version | Settings |
+|---|---|---|
+| fFBD | commit 39c8391 (20 Nov 2026) | The clock was chosen by stepping-stone marginal likelihood among `exp`, `ln`, `gam`, `igr` and `acln` (2 seeds each). Then 2 chains of 500 million proposals were run with the best clock. If the root-age ESS was under 200 in either chain, both were rerun with 2 billion. Branch-length standard errors used the SE rule, sqrt(b / 1000) with a floor of 1 / 1000. Ages are posterior means. |
+| RelTime | MEGA 10.2.6 | Default settings. |
+| treePL | 1.0 | Smoothing chosen by leave-one-out cross-validation. |
+| chronos, 4 models | ape 5.8.1 | Clock, discrete (2, 3 or 5 rate categories), correlated and relaxed. Lambda 0.01 to 100; the tree with the best fit score was kept. Each model is scored as a separate method. |
+| MD-Cat | 1.0.2 | Default settings. |
+
+**Simulated data.**
+
+- **Trees.** Birth-death trees (speciation 0.045, extinction 0.025 per lineage per Myr) with 3 short bursts of fast speciation. The root is at 100 Myr, and each tree has 93 to 120 living species. There are two families of 10 trees: **main** (bursts at 40 to 85% of the time from the root) and **early burst** (bursts at 3 to 25%).
+- **Phylograms.** Branch length = rate x time, plus Poisson noise at 1000 sites. Each tree has 4 phylograms, one per rate model:
+    - **acln**: autocorrelated lognormal rates;
+    - **ucln**: uncorrelated lognormal rates (sd 0.5);
+    - **discrete**: each branch has one of 3 rates (0.4, 1, 2.5);
+    - **punct**: near-clock rates plus a burst of substitutions at each speciation.
+- **Data sets.** 10 trees x 4 rate models = 40 data sets per family, and 80 per fossil set.
+- **Error.** Mean |estimated age - true age| over the nodes, divided by the true root age. One value per data set; tables give the mean over 40 data sets.
+- **Rate model.** No method was told the true rate model (test 5d).
+
+### 5a. Ten node calibrations per tree
+
+Each tree had 10 calibrations: a root interval, 2 other intervals and 7 minimum ages. The minima were 60 to 98% of the true age. For fFBD, each calibration became one fossil with its age at the minimum, placed in the calibrated crown. The two intervals also became hard node calibrations, and the root interval became a uniform root prior. This gave fFBD the same information as node dating.
+
+| Sim | fFBD error | Best other method | fFBD best in (of 40) |
+|---|---|---|---|
+| main | 0.031 | MD-Cat 0.040 | 20 |
+| early burst | 0.042 | MD-Cat 0.060 | 27 |
+
+fFBD had the lowest mean error, but its lead was small. MD-Cat was slightly better for the punctuated rate model in both families (0.027 against 0.029, and 0.032 against 0.034) and for the discrete rate model in sim main (0.036 against 0.043).
+
+### 5b. Simulated fossil records
+
+The fossil rules follow test 4b.
+
+- **Fossils.** A Poisson process along every branch of the full tree, on living and extinct lineages. Two rates were used: **sparse**, 0.01 per lineage per Myr, and **dense**, 0.05.
+- **Age window.** Each fossil's window is 2 to 8 Myr wide (uniform) and holds the true age.
+- **Placement.** Each fossil is placed on the living clade where its lineage joins the tree. With probability 0.25 it goes on the parent clade instead, and with probability 0.25 on the grandparent clade, as when the morphology places a fossil less exactly.
+- **fFBD input.** Every fossil with its age window, the clade constraints and the root prior.
+- **Node-dating input.** Each fossil gives a minimum age (the lower end of its window) to its node. Each node keeps only its oldest minimum. The root keeps its interval, and there are no other maximum ages.
+- **Fewer species.** 50% or 25% of the living species were kept at random, with the same fossils. The 25% set is inside the 50% set, and both sides of the root are always kept. Fossil placement and node minima were then recomputed on the kept species, and fFBD got rho equal to the kept share.
+
+All 8 methods gave a tree for 80 of 80 data sets in every set (after the repairs of test 5f). Mean error on all nodes of each set's tree:
+
+| Fossils | Species kept | Fossils per tree | Sim main: fFBD | Sim main: best other | fFBD best in | Early burst: fFBD | Early burst: best other | fFBD best in |
+|---|---|---|---|---|---|---|---|---|
+| sparse | 100% | 30 / 51 | 0.035 | 0.058 (RelTime, MD-Cat) | 26 | 0.038 | 0.059 (MD-Cat) | 30 |
+| sparse | 50% | 30 / 51 | 0.040 | 0.067 (RelTime) | 26 | 0.045 | 0.071 (MD-Cat) | 30 |
+| sparse | 25% | 30 / 51 | 0.048 | 0.074 (RelTime) | 24 | 0.048 | 0.087 (RelTime) | 33 |
+| dense | 100% | 158 / 258 | 0.021 | 0.056 (MD-Cat) | 38 | 0.028 | 0.058 (MD-Cat) | 37 |
+| dense | 50% | 158 / 258 | 0.024 | 0.072 (MD-Cat) | 37 | 0.032 | 0.079 (MD-Cat) | 38 |
+| dense | 25% | 158 / 258 | 0.027 | 0.082 (RelTime) | 39 | 0.034 | 0.097 (MD-Cat) | 38 |
+
+"Fossils per tree" gives the mean for sim main / early burst. "fFBD best in" counts data sets out of 40. treePL and the 4 chronos models were always further behind, at 0.09 to 0.19.
+
+These numbers use a different set of nodes at each species level, because a pruned tree keeps mostly the deeper nodes. Test 5c compares the levels on the same nodes.
+
+### 5c. The same nodes: error against fossils per node
+
+All 6 sets were scored on the same nodes: the internal nodes of the 25%-species tree, with the root (22 to 29 per tree). "Fossils per node" is the number of fossils divided by the number of internal nodes of the set's tree (the figure calls a node an MRCA). "Fossils used" is the share of the fossils that node dating keeps: calibrated nodes divided by fossils.
+
+| Sim | Fossils | Species kept | Fossils per node | Fossils used (node dating) | fFBD error | Best other method | Other / fFBD | fFBD best in (of 40) |
+|---|---|---|---|---|---|---|---|---|
+| main | sparse | 100% | 0.28 | 77% | 0.048 | RelTime 0.081 | 1.7x | 24 |
+| main | sparse | 50% | 0.57 | 61% | 0.044 | RelTime 0.076 | 1.7x | 28 |
+| main | sparse | 25% | 1.16 | 46% | 0.048 | RelTime 0.074 | 1.5x | 24 |
+| main | dense | 100% | 1.50 | 36% | 0.024 | MD-Cat 0.080 | 3.3x | 37 |
+| main | dense | 50% | 3.04 | 23% | 0.024 | MD-Cat 0.083 | 3.5x | 38 |
+| main | dense | 25% | 6.16 | 13% | 0.027 | RelTime 0.082 | 3.0x | 39 |
+| early burst | sparse | 100% | 0.48 | 57% | 0.048 | MD-Cat 0.079 | 1.6x | 31 |
+| early burst | sparse | 50% | 0.98 | 44% | 0.048 | MD-Cat 0.080 | 1.7x | 31 |
+| early burst | sparse | 25% | 1.99 | 32% | 0.048 | RelTime 0.087 | 1.8x | 33 |
+| early burst | dense | 100% | 2.46 | 25% | 0.031 | MD-Cat 0.082 | 2.6x | 37 |
+| early burst | dense | 50% | 4.96 | 15% | 0.033 | MD-Cat 0.093 | 2.8x | 35 |
+| early burst | dense | 25% | 10.10 | 9% | 0.034 | MD-Cat 0.097 | 2.9x | 38 |
+
+- **More fossils help only fFBD.** With 5 times more fossils, fFBD's error fell from 0.048 to 0.024 (main) and to 0.031 (early burst). MD-Cat and RelTime did not improve.
+- **Fewer species, with the same fossils, change little on the same nodes.** fFBD stayed flat. MD-Cat and RelTime stayed about flat, and chronos and treePL improved somewhat.
+- **Why errors rise with fewer species in test 5b.** The pruned trees keep mostly deeper nodes, which have larger errors. On the same nodes the rise goes away.
+
+The figure is the top row of [Tests 5c, 5g and 5h in one figure](#tests-5c-5g-and-5h-in-one-figure).
+
+### 5d. Clock models: no method was told the true rate model
+
+- **fFBD** chose the clock for each data set by stepping-stone marginal likelihood among its 5 clocks, then ran the chains with the winner.
+- **chronos**: all 4 models were run and scored as 4 separate methods. None was picked as "the" chronos result.
+- **RelTime, treePL, MD-Cat**: each has its own fixed way to handle rate variation, so there was no model to choose. treePL chose only its smoothing value, by cross-validation.
+
+Clock that fFBD chose, over the 480 data sets of test 5b (120 per simulated rate model):
+
+| Simulated rate model | Clock fFBD chose |
+|---|---|
+| acln (autocorrelated lognormal) | `acln` 111, `ln` 9 |
+| ucln (uncorrelated lognormal) | `ln` 65, `gam` 51, `exp` 3, `acln` 1 |
+| discrete (3 rates) | `gam` 73, `exp` 38, `ln` 9 |
+| punct (burst at each speciation) | `ln` 81, `acln` 29, `igr` 10 |
+
+fFBD's choice followed the simulated model. It has no discrete or punctuated clock, so for those two it mostly picked an uncorrelated clock. In test 5a the pattern was the same (acln: `acln` 20 of 20; ucln: `ln` 13, `gam` 7; discrete: `gam` 14, `exp` 4, `ln` 2; punct: `ln` 17, `acln` 3).
+
+### 5e. fFBD run checks
+
+| Set | 95% interval holds the true age (share of nodes) | Root in the 95% interval (of 40): main / early burst |
+|---|---|---|
+| 5a | 0.90 / 0.89 | 39 / 31 |
+| 5b sparse, 100% / 50% / 25% species | 0.87 to 0.91 | 40, 40, 40 / 32, 37, 37 |
+| 5b dense, 100% / 50% / 25% species | 0.87 to 0.90 | 39, 39, 40 / 31, 33, 35 |
+
+- **Intervals.** The 95% intervals held the true age at 87 to 91% of nodes, a little below 95%.
+- **Root.** The root interval missed more often on early-burst trees: 31 to 37 of 40 held the true root.
+- **Chain length.** The longer chains (2 billion proposals) were needed in 26 of 80 data sets of test 5a and 80 of 480 of test 5b. After them the root-age ESS was still under 200 in 13 and 36 data sets, mostly early-burst ones. These were kept; their mean error is close to that of the others (0.040 against 0.036 in 5a, 0.032 against 0.035 in 5b).
+- **Run time** per data set, with the clock choice and both chains, averaged 6 to 13 min in the sets of test 5b and 16 min in test 5a; the longest took 66 min. The runs were on a laptop, 3 data sets at a time, with other jobs running.
+
+### 5f. Node-dating failures and how they were repaired
+
+So that all 8 methods could be compared on every data set, failed node-dating runs were repaired. Counts are out of the 480 data sets of test 5b:
+
+- **treePL** stopped with "problem initializing" in 130 data sets. These had crossed nested minima: a node with an older minimum than its ancestor. treePL was rerun with each node's bounds rewritten to the bounds that the nesting implies, which allow the same ages.
+- **chronos** gave no valid tree for 21 model fits in 17 data sets, mostly the clock model. These were refitted with guards against invalid values; 3 of them needed a small fix of slightly negative branches (0.01 to 0.12 Myr). Two of the 17 data sets had fits that hung for hours and were stopped after 60 min.
+- **MD-Cat** gave no tree in 18 data sets. A rerun worked in 10 (8 of them with another seed), and the ECOS solver was needed in 8.
+
+fFBD needed no repair.
+
+### 5g. Harder rate models
+
+**Question.** Does fFBD keep its lead when the substitution rate varies much more than in tests 5a to 5c?
+
+**Data.**
+
+- **Trees and fossils.** Trees 1 to 5 of sim main, with the same fossil records as test 5b (sparse and dense; all species kept).
+- **11 rate models**, each applied to the 5 trees (55 data sets per fossil density):
+    - **uncorrelated lognormal rates**, sd of log rate 1.0 and 1.5 (test 5 used 0.5);
+    - **strongly autocorrelated rates:** the log rate of each branch is that of its parent branch plus a normal step with sd 1.0 or 1.5, whatever the branch length;
+    - **strong rate classes:** each branch has rate exp(-2h), 1 or exp(2h) with probabilities 0.25, 0.5 and 0.25, for h = 1.0 (rates 0.14 to 7.4) and 1.5 (0.05 to 20);
+    - **clade clocks:** a near-clock background (sd 0.2) with 4 clades whose rate is 5 to 10 times faster or slower, one of them inside a burst of speciation;
+    - **phylograms estimated from simulated DNA:** 1,000 sites simulated with AliSim (GTR+G) in one or two blocks, each block with its own uncorrelated lognormal rates (sd 0.5 or 1.0); branch lengths estimated with IQ-TREE (one GTR+G4 model) on the true topology. Two blocks with different rates is heterotachy that a single model cannot fit.
+- **Methods and settings** as in tests 5a to 5f, with the same repairs.
+
+**Result.** Mean error on all nodes, over the data sets where every method gave a tree:
+
+| Fossils | Data sets compared | fFBD | Best other method | Other / fFBD | fFBD best in |
+|---|---|---|---|---|---|
+| sparse | 52 of 55 | 0.061 | MD-Cat 0.085 | 1.4x | 38 of 52 |
+| dense | 44 of 55 | 0.037 | MD-Cat 0.070 | 1.9x | 42 of 44 |
+
+- **fFBD stayed the most accurate.** Its error rose with the harder rates (0.061 against 0.035 in test 5b with sparse fossils), and so did that of every other method.
+- **By rate model** (4 or 5 data sets each, so differences are rough), fFBD had a lower mean error than every other method in 10 of the 11 models with sparse fossils. The exception was strongly autocorrelated rates with steps of sd 1.0 (fFBD 0.083, RelTime 0.070). With clade clocks the two were about equal (0.058 and 0.060).
+- **Intervals.** fFBD's 95% interval held the true age at 87% (sparse) and 90% (dense) of nodes.
+- **Run checks.** 18 fFBD runs had a root-age ESS under 200 after 2 billion proposals (16 with the `acln` clock). They were rerun with 80 billion proposals and all 18 then passed.
+
+### 5h. Poor fossils: minimum ages much younger than their nodes
+
+**Question.** In tests 5a to 5g the fossils are fairly close to their nodes. Real fossils are often much younger than the node they calibrate. Does fFBD keep its lead then?
+
+**Data.** The 40 data sets of test 5a (sim main, 10 calibrations per tree). Every minimum age was moved down to 60%, 45% or 30% of the true node age, or to a random share between 30% and 60%. (In test 5a the minima were 60 to 98% of the true age.) The node-dating methods were rerun with the moved minima. fFBD got each calibration as one fossil at its minimum, as in test 5a.
+
+The root was treated in two ways:
+
+- **Root interval as in test 5a:** only the other 9 calibrations are poor; the root keeps its interval (for example 89 to 116 Ma for a true root of 100).
+- **Root minimum poor too:** the root's minimum is moved down like the others (for example 30 to 116 Ma at the 30% level).
+
+**Result.** Mean error on all nodes (data sets compared: 23 to 31 of 40 per level):
+
+| Fossil age / true node age | Root as in 5a: fFBD | Best other | fFBD best in | Root minimum poor: fFBD | Best other |
+|---|---|---|---|---|---|
+| 0.6 | **0.025** | RelTime 0.037 | 19 of 23 | **0.035** | RelTime 0.039 |
+| 0.45 | **0.028** | RelTime 0.035 | 16 of 27 | 0.067 | **RelTime 0.042** |
+| 0.3 | **0.029** | RelTime 0.035 | 15 of 26 | 0.110 | **RelTime 0.059** |
+| 0.3 to 0.6 | **0.028** | RelTime 0.035 | 18 of 28 | 0.058 | **RelTime 0.040** |
+
+- **With a sound root interval, poor fossils hardly hurt fFBD.** Its error stayed at 0.025 to 0.029 at every level, the lowest of all methods, and it was barely biased (mean signed error -0.009 to 0.003). Its 95% interval held the true age at 89 to 92% of nodes.
+- **When the root's minimum is poor too, fFBD becomes too young.** fFBD follows the fossils down: at the 30% level its root was about half the true age, and its error (0.110) was among the highest. The node-dating methods placed the root near the root maximum, which was close to the truth, so they suffered less.
+- **So fFBD needs a sound root interval** (or old fossils near the root) when the fossils are poor. The node-dating methods lean on the root maximum instead.
+- **Run checks.** With the root as in 5a, 24 of 160 fFBD runs (all `acln`) had a root-age ESS under 200 at first; rerun with 80 billion proposals, all passed. With the poor root, 13 of 160 (all `acln`) were still under 200 after 80 billion; they are kept. The data sets where every fFBD run passed give the same means. chronos relaxed gave a tree in too few data sets to be compared.
+
+### Tests 5c, 5g and 5h in one figure
+
+![fFBD against phylogram-based node dating: tests 5c, 5g and 5h](validation/ffbd_vs_node_dating_extended.png)
+
+*Tests 5c, 5g and 5h.* Each point is the mean error of one method (lower is better). **Top row, test 5c:** the horizontal axis is the number of fossils per node of the tree (the figure calls a node an MRCA, the most recent common ancestor of a group). Each line joins 100%, 50% and 25% of the species kept (left to right) with the same fossils; each point is the mean of 40 data sets (10 trees x 4 rate models), scored on the same nodes (those of the 25%-species tree, 22 to 29 per tree). In each panel the lines on the left have sparse fossils and those on the right dense fossils. fFBD (blue) drops from sparse to dense; the node-dating methods do not. **Bottom row, tests 5g and 5h:** all species kept, error on all nodes. Each point is the mean over the data sets where every method shown has a result (counts at the top of each panel). *5g:* 11 harder rate models on 5 trees; the line joins sparse to dense fossils. *5h:* every minimum age moved to the share of the true node age on the horizontal axis (10 per tree); the root interval kept as in test 5a (second panel) or its minimum moved down too (third panel). With the root minimum poor too, 13 fFBD runs (all `acln`) stayed under the convergence check after 80 billion proposals and are included (8 of them in the data sets compared). fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
+
+### Limits of test 5
+
+- **The simulations match fFBD's model.** The fossil process in the simulations is the same kind of process that fFBD assumes.
+- **The SE rule matches the data.** fFBD's rule for branch-length standard errors matches how the phylograms were made (Poisson noise at 1000 sites).
+- **True topology.** All methods used the true topology.
+- **Minimum ages only.** Node dating got minimum ages (plus the root interval), as is common practice. Maximum ages from expert judgment were not tested.
+- **Poor fossils need a sound root.** Test 5h shows that when the root's own minimum is far too young, fFBD is too young too.
+- **Scripts.** The simulation and scoring scripts belong to a separate simulation pipeline and are not in this repository; the result tables are.
+
+Result files (in `validation/`):
+
+| File | Contents |
+|---|---|
+| `ffbd_vs_node_dating_by_set.csv` | Tests 5a and 5b: mean error, rank and number of data sets won, per method, set and rate model |
+| `ffbd_vs_node_dating_same_nodes.csv` | Test 5c: the table above for all 8 methods |
+| `ffbd_vs_node_dating_same_nodes_per_dataset.csv` | Test 5c: one row per data set, set and method |
+| `ffbd_vs_node_dating_ffbd_runs.csv` | Tests 5d and 5e: for each fFBD run, the clock chosen, chain length, root ESS, error and interval coverage |
+| `ffbd_vs_node_dating_extended.csv` | Tests 5g and 5h: mean error per method and set, the data sets compared, and fFBD runs under the check |
+| `ffbd_vs_node_dating_extended_per_dataset.csv` | Tests 5g and 5h: one row per data set and method (error, signed error, root error, 95% interval coverage and width, run check) |
+| `ffbd_vs_node_dating_extended.png` | The figure of tests 5c (top row), 5g and 5h (bottom row) |
+
+## 6. fFBD against Bayesian node dating from the DNA
+
+*Data: simulated alignments, with known true ages.* fFBD (fast mode) got the phylogram estimated from each alignment; MCMCtree and MrBayes got the alignment itself. The trees, rate models and fossil records are those of test 5b (sim main, all species kept). Result tables: `validation/ffbd_vs_dna_node_dating*.csv` (listed at the end of this section).
+
+### 6a. Simulated DNA: MCMCtree and MrBayes from the alignment, fFBD from the phylogram
+
+**Question.** The methods of test 5 date a phylogram. The usual alternative is Bayesian node dating from the DNA itself, which models the substitution process and the rates jointly. Is fFBD, from a phylogram, as accurate as that?
+
+**Data.** The 40 data sets of sim main (10 trees x 4 rate models), with the fossil records of test 5b, sparse and dense, all species kept.
+
+- **Alignments.** 1,000 sites simulated with AliSim along each data set's noise-free phylogram (rate x time), under GTR+G.
+- **Same data for every method.** MCMCtree and MrBayes get the alignment and the true topology. fFBD and the 7 phylogram methods get the phylogram that IQ-TREE estimates from that alignment on the true topology (GTR+G4).
+- **Fossils.** fFBD gets every fossil. MCMCtree, MrBayes and the 7 other methods get one minimum age per node (its oldest fossil) and the root interval, as in test 5b.
+- **fFBD clock.** fFBD chose its clock for each data set by stepping-stone marginal likelihood among its 5 clocks (best-fit clock), as in test 5. Out of 40 data sets, sparse fossils: lognormal 13, autocorrelated lognormal 11, gamma 10, exponential 6; dense: lognormal 14, autocorrelated lognormal 10, gamma 10, exponential 5, IGR 1.
+
+**MCMCtree settings** (PAML 4.10.10): approximate likelihood (in.BV from baseml), GTR+G4. Two clocks: independent rates and correlated rates. Each minimum age needs a prior for how far above the minimum the node may be; two were run: **loose** (the PAML default, a Cauchy tail with c = 1) and **tight** (c = 0.1). Two chains per run. Agreement check on every node age: R-hat at most 1.05 and effective sample size at least 200. Runs that failed were rerun 4 times longer.
+
+**MrBayes settings** (3.2.7): GTR+G4, the IGR clock, the same two prior settings for how far a node may sit above its minimum (loose and tight), 2 runs of 1 chain each, BEAGLE off. Same agreement check as MCMCtree. A likelihood check was added: no sample may have a log-likelihood more than 20 above the maximum likelihood of the alignment (from IQ-TREE); every run passed it. Runs that failed the agreement check after 50 million generations were extended from their checkpoints to 150 million. BEAST2 was not run; it is the same kind of method as MrBayes here.
+
+**Result.** Mean error on all nodes:
+
+| Fossils | Data sets compared | fFBD (best-fit clock) | MCMCtree corr., tight | MCMCtree ind., loose | MCMCtree ind., tight | MCMCtree corr., loose | MrBayes loose | RelTime | MD-Cat |
+|---|---|---|---|---|---|---|---|---|---|
+| sparse | 27 of 40 | **0.032** | 0.036 | 0.041 | 0.041 | 0.046 | 0.053 | 0.055 | 0.058 |
+| dense | 23 of 40 | **0.022** | 0.032 | 0.041 | 0.035 | 0.046 | 0.040 | 0.073 | 0.055 |
+
+Share of nodes whose true age is inside the 95% interval (methods that give intervals):
+
+| Fossils | fFBD (best-fit clock) | MCMCtree corr., tight | MCMCtree ind., loose | MCMCtree ind., tight | MCMCtree corr., loose | MrBayes loose |
+|---|---|---|---|---|---|---|
+| sparse | **0.87** | 0.68 | 0.83 | 0.66 | 0.83 | 0.63 |
+| dense | **0.90** | 0.65 | 0.84 | 0.64 | 0.82 | 0.65 |
+
+The data sets compared are those where every method shown has a passed run. The other phylogram-based methods were further behind (treePL and chronos 0.08 to 0.18). MrBayes with the tight prior is not in these two tables: it passed on only 22 and 23 of the 40 data sets, and adding it would cut the data sets compared to 17 and 17. It is in the MrBayes table below.
+
+- **fFBD had the lowest error with both fossil densities,** and its lead grew with more fossils (1.1 times less error than the best MCMCtree setting with sparse fossils, 1.4 times with dense). fFBD was best in 11 of 27 data sets with sparse fossils and 22 of 23 with dense.
+- **MCMCtree is the closest competitor,** clearly ahead of the phylogram-based node-dating methods. It too uses only one minimum per node.
+- **MCMCtree's answer depends on the tail prior.** Tight tails gave intervals that held the true age at only 64 to 68% of nodes, loose tails at 82 to 84%. fFBD: 87 to 90%.
+- **MrBayes was the least accurate Bayesian method,** with the lowest interval coverage (63 to 65%).
+- **Run checks.** All fFBD runs passed. All 160 independent-rates MCMCtree runs agree (one after a 4 times longer rerun). 158 of 160 correlated-rates runs agree, 5 of them after a rerun 4 times longer; the other 2 (tight prior, sparse fossils) still failed after the rerun and are left out. MrBayes: below.
+
+**MrBayes runs.** After 50 million generations, 46 of 160 runs passed the agreement check. The other 114 (105 that failed only on effective sample size or R-hat, 9 that did not finish in 24 h) were extended to 150 million generations; 72 of them then passed. In all, 118 of 160 runs passed: 73 of 80 with the loose prior and 45 of 80 with the tight prior. The other 42 failed on effective sample size or R-hat, not on the likelihood check. On the data sets where fFBD, MrBayes with that prior and all 4 MCMCtree settings have a passed run:
+
+| MrBayes prior | Fossils | Data sets | fFBD (best-fit clock) | MrBayes | MCMCtree corr., tight | MCMCtree ind., tight | MCMCtree ind., loose | MCMCtree corr., loose |
+|---|---|---|---|---|---|---|---|---|
+| loose | sparse | 33 | **0.034** (0.86) | 0.052 (0.65) | 0.036 (0.70) | 0.040 (0.69) | 0.042 (0.84) | 0.048 (0.83) |
+| loose | dense | 38 | **0.022** (0.89) | 0.042 (0.63) | 0.031 (0.64) | 0.034 (0.65) | 0.043 (0.82) | 0.045 (0.80) |
+| tight | sparse | 22 | **0.034** (0.85) | 0.068 (0.51) | 0.036 (0.70) | 0.041 (0.69) | 0.043 (0.84) | 0.042 (0.85) |
+| tight | dense | 22 | **0.023** (0.89) | 0.058 (0.36) | 0.032 (0.63) | 0.035 (0.62) | 0.041 (0.82) | 0.046 (0.81) |
+
+Mean error on all nodes, with the share of nodes whose true age is inside the 95% interval in brackets. fFBD was more accurate than MrBayes in 26 of 33, 38 of 38, 21 of 22 and 22 of 22 data sets. MrBayes was the least accurate of the Bayesian methods in every row, and its intervals held the true age least often; with the tight prior, at only 36 to 51% of nodes.
+
+**Robustness: every run, failed ones included.** The data sets where MrBayes did not pass might be the harder ones. To check, every MrBayes and MCMCtree run was scored, including the runs that failed the agreement check.
+
+| MrBayes prior | Fossils | Data sets | fFBD (best-fit clock) | MrBayes | fFBD more accurate than MrBayes in |
+|---|---|---|---|---|---|
+| loose | sparse | 40 | **0.035** (0.87) | 0.054 (0.64) | 32 of 40 |
+| loose | dense | 40 | **0.022** (0.89) | 0.042 (0.62) | 40 of 40 |
+| tight | sparse | 40 | **0.035** (0.87) | 0.075 (0.47) | 38 of 40 |
+| tight | dense | 40 | **0.022** (0.89) | 0.058 (0.36) | 40 of 40 |
+
+fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, on the same data sets, 0.031 to 0.055). On the sparse-fossil data sets where MrBayes failed, its error was higher than where it passed (0.071 loose and 0.085 tight, against 0.052 and 0.068), while fFBD's was about the same (0.032 and 0.033). So the failed data sets were harder for MrBayes, not for fFBD, and leaving them out favours MrBayes. The 2 MCMCtree runs that failed (correlated rates, tight prior, sparse fossils) had errors of 0.057 and 0.052, against 0.081 and 0.038 for fFBD on the same data sets. These are the rows marked "all" in the table file.
+
+### Test 6a in one figure
+
+![fFBD against Bayesian node dating from the DNA](validation/ffbd_vs_dna_node_dating.png)
+
+*Test 6a.* **Left:** mean error on all nodes (lower is better) for every method, with sparse and dense fossil records; the horizontal axis is the number of fossils per node of the tree (MRCA). Each point is the mean over the data sets where every method has a passed result (counts at the top). MCMCtree (purple) and MrBayes (teal) ran on the alignment; fFBD (blue) and the phylogram-based methods ran on the phylogram that IQ-TREE estimated from it. **Right:** the share of nodes whose true age lies inside the 95% interval, for the methods that give intervals; the dashed line is the 95% target. MrBayes with the tight prior is not drawn: it passed on only 22 and 23 of the 40 data sets, and drawing it would cut the data sets compared to 17 and 17. fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
+
+### Limits of test 6
+
+- **Not every run converged.** The tables and figure use only runs that passed the agreement check (MrBayes failed it on 42 of 160 runs, MCMCtree on 2 of 320), so 27 and 23 of the 40 data sets have a result from every method. Scoring the failed runs too does not change the answer (robustness table above).
+- **Same limits as test 5:** the fossils follow fFBD's own model, node dating got minimum ages only (plus the root interval), and all methods used the true topology.
+- **One kind of sequence data.** One alignment of 1,000 sites per data set, simulated under GTR+G, the model that MCMCtree and IQ-TREE fit. Real genes are more varied (test 7e).
+- **Approximate likelihood.** MCMCtree used its approximate likelihood (in.BV), as is usual for large trees.
+- **Scripts.** As for test 5, the simulation and scoring scripts belong to a separate simulation pipeline; the result tables are here.
+
+Result files (in `validation/`):
+
+| File | Contents |
+|---|---|
+| `ffbd_vs_dna_node_dating.csv` | Test 6a: mean error and 95% interval coverage per method and fossil density, the data sets compared, and fFBD runs under the check |
+| `ffbd_vs_dna_node_dating_per_dataset.csv` | Test 6a: one row per data set and method, passed runs only (error, signed error, root error, 95% interval coverage and width, run check) |
+| `ffbd_vs_dna_node_dating_mrbayes.csv` | Test 6a: MrBayes against fFBD and MCMCtree, per MrBayes prior, on the data sets where every one of them passed (runs: passed the check) and with every run scored (runs: all) |
+| `ffbd_vs_dna_node_dating.png` | The figure of test 6a |
+
+## 7. What matters more than the shortcut
+
+### 7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages (running)
+
+*Data: simulated DNA. Full-DNA FBD reads the alignment; fFBD reads a phylogram estimated from it.* Test 7e compares two phylograms. This test asks the question a user faces: is it better to date with full-DNA FBD on the few genes it can afford, or with fFBD on a genome-scale phylogram?
+
+- **Trees.** The 26 of the 100 simulated trees of test 4b that have 45 living species or fewer (30 to 45). They were chosen by size, before any result, so that RevBayes can converge.
+- **Genes.** Simulated as in test 7e: 1,000 genes (about 500,000 sites), of which 23 (about 18,000 sites) form the small set.
+- **Same model on both sides.** The same fixed true tree, fossils, constraints, exponential clock and uniform root prior of 90 to 110 Ma (the true root is 100 Ma).
+
+| Arm | Program | Data | Substitution model | Standard errors |
+|---|---|---|---|---|
+| 1 | RevBayes, full DNA | 23 genes | one GTR+G4 | |
+| 2 | RevBayes, full DNA | 23 genes | by gene | |
+| 3 | fFBD | 23 genes | one GTR+G4 | bootstrap |
+| 4 | fFBD | 23 genes | by gene | bootstrap |
+| 5 | fFBD | 1,000 genes | one GTR+G4 | bootstrap and SE rule |
+| 6 | fFBD | 1,000 genes | by gene | bootstrap and SE rule |
+| 7 | fFBD | exact branch lengths | | |
+
+- **Main comparison, fixed in advance:** arm 6 against arm 2, best practice on both sides, as the mean absolute error of the node ages, paired by tree.
+- **Other comparisons:** 5 against 1 (one model on both sides), 6 against 1, and 3 against 1 and 4 against 2 (the shortcut alone).
+- The simulated genes have no codon structure, so one model per gene is the true scheme here.
+
+**Status: running (started 10 December 2026).** Results: [pending].
+
+### 7b. The same data under another clock (planned on published data)
+
+*Data: DNA and phylogram.* Two programs can share every setting and still differ if their clocks differ: MrBayes has no clock with one exponential rate per branch, and uses independent gamma rates (IGR). The test dates the published data sets of test 4a under each fFBD clock, and where feasible under the MrBayes clock from the DNA, to measure how far the clock moves the dates compared with the phylogram shortcut. **Status: planned.**
+
+### 7c. Clock models by marginal likelihood
+
+The clock is chosen by marginal likelihood, estimated by stepping-stone sampling (Xie et al. 2011), with path sampling reported alongside.
+
+| Clock | Rate prior | Hyperprior |
+|---|---|---|
+| Exponential | rate ~ Exponential(mean m) | |
+| Lognormal | lognormal, mean m, log-scale sd sigma | sigma ~ Exp(mean 0.587) |
+| Gamma | Gamma(shape k, mean m) | k ~ Exp(1) |
+| IGR | Gamma(shape t/v, mean m), t = branch duration | v ~ Exp(10) |
+| Autocorrelated lognormal | log rate ~ Normal(log parent rate - s^2 t/2, s^2 t); root branches centered on m | s ~ Exp(10) |
+
+All clocks use m ~ Exp(10).
+
+**Checks of the code** (`validation/clock_checks.txt`).
+
+1. **Regression.** With the exponential clock, the lognormal input and the no-data mode, the program gives byte-identical log and tree files to the version before the new clocks.
+2. **Caches.** With a full recompute after every proposal (`--check-every-step`), there is no error for any clock, on the small example (300,000 proposals) and on a simulated tree of 1,153 living species (10,000 proposals).
+3. **Densities.** The clock prior matches `scipy.stats` (`scripts/clock_density_check.py`). The largest difference is 7e-15 to 9e-9.
+4. **Prior recovery.** With no data, the hyperparameter of each clock follows its exponential prior (Kolmogorov-Smirnov p 0.38 to 0.97). The mean rate follows Exp(10) (p 0.69 to 0.98), and every branch rate averages 0.097 to 0.104 (expected 0.1).
+5. **Stepping-stone against brute force.** On the small example, the marginal likelihood was also estimated as the mean likelihood over 500,000 prior draws:
+
+| Clock | Stepping-stone | Brute force |
+|---|---|---|
+| Exponential | 7.387 | 7.393 +- 0.013 |
+| IGR | 7.286 | 7.291 +- 0.010 |
+| Autocorrelated lognormal | 7.468 | 7.466 +- 0.009 |
+
+Path sampling comes out about 0.1 lower, a known discretization bias with few powers, so stepping-stone is the main estimate.
+
+**Fit on real data.** On the bears, IGR, autocorrelated lognormal and lognormal tie (within 0.5 log units over three seeds) and beat gamma by about 2.5 and exponential by about 3.5 log units. Those gaps are small, so cytochrome b alone hardly separates the clocks. Published data sets of test 4a: [planned].
+
+**Fit on simulated data.** Test 5d: the autocorrelated clock was chosen in 111 of 120 data sets simulated with autocorrelated rates, and an uncorrelated clock in 239 of 240 simulated with uncorrelated or discrete rates.
+
+### 7d. Sampling fraction (planned on published data)
+
+*Data: phylogram.* fFBD fixes rho, the fraction of living species in the tree. The test dates one published data set at its true rho and at larger values, and reports how far the node ages move. **Status: planned.**
+
+### 7e. Few against many genes, with known true ages
+
+*Data: phylograms estimated from simulated DNA.* More genes change the branch lengths, and so the ages. On real clades nobody knows which answer is right, so this test uses the 100 true trees of test 4b (`scripts/sim_genes.py`).
+
+**Genes.** A multi-gene data set is simulated on each tree, gene by gene:
+
+- **Nuclear genes.** Each has its own rate multiplier (Gamma, shape 2, mean 1), its own GTR rates and base frequencies, and its own rate-variation shape (alpha uniform 0.3 to 1.5). Lengths are 500 to 1,000 sites for 21 exon-like genes, and 300 to 700 sites for the rest.
+- **Mitochondrial-like genes.** Each evolves at 10 times the rate, with AT-rich composition and alpha 0.3, so they saturate on deep branches.
+
+**Two gene sets.** The small set is part of the large one:
+
+- **few**: 21 nuclear plus 2 mitochondrial-like genes (about 18,000 sites).
+- **many**: 1,000 genes (about 500,000 sites).
+
+**Analysis.** Each set is analyzed as real data often are: concatenated under one GTR+G4 model, with ML branch lengths on the true topology. The arms are:
+
+- **few**: 100 bootstrap SEs.
+- **few, SE rule** and **many, SE rule**: the SE rule.
+- **exact**: the true branch lengths, from test 4b. This is the reference for a perfect phylogram.
+
+Each arm ran fFBD for 200 million proposals per tree, with the same fossils, constraints and priors. Scoring: `scripts/sim_genes_summary.py` (`validation/sim_genes_100reps.txt`), over 6,911 nodes.
+
+| Arm | Coverage of the 95% interval | Median relative error | Median error | Mean error | Median interval width |
+|---|---|---|---|---|---|
+| exact (true branch lengths) | 0.931 | 12.0% | 3.13 Myr | 4.41 Myr | 21.2 Myr |
+| few (23 genes, bootstrap SE) | 0.895 | 19.6% | 3.55 Myr | 4.90 Myr | 22.1 Myr |
+| few (23 genes, SE rule) | 0.894 | 19.6% | 3.55 Myr | 4.90 Myr | 22.0 Myr |
+| many (1,000 genes, SE rule) | 0.907 | 17.1% | 3.39 Myr | 4.77 Myr | 21.9 Myr |
+
+By true node age (coverage / median relative error):
+
+| Arm | 0-5 Ma | 5-10 | 10-20 | 20-40 | 40-60 | 60-100 |
+|---|---|---|---|---|---|---|
+| exact | 0.92 / +56% | 0.93 / +21% | 0.93 / +14% | 0.94 / +8% | 0.93 / +4% | 0.97 / +1% |
+| few | 0.83 / +92% | 0.91 / +35% | 0.91 / +22% | 0.91 / +11% | 0.91 / +6% | 0.96 / +2% |
+| many | 0.87 / +73% | 0.91 / +30% | 0.91 / +20% | 0.92 / +10% | 0.91 / +6% | 0.95 / +2% |
+
+- **More genes are more accurate.** The 1,000-gene ages are closer to the truth than the 23-gene ages on 4,333 of 6,911 nodes (62.7%). They close about 40% of the gap between 23 genes and perfect branch lengths.
+- **The gain is largest on young nodes.** Under 5 Ma, coverage rises from 0.83 to 0.87 and the bias falls from +92% to +73%. Above 40 Ma the gene sets hardly differ.
+- **Young nodes still come out too old.** Even with perfect branch lengths they are +56% too old. That bias comes from the model and priors (test 4b).
+- **The SE rule and bootstrap SEs give the same result** with 23 genes (coverage 0.894 and 0.895, median error 3.55 Myr). The 1,000-gene arm was run with the SE rule only.
+- **Partitioned branch lengths leave little for more genes to add.** On trees 51 to 100 (3,393 nodes), with one model per gene, the median error is 3.35 Myr with 23 genes and 3.31 Myr with 1,000, and coverage 0.910 and 0.909. Partitioning the 23 genes helped more (from 3.61 to 3.35 Myr) than adding 977 genes did (test 7f; `validation/young_fix_50reps.txt`).
+- **What this test does not show.** Both arms are phylograms. Whether 1,000 genes in fFBD beat 23 genes in full-DNA FBD is test 7a.
+- **Caveat.** The simulated genes evolve under models the analysis can fit, so model misspecification on real genes could make the gain smaller or larger.
+
+### 7f. Partitioned branch lengths, with known true ages
+
+*Data: phylograms from simulated DNA, trees 51 to 100 of test 7e (3,393 nodes).* In test 7e, nodes under 5 Ma came out +93% too old with 23 genes, against +60% with perfect branch lengths. The extra bias comes from the branch lengths, not from fFBD. One GTR+G4 model for genes that evolve at different rates makes short branches too long relative to long ones: on edges touching nodes under 5 Ma, +25% with 23 genes, +13% with 1,000 genes and +1% with perfect branch lengths. Those inflated short branches push young nodes older.
+
+**Part 1: genes differ in rate (the data of test 7e).** Arms, all with the SE rule unless stated:
+
+- **one model**: concatenated, one GTR+G4 (test 7e).
+- **SEs inflated**: one model, with each standard error multiplied by a factor per branch-length class, calibrated on trees 1 to 50 (so not tuned on the trees scored here).
+- **by gene**: one GTR+F+G4 per gene, edge-proportional branch lengths (IQ-TREE `-p`).
+
+| Arm | Coverage of the 95% interval | Median relative error | Under 5 Ma: coverage / median relative error |
+|---|---|---|---|
+| exact (true branch lengths) | 0.930 | 12.3% | 0.93 / +60% |
+| 23 genes, one model (bootstrap SE) | 0.890 | 20.1% | 0.83 / +93% |
+| 23 genes, SEs inflated | 0.902 | 19.5% | 0.87 / +90% |
+| 23 genes, by gene | 0.910 | 15.1% | 0.90 / +65% |
+| 1,000 genes, one model | 0.901 | 17.4% | 0.87 / +73% |
+| 1,000 genes, by gene | 0.909 | 15.0% | 0.90 / +63% |
+
+**Part 2: genes also differ by codon position.** Real protein-coding genes differ at least as much between codon positions as between genes, and the genes of part 1 have no codon structure. `scripts/sim_codons.py` re-simulates the 23 genes codon by codon on the same trees: positions 1, 2 and 3 get rate multipliers of 0.55, 0.30 and 2.15 (nuclear) or 0.35, 0.12 and 2.53 (mitochondrial-like), each varied by gene, and position 3 has its own composition, transition bias and rate variation. The true scheme is gene x codon position. Five schemes were compared:
+
+| Scheme (23 genes, codon structure) | Coverage of the 95% interval | Median relative error | Under 5 Ma: coverage / median relative error |
+|---|---|---|---|
+| exact (true branch lengths) | 0.930 | 12.3% | 0.93 / +60% |
+| one model for all sites | 0.879 | 21.5% | 0.79 / +106% |
+| by codon position (3 parts) | 0.882 | 20.4% | 0.81 / +100% |
+| by gene (23 parts) | 0.900 | 17.2% | 0.87 / +79% |
+| by gene x codon position (69 parts) | 0.905 | 15.6% | 0.89 / +68% |
+| ModelFinder, gene x codon merged (`-m MFP+MERGE`) | 0.909 | 15.1% | 0.90 / +67% |
+
+- **Partitioning removes most of the extra bias.** Under 5 Ma, the right scheme takes coverage from 0.79 to 0.90 (0.93 with perfect branch lengths) and the bias from +106% to +67% (+60%). The remaining bias comes from the model and priors (test 4b).
+- **The scheme has to match where rates differ.** By codon position alone is hardly better than one model, and by gene alone gets only part of the way. Gene x codon position and the ModelFinder scheme are best. ModelFinder merged the 69 parts into 20 to 45 subsets (median 32) and lost nothing.
+- **Inflating the standard errors does not fix it.** It widens the intervals a little but leaves the bias.
+- **Old nodes hardly change.** Above 20 Ma the schemes differ by at most 1 to 2 points.
+- **Caveat.** How much each scheme helps depends on how much rates differ between genes and between codon positions. Here genes differ a lot (rate multipliers Gamma with shape 2, mitochondrial-like genes 10 times faster). Where codon positions dominate, partitioning by gene alone will do worse than here.
+
+Scoring: `scripts/young_fix_summary.py` (`validation/young_fix_50reps.txt`) and `scripts/codon_test_summary.py` (`validation/codon_test_50reps.txt`), as in test 7e.
+
+## 8. Large trees
+
+### 8a. Convergence (passed)
+
+*Data: simulated phylograms.* Two trees were simulated with the model of test 4b (`scripts/sim_study.py`) and an older root, to reach 1,153 living species with 599 fossils (root 177 Ma) and 2,478 living species with 1,170 fossils (root 194 Ma). Each tree has two chains of 10 billion proposals after 1 billion of burn-in, one from the true tree and one from the automatic starting tree (test 8d), with the exponential clock. Results: `validation/large_trees.txt`.
+
+| Living species | Fossils | Nodes | Smallest node-age ESS of either chain | Node-age medians, chain 1 vs chain 2: median, 95% of nodes within, largest | Root (Ma), chain 1 / chain 2 |
+|---|---|---|---|---|---|
+| 1,153 | 599 | 1,152 | 1,193 | 0.76%, 4.1%, 13.2% | 172.9 / 172.5 |
+| 2,478 | 1,170 | 2,477 | 1,034 | 0.80%, 4.0%, 14.1% | 185.4 / 185.8 |
+
+- Each chain took about half an hour on one laptop core.
+- The speciation, extinction, fossil sampling and clock rates have effective sample sizes above 1,200 and agree between chains to within 0.5%.
+- The 95% intervals held the true age at 91.1 and 93.3% of nodes, and held the true root age on both trees (177 and 194 Ma).
+
+### 8b. Crown, stem and daughter-stem rules (passed)
+
+*Data: phylogram (small example, bears).* The rules restrict where a fossil may attach: only below the crown node (crown), never below it (stem), or below it but in neither of its two daughter crowns (daughter stem). They add no density term. Proposals that would break a rule are rejected, which leaves the target distribution as the unconstrained one restricted to the allowed states. Three checks:
+
+1. **Exact conditioning test.**
+    - **Setup.** On the small example (`examples/example_crown_stem.txt`), a run with a crown rule (FOSSIL_1) and a stem rule (FOSSIL_3) was compared with unconstrained runs, keeping only the samples where both rules held. There were 11 seeds per side and 100,001 samples each.
+    - **Result.** The rules held in every sample of the constrained runs, and all quantities agreed within 1.4 standard errors (`validation/crown_stem_test_11seeds.txt`).
+    - **Further checks.** A crown-only test with 2 seeds also agreed. `--check` runs, which validate the full state after every proposal, raised no error.
+2. **Regression.** With no crown or stem rules, the new version gives byte-identical log and tree files to the previous release on the bears, with and without the phylogram.
+3. **Daughter-stem rule, exact conditioning test.**
+    - **Setup.** On the bears example (`examples/bears_daughter_stem.txt`), *Ursus abstrusus* was given the daughter stem of the node of *Ursus* + *Helarctos* (daughters: the *Helarctos* group and *U. arctos* + *U. maritimus*), and *U. spelaeus* the daughter stem of *U. arctos* + *U. maritimus* (daughters: the two living species). Runs with both rules were compared with runs without them, keeping only the samples where both held (`scripts/rule_filter_check.py`). There were 11 seeds per side, 50 million proposals and 10,000 samples each.
+    - **Result.** The rules held in all 110,000 samples with the rule (9,521 of 110,000 unconstrained samples met them). All 20 logged quantities agreed within 1.7 standard errors. Both daughters were used: *U. abstrusus* sat on the *Helarctos*-group stem in 27% of samples and on the *arctos* + *maritimus* stem in 73% (`validation/daughter_stem_test_11seeds.txt`).
+    - **Further checks.** An initial tree that breaks the rule is refused by ffbd and by the converter, and `--auto-start` builds a valid start. `--check-every-step` runs, which validate the full state (rules included) after every proposal, raised no error. With no daughter-stem rule, output is byte-identical to the previous release (15 settings).
+
+### 8c. Speed
+
+On one core of a laptop (Apple M3 Max, also running other jobs), the simulated trees of test 8a took 0.20 seconds per million proposals at 1,153 living species and 0.27 at 2,478: about 5.0 and 3.7 million proposals per second (20 million proposals, best of 3 runs). Each proposal recomputes only the terms it changes, so doubling the tree added a third to the time, not a factor of two.
+
+### 8d. Automatic starting tree (passed)
+
+*Data: phylogram.* Without an `initial.nwk`, or with `--auto-start`, `scripts/ffbd_convert.py` builds the starting tree from the tree of living species, the fossil windows and the clade constraints:
+
+- **Fossils.** Each fossil goes on the stem of the smallest constraint containing it, at its minimum age. Fossils on one stem are stacked from the smallest constraint up.
+- **Crown-rule and daughter-stem fossils** go on the stem of the crown node's first child (a daughter crown node), which meets both rules.
+- **Node ages** start at the mean path height of the tree's branch lengths, scaled to the initial root age. They are then pushed up 0.01 Myr above any child or fossil, and to the minimum of any node calibration.
+
+The converter then runs the same checks as on a supplied tree. If the tree cannot be built, it stops with a message, for example when a constraint's living species are not a clade of the tree.
+
+Tests, on the two simulated trees of test 8a (`validation/large_trees.txt`):
+
+1. **Validity.** The automatic trees pass every check: 599 and 1,170 fossils, 458 and 860 clade constraints. A per-step consistency check (`--check-every-step`, 6,000 proposals) raised no error.
+2. **Same answer.** One chain started from the true tree and one from the automatic tree. Node-age medians agree to 0.76 and 0.80% at the median, and the root ages to 0.5 and 0.4 Myr (test 8a).
+
+### 8e. Clades of fossils only (passed)
+
+*Data: no data and simulated phylograms.* A clade constraint may hold fossils only (README, Clades of fossils). The move `regraft_clade` moves such a clade as a whole to another branch of its parent constraint. Results: `validation/fossil_clade_checks.txt`.
+
+- **Why the move is needed.** Without it the fossils stay together, but the clade never leaves its starting branch.
+- **Cache check** after every proposal: no error with every clock (5), with estimated shift times (`free:2`), and with heated chains (heat on FBD or on FBD and data). Restart from a checkpoint byte-identical.
+- **Start does not matter.** On `examples/example_fossil_clade.txt` (FOSSIL_1 and FOSSIL_3 form a clade inside the clade of A and B), two runs started with the fossil clade on the stem of A and B and two started with it on branch A (20 million proposals each) agree: stem of A and B 0.905 to 0.911, branch A 0.043 to 0.050, branch B 0.044 to 0.047; root age 19.14 to 19.23.
+- **Simulation-based calibration.** `ffbd_sim` with `FFBD_SIM_FOSSIL_CLADE=1` keeps only trees in which FOSSIL_1 and FOSSIL_3 form a clade of their own (`sbc.py --fossil-clade`). SBC starts each chain at the true tree, so it tests that the moves are correct, not that they mix; the two tests above cover mixing.
+
+| Setting | Replicates | Smallest p (chi-square, KS) | Result |
+|---|---|---|---|
+| Root conditioning, with data | 500 | 0.020, 0.036 | Passed |
+| Root conditioning, no data | 1,000 | 0.025, 0.007 | Passed |
+| Origin conditioning, with data | 500 | 0.018, 0.053 | Passed |
+
+14 quantities each; Bonferroni threshold 0.0036.
+
+- **No fossil clade: same output as before.** 24 settings without estimated shifts are byte-identical to the two previous releases, and 14 settings with estimated shifts, heated chains or stepping-stone are byte-identical to the previous release (this release also makes the shift-time move `shift_data` faster without changing its output). `ffbd_sim` without the option writes the same files.
+- **Automatic starting tree.** `ffbd_convert.py` builds each fossil-only clade (nested ones kept as clades) and hangs it, as one unit, on the stem of the smallest constraint with living species that holds it.
+
+### 8f. Few, wide calibrations: chains that stay at their start (fixed by the time-scale moves)
+
+*Data: simulated phylogram.* In the comparison of dating methods on 150-species simulated trees with 3 to 8 wide calibrations, fFBD chains stayed near their starting ages for 2 billion proposals. Two chains from the same start agreed, so the two-seed check did not show it; the root-age ESS (about 8) did. Results: `validation/timescale_mixing.txt`.
+
+**Test.** One such data set (Local bursts, 150 living species, `acln` clock, true root age 29.9 time units). Root prior uniform 23.9 to 89.7, and 7 more node brackets, each given as one fossil at its minimum plus hard node bounds (maximum up to 3.75 times the minimum). The inputs differ only in the starting tree: the same relative ages scaled to a root of 27 (low start) or 85 (high start). Two seeds per start with `--timescale-move`, 2 billion proposals each; the same inputs without it for contrast.
+
+| Run | Start | Proposals | Root age, mean (95% interval) | Root-age ESS |
+|---|---|---|---|---|
+| Without the moves | 27 | 2 billion | 30.0 (28.0 to 32.2) | 40 |
+| Without the moves | 85 | 2 billion | 85.4 (76.8 to 89.6) | 7 |
+| `--timescale-move`, seed 1 | 27 | 2 billion | 75.4 (61.4 to 88.3) | 642 |
+| `--timescale-move`, seed 2 | 27 | 2 billion | 75.5 (59.8 to 87.9) | 633 |
+| `--timescale-move`, seed 1 | 85 | 2 billion | 75.5 (60.6 to 88.4) | 623 |
+| `--timescale-move`, seed 2 | 85 | 2 billion | 75.5 (61.1 to 87.9) | 637 |
+| No phylogram (`--no-data`), without the moves | 27 and 85 | 200 million | 73.5 and 73.9 (51 to 89) | 720 and 731 |
+
+- **Without the moves the chains stay where they start.** Node ages of the low-start and high-start chains differ by 84% at the median.
+- **With the moves all four chains agree.** Node ages from the two starts differ by 0.13% at the median (largest 0.64%), and every root-age ESS is above 600. The moves were accepted 27% (`timescale_tree`) and 28% (`timescale_clade`) of the time. The run took about 20% longer per proposal (122 against 100 seconds for 200 million).
+- **The answer is far from the truth, and that is the model, not the sampler.** The posterior root (75.5) is two and a half times the true age (29.9). Without the phylogram the root is 73.5 to 73.9, and the default moves mix well there (ESS above 700). So the phylogram says almost nothing about the time scale of this tree: it fixes rate x time, and the fossils, bounds and priors decide the ages. They favour old ages here. The chains without the moves that started at 27 looked accurate only because they started near the true age.
+- **Questions 5 and 6 are not affected in the same way.** 16 of their data sets (93 to 117 living species, 16 to 202 fossils, root prior 22% to 69% wider than its minimum) were rerun with the moves, 8 of them from starting trees near the young or old end of the root prior. Every chain passed the ESS check after 500 million proposals (root-age ESS 1,165 or more). In the 14 data sets whose published chains had mixed (root-age ESS 250 or more), the dates match the published ones: median node-age difference 0.13% to 1.18%, root within 0.6%. That is the size of the difference between the two published chains of a data set (0.1% to 1.7%). Two data sets of question 5 differ more, and both had published chains that mixed badly (root-age ESS 14 to 172): their root moved by 1.5% and 0.5% and the median node by 2.9% and 1.0%; the new chains are better mixed (ESS 1,297 to 1,522). Four of the 16 data sets had needed 80 billion proposals without the moves. Details: the report of the simulation pipeline (`work/ffbd_timescale_move/REPORT.md` there).
+
+## 9. Rate diffusion: dates and fossil placement
+
+Rate diffusion (`--rate-diffusion`) is a rate model for the tree prior. These tests check that it is sampled correctly, what it does to the dates and the fossil placements, and when marginal likelihood picks it. Its use for testing the rise and fall of clades, with its own tests (trends in simulated trees, the trees of Quintero et al. 2025), is on a separate page: [RISE_AND_FALL.md](RISE_AND_FALL.md).
+
+### 9a. Calibration and code checks (passed)
+
+*Data: no data and simulated phylograms.* `--rate-diffusion` links the skyline intervals: the log of speciation and of extinction takes a random step from one interval to the next, with an estimated spread (sigma) and drift (README, Rate diffusion through time). Results: `validation/rate_diffusion_checks.txt`.
+
+**Code checks.** Without `--rate-diffusion`, the log and tree files are byte-identical to the previous release in 32 settings (4 examples; default, no data, fixed shifts, `free:2` with 3 heated copies; gamma and exponential clocks). Cache check after every proposal: 10 runs (5 option sets, 2 clocks) and a run resumed from a checkpoint, no error. With the FBD density and the data off, the chain returns the priors: sigma mean 0.250 and sd 0.250 (prior 0.25 for both), drift sd 0.0500 (prior 0.05), variance of the standardized steps 0.98 to 1.02, oldest interval mean 0.099 (prior 0.1).
+
+**Simulation-based calibration.** `ffbd_sim` draws sigma, the drift, the rate of the oldest interval and every step from their priors, then the tree and the phylogram (`sbc_sky.py --diffusion R,S`). 19 to 26 quantities, including the 2 or 4 diffusion parameters; chi-square and KS tests; Bonferroni threshold 0.05 divided by the number of quantities. Every run is listed:
+
+| Run | Moves | Replicates | Smallest p (chi-square, KS) | Threshold | Result |
+|---|---|---|---|---|---|
+| A: shifts 5 and 10; sigma ~ Exp(10), drift ~ Normal(0, 0.05) | first | 1,000 | 0.046, 0.013 | 0.0022 | Passed |
+| B: shifts 5 and 10; sigma ~ Exp(3), drift ~ Normal(0, 0.1) | first | 1,000 | 0.0059, 0.012 | 0.0022 | Passed |
+| C: shifts 4, 8 and 12; priors as A; no data | first | 1,000 | 0.0029, 0.0068 | 0.0019 | Passed |
+| D: shifts 5 and 10; fossil sampling shared; sigma ~ Exp(10), no drift | first | 1,000 | 0.0002 (extinction, oldest interval), 0.18 | 0.0026 | Failed |
+| D, new seeds | first | 907 (stopped) | 0.084, 0.12 | 0.0026 | Passed |
+| A, new seeds | final | 1,000 | 0.051, 0.015 | 0.0022 | Passed |
+| B, new seeds | final | 1,000 | 0.063, 0.12 | 0.0022 | Passed |
+| C, new seeds | final | 1,000 | 0.0044, 0.056 | 0.0019 | Passed |
+| **Repeat**, D, new seeds | final | 2,000 | 0.15, 0.091 | 0.0026 | Passed |
+
+In run D one quantity fell below the threshold, with no shape in its ranks. A repeat with new seeds found nothing in 907 replicates; it was stopped when the moves were changed for the mixing problem below. All four settings were then rerun with the final moves and new seeds, with 2,000 replicates for D, decided before seeing any result. All passed; the quantity that had failed has p 0.69. The diffusion parameters themselves were uniform in every run (final moves: p 0.035 to 0.98).
+
+**Mixing.** With the first moves, sigma could stay near zero for a long stretch of a run (in one of the 60 fits below, for about a fifth of it). Two moves were added: they change sigma or the drift and rebuild the rates so that the standardized steps stay the same. On the 60 fits, the smallest effective sample size over 9 quantities (451 samples each) went from a median of 197 to 270 and from a worst case of 8 to 37; the lowest values left are root ages, not diffusion parameters.
+
+### 9b. Dates and fossil placement on 60 simulated trees (no change)
+
+**Design.** `scripts/diffusion_study.py` simulated 60 trees forward, 15 per scenario, with rates that change in 10 intervals of 10 Myr (root 100 Ma, fossil sampling 0.01, half of the living species sampled): 11 to 836 living species (median 122) and 9 to 752 fossils (median 93). No tree-size filter was used. Each tree was fitted three ways on the same 9 shift times, 40 million proposals each: constant rates, independent intervals, and diffusion.
+
+Results: `validation/rate_diffusion_checks.txt` (dates) and `validation/rate_diffusion_placement.txt` (fossil placement, `scripts/diffusion_placement.py`).
+
+**Dates.** Age error = mean |posterior median - true age| over the nodes, as a share of the root age (100 Myr); coverage = share of nodes whose 95% interval holds the true age.
+
+| Scenario | Age error: constant, independent, diffusion | Coverage: constant, independent, diffusion | 95% width (Myr): constant, independent, diffusion |
+|---|---|---|---|
+| Constant rates | 0.043, 0.043, 0.043 | 0.93, 0.95, 0.95 | 23.1, 22.3, 23.2 |
+| Speciation falls | 0.049, 0.052, 0.050 | 0.95, 0.94, 0.94 | 23.8, 24.3, 24.6 |
+| Extinction rises | 0.044, 0.047, 0.045 | 0.94, 0.94, 0.94 | 22.1, 22.9, 22.8 |
+| One sharp shift | 0.050, 0.051, 0.051 | 0.93, 0.94, 0.93 | 23.9, 24.1, 24.6 |
+
+**How much the dates move between rate models.** Difference between the posterior median ages of the diffusion fit and the constant-rate fit, node by node, as a share of the root age:
+
+| Scenario | Nodes | Median absolute difference | 95th percentile | Mean (diffusion older if positive) |
+|---|---|---|---|---|
+| Constant rates | 1,545 | 0.003 | 0.019 | -0.003 |
+| Speciation falls | 2,716 | 0.011 | 0.044 | +0.011 |
+| Extinction rises | 1,891 | 0.005 | 0.026 | +0.004 |
+| One sharp shift | 3,837 | 0.011 | 0.056 | +0.008 |
+
+**Fossil placement.** The placement of a fossil is the set of living species of the smallest clade that holds it and at least one living species. It is correct in a posterior tree when that set is the same as in the true tree. 8,161 fossils in the 60 trees; the first 20% of the tree samples dropped.
+
+| Fit | Mean posterior probability of the true placement | Most probable placement is the true one |
+|---|---|---|
+| Constant rates | 0.581 | 0.647 |
+| Independent intervals | 0.584 | 0.657 |
+| Diffusion | 0.579 | 0.649 |
+
+Per tree, the mean probability of the true placement under diffusion minus that under constant rates ranged from -0.034 to +0.032 (mean -0.002).
+
+- **Dates.** The three rate models give the same age error and coverage in every scenario. Where speciation truly changed, the diffusion fit moved node ages by about 1% of the root age, mostly older; the age error did not change.
+- **Fossil placement.** The same under the three rate models.
+- Diffusion does not make dates or placements better in these simulations: the fossils and branch lengths, not the rate model, drive them. What it adds for dating is a rate model that can follow changing rates with few parameters, chosen by fit (9c).
+
+### 9c. Choosing diffusion by marginal likelihood
+
+The three rate models were compared on each of the 60 trees by stepping-stone sampling with the powers on the FBD density (`--ss 100 --ss-power fbd --ss-gens 500000`), with two seeds; the model with the highest mean of the two seeds is picked. Per-tree values: `validation/rate_diffusion_model_choice.tsv`.
+
+| True scenario | Constant picked | Independent intervals picked | Diffusion picked | Median log Bayes factor, diffusion against independent | Diffusion against constant | Both seeds pick the same model |
+|---|---|---|---|---|---|---|
+| Constant rates | 12 | 1 | 2 | +3.5 | -0.7 | 11 of 15 |
+| Speciation falls | 1 | 0 | 14 | +4.5 | +1.5 | 9 of 15 |
+| Extinction rises | 8 | 2 | 5 | +2.8 | -0.7 | 8 of 15 |
+| One sharp shift | 2 | 5 | 8 | +1.7 | +11.9 | 14 of 15 |
+
+- **Diffusion against independent intervals.** Diffusion had the higher marginal likelihood on 52 of 60 trees. Independent intervals won mainly with one sharp shift on large trees (4 of the 5 trees above 360 living species), where a jump is not a gradual change.
+- **Diffusion against constant rates.** Constant rates were picked on 12 of 15 constant-rate trees, by a small margin (median 0.7 log units): with sigma near zero, diffusion is nearly the constant model. Diffusion was picked on 14 of 15 trees where speciation falls.
+- **Noise.** The two seeds picked the same model on 42 of 60 trees. The largest difference between seeds had a median of 1.3 log units on the 35 trees of up to 150 living species (largest 5.7), and of 7.9 on the 25 larger trees (largest 67). 100 powers are too few for trees of several hundred species (README, Choosing the rate model), so the picks on the large trees are weak evidence.
+
+**Limits of test 9.** The shift times are fixed; diffusion with estimated shift times is not implemented. All lineages share the rates at any one time. 15 trees per scenario, with one set of true values per scenario. The rate changes simulated here are moderate; larger changes may move dates more.

@@ -1,0 +1,203 @@
+# Full-DNA FBD in RevBayes 1.3.2, the reference for tests 4a and 7a. It shares the tree, fossils, constraints, priors and
+# clock (one exponential rate per branch of the living-species tree) with fFBD; only the likelihood of the DNA differs.
+# dna_fbd.sh writes the settings below into a small file and sources this script.
+#   mode         "dna" (alignment), "fast" (branch lengths, as fFBD) or "control" (no data)
+#   data_dir     data folder: fbd_taxa.tsv, settings.Rev, constraints.Rev, backbone.nwk (living species), initial.nwk
+#                (starting tree with fossils), extant_nodes.Rev, fast_terms.Rev (fish_fast.py), exact_brlens.Rev (exact_brlens.py)
+#   aln_file     FASTA of the living species
+#   part_rev     "" for one GTR+G4 model, or a file with part_start and part_end (1-based site ranges, contiguous): one
+#                GTR+G4 model and rate multiplier per partition
+#   out_prefix, seed_val, n_gen, n_burn, printgen, treegen, ckpt_gen, under_prior, log_rates, start_only
+# settings.Rev: rho, root_age_init, clock_rate_init, cond ("root" or "origin"), and the uniform prior on the root (root_min,
+# root_max) or on the origin (origin_min, origin_max, origin_init).
+# mvCollapseExpandFossilBranch is left out: it is not reversible when fossils have age ranges (test 3a).
+
+seed(seed_val)
+source(data_dir + "/settings.Rev")
+taxa <- readTaxonData(data_dir + "/fbd_taxa.tsv")
+n_taxa <- taxa.size()
+use_data <- (aln_file != "")
+moves = VectorMoves()
+monitors = VectorMonitors()
+
+# ---- FBD parameters ----
+speciation_rate ~ dnExponential(10)
+extinction_rate ~ dnExponential(10)
+psi ~ dnExponential(10)
+speciation_rate.setValue(0.04)
+extinction_rate.setValue(0.02)
+psi.setValue(0.001)
+moves.append( mvScale(speciation_rate, lambda=0.1, tune=TRUE, weight=3) )
+moves.append( mvScale(extinction_rate, lambda=0.1, tune=TRUE, weight=3) )
+moves.append( mvScale(psi, lambda=0.1, tune=TRUE, weight=3) )
+mv_ud = mvUpDownScale(lambda=0.1, tune=TRUE, weight=2)
+mv_ud.addVariable(speciation_rate, TRUE)
+mv_ud.addVariable(extinction_rate, TRUE)
+moves.append( mv_ud )
+diversification := speciation_rate - extinction_rate
+turnover := extinction_rate / speciation_rate
+
+# ---- conditioning age (root or origin) ----
+if (cond == "root") {
+    root_time_real ~ dnUniform(root_min, root_max)   # as fFBD's root_prior uniform
+    root_time_real.setValue(root_age_init)
+    moves.append( mvSlide(root_time_real, delta=2.0, tune=TRUE, weight=5.0) )
+    cond_age := abs(root_time_real)        # RealPos for dnBDSTP; no mass near zero
+    fbd_dist = dnBDSTP(rootAge=cond_age, lambda=speciation_rate, mu=extinction_rate, psi=psi, rho=rho, r=0, taxa=taxa)
+} else {
+    origin_real ~ dnUniform(origin_min, origin_max)
+    origin_real.setValue(origin_init)
+    moves.append( mvSlide(origin_real, delta=2.0, tune=TRUE, weight=5.0) )
+    cond_age := abs(origin_real)
+    fbd_dist = dnBDSTP(originAge=cond_age, lambda=speciation_rate, mu=extinction_rate, psi=psi, rho=rho, r=0, taxa=taxa)
+}
+
+source(data_dir + "/constraints.Rev")
+backbone_tree <- readTrees(data_dir + "/backbone.nwk", treetype="clock")[1]
+initial_tree <- readTrees(data_dir + "/initial.nwk", treetype="clock")[1]
+fbd_tree ~ dnConstrainedTopology(fbd_dist, constraints=constraints, backbone=backbone_tree, initialTree=initial_tree)
+
+# ---- fossil age windows ----
+nf <- 0
+nw <- 0
+for (i in 1:n_taxa) {
+    if (taxa[i].getMaxAge() > 0.0) {
+        nf <- nf + 1
+        fossil_age[nf] := tmrca(fbd_tree, clade(taxa[i]))
+        # Each bound is its own vector element: a scalar reassigned in the loop (a_i <- ...) is a live reference
+        # inside "~" and every window ended up with the last fossil's bounds.
+        # 1e-4 My (100 years) of slack on each side guards against rounding at the start ages (= min_age).
+        win_lo[nf] <- taxa[i].getMinAge() - 0.0001
+        win_hi[nf] <- taxa[i].getMaxAge() + 0.0001
+        nw <- nw + 1
+        fossil_win[nf] ~ dnUniform(fossil_age[nf] - win_hi[nf], fossil_age[nf] - win_lo[nf])
+        fossil_win[nf].clamp(0.0)
+        write(nf, taxa[i].getName(), taxa[i].getMinAge(), taxa[i].getMaxAge(), "\n", filename=out_prefix + ".fossils.tsv", append=TRUE, separator="\t")
+    }
+}
+print("START fossils", nf, "with window terms", nw)
+
+# ---- tree moves ----
+moves.append( mvNarrow(fbd_tree, weight=2.0 * nf) )
+moves.append( mvNNI(fbd_tree, weight=1.0 * nf) )
+moves.append( mvFNPR(fbd_tree, weight=5.0) )
+moves.append( mvFossilTimeSlideUniform(fbd_tree, cond_age, weight=1.0 * nf) )
+moves.append( mvNodeTimeSlideUniform(fbd_tree, weight=n_taxa / 4.0) )
+# mvNodeTimeSlideUniform never moves the root. With cond == "root" the root follows root_time; with an origin it needs its own move.
+if (cond == "origin") { moves.append( mvRootTimeSlideUniform(fbd_tree, cond_age, weight=5.0) ) }
+num_samp_anc := fbd_tree.numSampledAncestors()
+root_age_tree := fbd_tree.rootAge()           # for cond == "root" this must equal cond_age at every sample
+
+# ---- clock and molecular data (mode: "fast", "dna" or "control") ----
+# The clock is the same in FAST and DNA: one rate per branch of the extant tree, indexed by clade (scripts/fish_fast.py).
+# fast_dir: the set's folder with extant_nodes.Rev, fast_terms.Rev, exact_brlens.Rev.
+source(fast_dir + "/extant_nodes.Rev")
+if (mode != "control") {
+    branch_rates_mean ~ dnExponential(10.0)
+    branch_rates_mean.setValue(clock_rate_init)
+    moves.append( mvScale(branch_rates_mean, lambda=0.1, tune=TRUE, weight=5.0) )
+    n_branches <- n_extant_branches
+    for (i in 1:n_branches) {
+        branch_rates[i] ~ dnExp(1/branch_rates_mean)
+        branch_rates[i].setValue(clock_rate_init)
+        moves.append( mvScale(branch_rates[i], lambda=0.1, tune=TRUE, weight=1.0) )
+    }
+    moves.append( mvVectorScale(branch_rates, lambda=0.1, tune=TRUE, weight=5.0) )
+    # NodeTimeSlideUniform alone hardly moves the node ages under sequence data
+    # (NodeTimeSlideUniform proposes across the whole parent-child interval and is rejected under the sequence data).
+    # So: a local tuned node-age move, and a joint move that scales the tree down and the rates up (rate x time kept).
+    moves.append( mvNodeTimeSlideBeta(fbd_tree, delta=100.0, tune=TRUE, weight=n_taxa / 2.0) )
+    mv_tr = mvUpDownScale(lambda=0.05, tune=TRUE, weight=10.0)
+    mv_tr.addVariable(fbd_tree, FALSE)
+    if (cond == "root") { mv_tr.addVariable(root_time_real, FALSE) } else { mv_tr.addVariable(origin_real, FALSE) }
+    mv_tr.addVariable(branch_rates_mean, TRUE)
+    mv_tr.addVariable(branch_rates, TRUE)
+    moves.append( mv_tr )
+    mean_rt := mean(branch_rates)
+}
+if (mode == "fast") { source(fast_dir + "/fast_terms.Rev") }
+if (mode == "dna") {
+    nuc <- readDiscreteCharacterData(aln_file)
+    topology <- readTrees(data_dir + "/backbone.nwk", treetype="non-clock")[1]
+    source(fast_dir + "/exact_brlens.Rev")
+    extant_phylo := fnTreeAssembly(topology, ext_bl)
+    if (part_rev == "") {
+    sf ~ dnDirichlet(v(1,1,1,1))
+    er ~ dnDirichlet(v(1,1,1,1,1,1))
+    alpha_nuc ~ dnExponential(1.0)
+    alpha_nuc.setValue(0.5)
+    moves.append( mvSimplexElementScale(er, alpha=10.0, tune=TRUE, weight=5.0) )
+    moves.append( mvSimplexElementScale(sf, alpha=10.0, tune=TRUE, weight=5.0) )
+    moves.append( mvScale(alpha_nuc, lambda=0.1, tune=TRUE, weight=2.0) )
+    Q_nuc := fnGTR(er, sf)
+    rates_nuc := fnDiscretizeGamma(alpha_nuc, alpha_nuc, 4)
+    phySeq ~ dnPhyloCTMC(tree=extant_phylo, Q=Q_nuc, siteRates=rates_nuc, type="DNA")
+    phySeq.clamp(nuc)
+    } else {
+    # Partitioned: part_rev defines part_start, part_end (1-based, contiguous
+    # subsets of the reordered alignment). Each subset: own GTR + Gamma4 and a relative rate multiplier; multipliers
+    # have site-weighted mean 1 (Dirichlet on rate x sites share), so the branch rates keep their meaning.
+    source(part_rev)
+    n_part <- part_start.size()
+    for (p in 1:n_part) { part_w[p] <- abs(part_end[p] - part_start[p] + 1.0) }
+    tot_w <- sum(part_w)
+    prate_raw ~ dnDirichlet(rep(1.0, n_part))
+    prate_raw.setValue(simplex(part_w))
+    moves.append( mvBetaSimplex(prate_raw, alpha=10.0, tune=TRUE, weight=2.0 * n_part) )
+    for (p in 1:n_part) {
+        prate[p] := prate_raw[p] * tot_w / part_w[p]
+        nucp[p] <- readDiscreteCharacterData(aln_file)
+        nucp[p].excludeAll()
+        nucp[p].includeCharacter(part_start[p]:part_end[p])
+        sfp[p] ~ dnDirichlet(v(1,1,1,1))
+        erp[p] ~ dnDirichlet(v(1,1,1,1,1,1))
+        alpha_nucp[p] ~ dnExponential(1.0)
+        alpha_nucp[p].setValue(0.5)
+        moves.append( mvSimplexElementScale(erp[p], alpha=10.0, tune=TRUE, weight=3.0) )
+        moves.append( mvSimplexElementScale(sfp[p], alpha=10.0, tune=TRUE, weight=3.0) )
+        moves.append( mvScale(alpha_nucp[p], lambda=0.1, tune=TRUE, weight=1.0) )
+        Q_nucp[p] := fnGTR(erp[p], sfp[p])
+        rates_nucp[p] := fnDiscretizeGamma(alpha_nucp[p], alpha_nucp[p], 4)
+        phySeq[p] ~ dnPhyloCTMC(tree=extant_phylo, Q=Q_nucp[p], siteRates=rates_nucp[p], branchRates=prate[p], type="DNA")
+        phySeq[p].clamp(nucp[p])
+    }
+    }
+}
+mymodel = model(fbd_tree)
+# Prior only: run(underPrior=TRUE) has no effect since RevBayes 1.2.5 (1.3.2 warns and ignores it); use ignoreAllData().
+# A prior-only run built without sequence data (aln_file = "") is the same thing, and much faster.
+if (under_prior) { mymodel.ignoreAllData() }
+
+print("START cond", cond, "cond_age", cond_age, "tree root age", fbd_tree.rootAge(), "sampled ancestors", num_samp_anc)
+print("START lnProb fbd_tree", fbd_tree.lnProbability())
+if (mode == "dna" && part_rev == "") { print("START lnLik data", phySeq.lnProbability()) }
+if (mode == "dna" && part_rev != "") { lnl0 <- 0.0; for (p in 1:n_part) { lnl0 <- lnl0 + phySeq[p].lnProbability() }; print("START lnLik data (", n_part, "partitions)", lnl0) }
+
+# ---- monitors ----
+if (log_rates) {
+    monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["fossil_win"]) )
+} else {
+    monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["fossil_win", "branch_rates"]) )
+}
+monitors.append( mnFile(filename=out_prefix + ".trees", printgen=treegen, fbd_tree) )
+monitors.append( mnScreen(printgen=printgen, cond_age, root_age_tree, num_samp_anc) )
+
+mymcmc = mcmc(mymodel, monitors, moves)
+if (start_only) {
+    t0 <- time()
+    mymcmc.run(generations=2)
+    print("START 2 generations, s =", (time() - t0) / 1000.0)
+    mymcmc.operatorSummary()
+    print("START_OK")
+    q()
+}
+if (n_burn > 0) {
+    mymcmc.burnin(generations=n_burn, tuningInterval=50)
+    print("BURNIN done: operator summary of the burn-in")
+    mymcmc.operatorSummary()
+}
+t0 <- time()
+mymcmc.run(generations=n_gen, checkpointInterval=ckpt_gen, checkpointFile=out_prefix + ".ckp")
+print("RUN done:", n_gen, "generations, s =", (time() - t0) / 1000.0)
+mymcmc.operatorSummary()
+q()
