@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 # fFBD inputs from an alignment or a phylogram: unrooted fixed tree, bootstrap alignments, branch table and Rev terms.
 #   fish_fast.py prep  ALN.fasta BACKBONE.nwk OUTDIR BOOTDIR N SEED     -> OUTDIR/unrooted.nwk, BOOTDIR/bNNNN.fa
-#   fish_fast.py table ALN.fasta BACKBONE.nwk ML.treefile BOOTDIR OUTDIR -> OUTDIR/{extant_nodes.Rev,fast_terms.Rev,branch_table.tsv,clades.tsv}
+#   fish_fast.py table ALN.fasta BACKBONE.nwk ML.treefile BOOTDIR OUTDIR [--same-length] -> OUTDIR/{extant_nodes.Rev,fast_terms.Rev,branch_table.tsv,clades.tsv}
 #   fish_fast.py rule  PHYLOGRAM.nwk OUTDIR [SITES]                       -> the same four files, without an alignment
 #     (rooted phylogram, branch lengths in substitutions per site; SE = sqrt(b / SITES), floor 1 / SITES, SITES = 20000 by default)
 # Same method as the bears: GTR+G4 ML branch lengths on the fixed topology (IQ-TREE -te); SE = SD over site-resampled
 # bootstrap replicates, each re-estimated on the fixed topology; the two root branches form one observed unrooted edge;
 # SE floor = 1/L (one substitution over the alignment).
+# --same-length: each replicate tree is first scaled to the total length of the ML tree. The total length only sets the mean clock rate,
+# not the dates, but when it varies among replicates it adds the same relative error to every branch, and fFBD would read that as
+# independent error. Use it when the total length varies a lot among replicates (the script prints how much), as it can with one
+# rate per gene and a few genes that are nearly invariant or saturated.
 import sys, re, glob, random, statistics, pathlib
 
 def parse(s):
@@ -107,6 +111,8 @@ def write_tables(rooted, ml_e, se_of, out, how):
     (out / "clades.tsv").write_text("\n".join(clades) + "\n")
     return n, len(branches), len(keys), nfl
 
+same = "--same-length" in sys.argv
+if same: sys.argv.remove("--same-length")
 cmd = sys.argv[1]
 if cmd == "prep":
     aln, bb, out, bootd, N, seed = sys.argv[2:8]
@@ -136,12 +142,16 @@ elif cmd == "table":
         e = edges(parse(open(f).read()), ref, all_t)
         assert set(e) == set(ml_e), f
         boots.append(e)
+    tot = [sum(e.values()) for e in boots]; cv = statistics.stdev(tot) / statistics.mean(tot)
+    if same:
+        ml_tot = sum(ml_e.values()); boots = [{k: x * ml_tot / s for k, x in e.items()} for e, s in zip(boots, tot)]
     floor = 1.0 / L
     def se_of(k):
         vals = [b[k] for b in boots]; sd = statistics.stdev(vals)
         return sd, max(sd, floor), statistics.mean(vals)
     n, nb, ne, nfl = write_tables(rooted, ml_e, se_of, out, "bootstrap")
     print(f"table ok: taxa {n}, rooted branches {nb}, edges {ne}, bootstraps {len(boots)}, floor {floor:.2e} used on {nfl} edges")
+    print(f"total tree length among replicates: coefficient of variation {100 * cv:.1f}%" + (", removed by --same-length" if same else "; consider --same-length" if cv > 0.1 else ""))
 elif cmd == "rule":
     bb, out = sys.argv[2:4]; sites = float(sys.argv[4]) if len(sys.argv) > 4 else 20000.0
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)

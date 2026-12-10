@@ -229,6 +229,8 @@ python3 scripts/fish_fast.py table aln.fasta tree.nwk ML.treefile boot/ out/   #
 
 No SE is set below 1/L, one substitution over the L sites of the alignment, so that a branch with no changes in any replicate still has some uncertainty.
 
+**Check the total length of the replicates.** The `table` step prints how much the total tree length varies among replicates. The total length sets only the mean clock rate, not the dates, but if it varies a lot it makes every branch look badly measured. This can happen with one rate per gene, when a gene that hardly changes gets a wildly high rate (in one simulated data set of test 7a, the total length varied by 40% and the errors came out about 7 times too large). If it varies by more than about 10%, add `--same-length`: each replicate is then scaled to the total length of the ML tree before the errors are computed.
+
 **2. Without the alignment: the SE rule.** When you have only a phylogram, for example branch lengths from a genome-scale tree pruned to your clade, the SE of a branch of length b is set to sqrt(b / 20,000), and at least 1 / 20,000. This is the spread expected if the branch's substitutions had been counted on 20,000 sites (a Poisson count): longer branches get larger SEs in absolute terms but smaller ones relative to their length.
 
 ```

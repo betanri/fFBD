@@ -751,6 +751,7 @@ Result files (in `validation/`):
 
 - **Main comparison, fixed in advance:** arm 6 against arm 2, best practice on both sides, as the mean absolute error of the node ages, paired by tree.
 - **Other comparisons:** 5 against 1 (one model on both sides), 6 against 1, and 3 against 1 and 4 against 2 (the shortcut alone).
+- **Bootstrap errors with one model per gene.** On the first tree (45 species), one nearly invariant gene got a relative rate of 258 (true value 0.1), and the total tree length varied by 40% among the bootstrap replicates of the 23 genes and by 12% for the 1,000 genes. The total length sets only the mean clock rate, but it made the branch errors about 7 and 11 times too large. All bootstrap arms therefore use `fish_fast.py table --same-length`, which scales each replicate to the length of the ML tree; the plain errors are also run, to show the difference. This was decided from the branch errors, before any dates of this test were seen.
 - The simulated genes have no codon structure, so one model per gene is the true scheme here.
 
 **Status: running (started 10 December 2026).** Results: [pending].
