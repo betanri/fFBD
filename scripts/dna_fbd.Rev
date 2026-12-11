@@ -15,7 +15,9 @@
 # run). RevBayes 1.3.2 can then sample which fossils are sampled ancestors, with mvCollapseExpandFossilBranch. With an age range that
 # move is not reversible (test 3a), and without it the set of sampled ancestors never changes from the starting tree, so this script
 # stops if a fossil has an age range.
-# mvUpDownScale must not be given the tree: it skips the parent of a sampled ancestor and all nodes below it, but its Hastings ratio
+# mvNNI must be left out (test 3b): it rescales the subtrees it swaps with TreeUtilities::rescaleSubtree, which skips the parent of a sampled
+# ancestor and all nodes below it, but its Hastings ratio counts every node of the subtree, so the node ages come out too old.
+# mvUpDownScale must not be given the tree, for the same reason: it skips the parent of a sampled ancestor and all nodes below it, but its Hastings ratio
 # counts every interior node (UpDownScaleProposal.cpp, TreeUtilities::rescaleSubtree), so it samples the wrong ages.
 
 seed(seed_val)
@@ -86,8 +88,7 @@ print("START fossils", nf, "with window terms", nw)
 
 # ---- tree moves ----
 moves.append( mvNarrow(fbd_tree, weight=2.0 * nf) )
-moves.append( mvNNI(fbd_tree, weight=1.0 * nf) )
-moves.append( mvFNPR(fbd_tree, weight=5.0) )
+moves.append( mvFNPR(fbd_tree, weight=5.0 + 1.0 * nf) )
 moves.append( mvCollapseExpandFossilBranch(fbd_tree, cond_age, weight=2.0 * nf) )
 moves.append( mvNodeTimeSlideUniform(fbd_tree, weight=n_taxa / 4.0) )
 # mvNodeTimeSlideUniform never moves the root. With cond == "root" the root follows root_time; with an origin it needs its own move.

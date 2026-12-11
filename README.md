@@ -108,7 +108,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | | **Is the program correct?** | |
 | 1 | Is the math right? | **Yes.** Every term matches RevBayes to within 2e-9 (rounding error). |
 | 2 | Does fFBD recover values we already know? | **Yes.** Simulations with known truth pass on trees of 2 to 8,056 living species. |
-| 3 | Do MrBayes and RevBayes give the same ages as fFBD? | **Being tested** on the bears and on published data sets. RevBayes 1.3.2 gives other ages on the bears, although it gives every tree the same probability; one of its moves is the likely cause. |
+| 3 | Do MrBayes and RevBayes give the same ages as fFBD? | **Being tested** on the bears and on published data sets. In seven small cases with an exact answer, fFBD gives that answer. RevBayes 1.3.2 gives it too, but only without its move `mvNNI`. |
 | | **How do its dates compare with those of other methods?** | |
 | 4 | Does replacing the DNA with a phylogram change the dates? | **Hardly, on simulated DNA:** the 95% intervals held the true age at 91% of nodes with a phylogram and 93% with exact branch lengths. The comparison with full-DNA FBD on published data sets is **running**. |
 | 5 | Is fFBD more accurate than other phylogram-based dating methods (RelTime, treePL, chronos, MD-Cat)? | **Yes on average, on simulated trees, but not under every rate model.** fFBD had the lowest mean error of the eight methods in every test. Its age error was 1.5 to 1.8 times smaller than the best of the other seven with few fossils, and 2.6 to 3.5 times smaller with many. With only 10 calibrations, MD-Cat did as well or better when rates fell into a few discrete classes or jumped at each speciation. With poor fossils fFBD needs a sound root interval. |
@@ -584,7 +584,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
 ### 3. Do MrBayes and RevBayes give the same ages as fFBD? Same tree, same fossils, no DNA
 
-**In short.** This test is planned on the bears and on published data sets. So far, RevBayes 1.3.2 and fFBD give different ages on the bears, although both give the same tree the same probability; one RevBayes move is the likely cause.
+**In short.** This test is planned on the bears and on published data sets. In seven small cases with an exact answer, fFBD gives that answer, and so does RevBayes 1.3.2 once its move `mvNNI` is left out.
 
 **Why it matters.** Two programs written from the same equations can still share a mistake in the way they move through tree space. Agreement between independent code is strong evidence.
 
@@ -595,7 +595,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 | Bears | [planned] | [planned] | [planned] |
 | Published data sets | [planned] | [planned] | [planned] |
 
-**Answer so far.** On the bears, with a phylogram, the node ages of RevBayes and fFBD differ by 9% at the median, far more than two RevBayes chains differ from each other (1.2%). The probabilities are identical (question 1), and fFBD recovers known values (question 2). The likely cause is the RevBayes move `mvCollapseExpandFossilBranch`, which is not reversible when fossils have age ranges (details in [VALIDATION.md](VALIDATION.md), test 3a). The RevBayes developers have not yet confirmed this. BEAST2 is not used, because it cannot hold the tree of living species fixed while fossils move.
+**Answer so far.** On the bears, with a phylogram, the node ages of RevBayes and fFBD differ by 9% at the median, far more than two RevBayes chains differ from each other (1.2%). The probabilities are identical (question 1), and fFBD recovers known values (question 2). Two RevBayes moves explain differences of this kind. `mvCollapseExpandFossilBranch` is not reversible when fossils have age ranges (test 3a). `mvNNI` samples node ages that are too old when there are sampled ancestors: in seven small cases with an exact answer, fFBD matched it every time, and RevBayes matched it with four or more fossils only without this move ([test 3b](VALIDATION.md#3b-ffbd-and-revbayes-with-one-age-per-fossil)). The RevBayes developers have not yet confirmed either. BEAST2 is not used, because it cannot hold the tree of living species fixed while fossils move.
 
 ### 4. Does replacing the DNA with a phylogram change the dates? fFBD against full-DNA FBD on the same genes
 
@@ -605,7 +605,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
 **How it was tested.**
 
-- **4a. Same DNA, same model (restarted 10 December 2026).** *DNA vs phylogram.* RevBayes runs full-DNA FBD on the alignment of a published FBD analysis. fFBD gets the phylogram estimated from that same alignment, with the same tree, fossils, priors, clock and substitution model. Every fossil gets one age, the midpoint of its range, in both programs, because RevBayes 1.3.2 cannot sample sampled ancestors correctly when fossils have age ranges ([details](VALIDATION.md#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)). The first runs had two faults in our RevBayes setup and were discarded; no result of theirs was reported here.
+- **4a. Same DNA, same model (restarted 10 December 2026).** *DNA vs phylogram.* RevBayes runs full-DNA FBD on the alignment of a published FBD analysis. fFBD gets the phylogram estimated from that same alignment, with the same tree, fossils, priors, clock and substitution model. Every fossil gets one age, the midpoint of its range, in both programs, because RevBayes 1.3.2 cannot sample sampled ancestors correctly when fossils have age ranges ([details](VALIDATION.md#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)). The first runs used RevBayes moves that sample wrong ages and were discarded; no result of theirs was reported here.
 - **4b. Simulated DNA, known true ages.** *Phylogram from simulated DNA.* 100 simulated trees of 30 to 120 species, with DNA simulated on them, analyzed exactly as for real data.
 - **4c. Published ages (planned).** *Phylogram.* fFBD's dates for the same data sets against the dates in the original papers. Not like for like, because those analyses used other programs, clocks and priors.
 
@@ -871,7 +871,7 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 2e | `sbc_sky.py --ffbd-extra "--heated 3 ..."` | `shift_moves_heated_checks.txt` |
 | 2f | `sbc.py --ffbd-extra "--clock C --timescale-move"`, `analytic_check.py`, `default_unchanged.sh` | `timescale_sbc.txt`, `timescale_analytic_check.txt`, `timescale_default_unchanged.txt` |
 | 3a | To be added with the runs | `bears_ffbd_vs_revbayes.txt` (bears, estimated rates) |
-| 3b | `compare_runs.py` | [pending] |
+| 3b | `revbayes_moves/run.sh`, `compare_runs.py` | `revbayes_moves_exact.txt`; published data sets [pending] |
 | 3c | To be added with the runs | [pending] |
 | 4a | `dna_fbd.Rev`, `dna_fbd.sh` (full-DNA FBD in RevBayes), `compare_dna_ffbd.py`, `branch_scatter.py` | [pending] |
 | 4c | `compare_published.py` | [pending] |

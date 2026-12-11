@@ -30,7 +30,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [2f. Time-scale moves (passed)](#2f-time-scale-moves-passed)
 - [3. Independent program agrees](#3-independent-program-agrees)
     - [3a. fFBD, MrBayes and RevBayes on the same prior (planned on published data)](#3a-ffbd-mrbayes-and-revbayes-on-the-same-prior-planned-on-published-data)
-    - [3b. fFBD and RevBayes with one age per fossil (planned)](#3b-ffbd-and-revbayes-with-one-age-per-fossil-planned)
+    - [3b. fFBD and RevBayes with one age per fossil](#3b-ffbd-and-revbayes-with-one-age-per-fossil)
     - [3c. MrBayes and RevBayes again, with the time-scale moves (planned)](#3c-mrbayes-and-revbayes-again-with-the-time-scale-moves-planned)
 - [4. Shortcut = DNA](#4-shortcut--dna)
     - [4a. fFBD against full-DNA FBD on published data sets (running)](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)
@@ -86,7 +86,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 2e | Heated chains (Metropolis-coupled MCMC): simulation-based calibration; heated against plain chains | Simulated phylogram | Passed on a larger repeat; no difference from plain chains |
 | | 2f | Time-scale moves (`--timescale-move`, off by default): default output unchanged; simulation-based calibration, every clock; exact 3-species prior | No data and simulated phylogram | Passed; default runs byte-identical to the previous release |
 | 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | Planned on the bears and published data sets |
-| | 3b | fFBD and RevBayes with one age per fossil | No data | Planned |
+| | 3b | fFBD and RevBayes with one age per fossil | No data | fFBD matches the exact answer in 7 small cases; RevBayes does too, but only without its move `mvNNI`. Published data sets planned |
 | | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Planned |
 | 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Running |
 | | 4b | Simulation study, 100 trees of 30 to 120 tips | Phylogram from simulated DNA | Near 95% coverage |
@@ -354,7 +354,7 @@ The default sampler gives the same lean on these data sets, and the moves shift 
 
 **What is known so far.** With estimated rates and a phylogram, RevBayes 1.3.2 and fFBD do not give the same ages on the bears: the node-age medians differ by 9.0% at the median and 12.6% at most, against 1.2% between two RevBayes chains (`validation/bears_ffbd_vs_revbayes.txt`). Both programs assign the same probability to the same tree (test 1), so the difference comes from how one of them moves through trees.
 
-**Explanation.** The likely cause is the RevBayes move `mvCollapseExpandFossilBranch` (`CollapseExpandFossilBranchProposal.cpp`, v1.3.2):
+**Explanation.** One cause is the RevBayes move `mvCollapseExpandFossilBranch` (`CollapseExpandFossilBranchProposal.cpp`, v1.3.2):
 
 - When the move adds a sampled ancestor's branch, it draws the new age from above the maximum of the fossil's age window.
 - The reverse move can start from attachments inside the window, and the forward move cannot reach those.
@@ -365,15 +365,32 @@ Two results support this:
 1. The probabilities are identical (test 1).
 2. fFBD recovers the truth in simulation (tests 2a to 2c).
 
-Tests 3a and 3b will show whether MrBayes, written independently, agrees with fFBD, and whether RevBayes does once every fossil has one age. The full-DNA RevBayes runs of tests 4a and 7a give each fossil one age, which makes the move exact.
+Tests 3a and 3b will show whether MrBayes, written independently, agrees with fFBD, and whether RevBayes does once every fossil has one age. The full-DNA RevBayes runs of tests 4a and 7a give each fossil one age, which makes the move exact, and leave out `mvNNI`.
+
+A second cause, found on 10 December 2026, is the move `mvNNI`, which was also used in those runs (test 3b).
 
 This has not yet been confirmed with the RevBayes developers. `ffbd --rb-sa-move` imitates that proposal, for testing only.
 
 **BEAST2.** The sampled-ancestor package of BEAST2 (Gavryushkina et al. 2014) was not used. Its clade constraints count fossils as clade members, so it cannot hold the living-species tree fixed while fossils move within their clades.
 
-### 3b. fFBD and RevBayes with one age per fossil (planned)
+### 3b. fFBD and RevBayes with one age per fossil
 
-*Data: no data.* The same data sets as test 3a, with every fossil at the midpoint of its range in both programs. The move `mvCollapseExpandFossilBranch` is then reversible, so the two programs should agree. (The first plan, to remove the move, cannot work: without it the sampled ancestors never change, see test 4a.) Scoring: `scripts/compare_runs.py`. **Status: planned.**
+*Data: no data.* With one age per fossil, `mvCollapseExpandFossilBranch` is reversible, so the two programs should agree. (The first plan, to remove the move, cannot work: without it the sampled ancestors never change, see test 4a.)
+
+**Small cases with an exact answer (passed by fFBD).** Seven cases have five living species, 1 to 6 fossils, and fixed rates and root age. The exact answer comes from independent weighted draws of whole trees (`scripts/revbayes_moves/exact.cpp`), with no MCMC and no code shared with either program. Each case gives four quantities: three node ages and the number of sampled ancestors.
+
+| Program and moves | Cases | Largest z score against the exact answer | Node ABC, four fossils (exact 12.95 Ma) |
+|---|---|---|---|
+| fFBD | all 7 | 2.5 (28 comparisons) | 12.97 |
+| RevBayes 1.3.2, without `mvNNI` | four and six fossils | 2.8 (24 comparisons) | 12.95 to 12.97 |
+| RevBayes 1.3.2, every move | 1 or 2 fossils | 1.9 | - |
+| RevBayes 1.3.2, with `mvNNI` | four and six fossils | 8.0: nodes AB and ABC too old in every run | 13.10 to 13.29 |
+
+Full table: `validation/revbayes_moves_exact.txt`. To repeat it: `scripts/revbayes_moves/run.sh`.
+
+**Explanation.** `mvNNI` swaps two subtrees and rescales their ages with `TreeUtilities::rescaleSubtree` (RevBayes 1.3.2). That function skips the parent of a sampled ancestor and every node below it, but the Hastings ratio of the move counts all the nodes of the subtree. It is the same fault as in `mvUpDownScale` on a tree (test 4a). It has no effect without sampled ancestors, and none could be seen with one or two fossils. `mvNarrow` and `mvFNPR`, which do not change ages, pass. This has not yet been confirmed with the RevBayes developers.
+
+**Published data sets (planned).** The same data sets as test 3a, with every fossil at the midpoint of its range in both programs, and without `mvNNI` in RevBayes. Scoring: `scripts/compare_runs.py`.
 
 ### 3c. MrBayes and RevBayes again, with the time-scale moves (planned)
 
@@ -390,9 +407,10 @@ This has not yet been confirmed with the RevBayes developers. `ffbd --rb-sa-move
 - **Shared settings.** The same fixed tree of living species, fossils, age windows, clade constraints, sampling fraction, root or origin prior, rate priors and exponential clock. The only intended difference is the branch-length shortcut.
 - **RevBayes script.** `scripts/dna_fbd.Rev`, run by `scripts/dna_fbd.sh`. It keeps `mvCollapseExpandFossilBranch`, which is exact when every fossil has one age, adds a local node-age move (`mvNodeTimeSlideBeta`), and samples branch lengths (rate x time) instead of rates: the same model with the exponential clock, with far better mixing.
 - **Fossil ages.** One age per fossil in both programs, the midpoint of its range, because the RevBayes move that changes sampled ancestors is not reversible with age ranges (test 3a).
-- **Correction, 10 December 2026.** The first version of this script had two faults, and all runs made with it were stopped and discarded. No result of theirs was reported.
+- **Corrections, 10 December 2026.** Earlier versions of this script had three faults, and all runs made with them were stopped and discarded. No result of theirs was reported.
     - *Sampled ancestors never changed.* We had left out `mvCollapseExpandFossilBranch` to avoid the problem of test 3a. Without it, the same fossils stay sampled ancestors for the whole run (9 of 19 in one simulated tree, against a mean of 13.6 in fFBD on the same data).
     - *A wrong scaling move.* We had added `mvUpDownScale` on the tree. In RevBayes 1.3.2 it skips the parent of every sampled ancestor and all nodes below it (`TreeUtilities::rescaleSubtree`), but its Hastings ratio counts all interior nodes, so it samples wrong ages.
+    - *A wrong tree-swap move.* The second version still had `mvNNI`, which has the same fault (test 3b). The check below caught it: without DNA, the RevBayes ages of the 26 trees were 5.7% older than those of fFBD on average.
     - *Check of the corrected script (running).* RevBayes and fFBD on the exact branch lengths of the 26 trees of test 7a, without DNA: both must give the same node ages and the same number of sampled ancestors. Result: [pending]. DNA results count only if this check passes.
 - **Substitution model.** The same on both sides. Coding genes are partitioned by gene and codon position, then merged by ModelFinder; each subset has its own GTR+G4 model and rate multiplier. The vipers are also run with one model for all sites, to see what the partition changes.
 - **Scoring.** Two chains per program. Node-age medians and 95% intervals are compared node by node, next to the difference between the two DNA chains (`scripts/compare_dna_ffbd.py`). A DNA run counts only when its two chains agree.
