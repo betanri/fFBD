@@ -3,14 +3,20 @@
 # dna_fbd.sh writes the settings below into a small file and sources this script.
 #   mode         "dna" (alignment), "fast" (branch lengths, as fFBD) or "control" (no data)
 #   data_dir     data folder: fbd_taxa.tsv, settings.Rev, constraints.Rev, backbone.nwk (living species), initial.nwk
-#                (starting tree with fossils), extant_nodes.Rev, fast_terms.Rev (fish_fast.py), exact_brlens.Rev (exact_brlens.py)
+#                (starting tree with fossils; start_tree names another file), extant_nodes.Rev, fast_terms.Rev (fish_fast.py), exact_brlens.Rev (exact_brlens.py)
 #   aln_file     FASTA of the living species
 #   part_rev     "" for one GTR+G4 model, or a file with part_start and part_end (1-based site ranges, contiguous): one
 #                GTR+G4 model and rate multiplier per partition
+#   length_form  TRUE: sample branch lengths instead of rates; the same model with the exponential clock, and much better mixing
 #   out_prefix, seed_val, n_gen, n_burn, printgen, treegen, ckpt_gen, under_prior, log_rates, start_only
 # settings.Rev: rho, root_age_init, clock_rate_init, cond ("root" or "origin"), and the uniform prior on the root (root_min,
 # root_max) or on the origin (origin_min, origin_max, origin_init).
-# mvCollapseExpandFossilBranch is left out: it is not reversible when fossils have age ranges (test 3a).
+# Give every fossil one age (in fbd_taxa.tsv, a range of 2e-4 My around it, so that rounding in the starting tree does not stop the
+# run). RevBayes 1.3.2 can then sample which fossils are sampled ancestors, with mvCollapseExpandFossilBranch. With an age range that
+# move is not reversible (test 3a), and without it the set of sampled ancestors never changes from the starting tree, so this script
+# stops if a fossil has an age range.
+# mvUpDownScale must not be given the tree: it skips the parent of a sampled ancestor and all nodes below it, but its Hastings ratio
+# counts every interior node (UpDownScaleProposal.cpp, TreeUtilities::rescaleSubtree), so it samples the wrong ages.
 
 seed(seed_val)
 source(data_dir + "/settings.Rev")
@@ -54,7 +60,7 @@ if (cond == "root") {
 
 source(data_dir + "/constraints.Rev")
 backbone_tree <- readTrees(data_dir + "/backbone.nwk", treetype="clock")[1]
-initial_tree <- readTrees(data_dir + "/initial.nwk", treetype="clock")[1]
+initial_tree <- readTrees(data_dir + "/" + start_tree, treetype="clock")[1]
 fbd_tree ~ dnConstrainedTopology(fbd_dist, constraints=constraints, backbone=backbone_tree, initialTree=initial_tree)
 
 # ---- fossil age windows ----
@@ -63,6 +69,7 @@ nw <- 0
 for (i in 1:n_taxa) {
     if (taxa[i].getMaxAge() > 0.0) {
         nf <- nf + 1
+        if (taxa[i].getMaxAge() - taxa[i].getMinAge() > 0.001) { print("ERROR: fossil with an age range:", taxa[i].getName()); q() }
         fossil_age[nf] := tmrca(fbd_tree, clade(taxa[i]))
         # Each bound is its own vector element: a scalar reassigned in the loop (a_i <- ...) is a live reference
         # inside "~" and every window ended up with the last fossil's bounds.
@@ -81,7 +88,7 @@ print("START fossils", nf, "with window terms", nw)
 moves.append( mvNarrow(fbd_tree, weight=2.0 * nf) )
 moves.append( mvNNI(fbd_tree, weight=1.0 * nf) )
 moves.append( mvFNPR(fbd_tree, weight=5.0) )
-moves.append( mvFossilTimeSlideUniform(fbd_tree, cond_age, weight=1.0 * nf) )
+moves.append( mvCollapseExpandFossilBranch(fbd_tree, cond_age, weight=2.0 * nf) )
 moves.append( mvNodeTimeSlideUniform(fbd_tree, weight=n_taxa / 4.0) )
 # mvNodeTimeSlideUniform never moves the root. With cond == "root" the root follows root_time; with an origin it needs its own move.
 if (cond == "origin") { moves.append( mvRootTimeSlideUniform(fbd_tree, cond_age, weight=5.0) ) }
@@ -97,22 +104,40 @@ if (mode != "control") {
     branch_rates_mean.setValue(clock_rate_init)
     moves.append( mvScale(branch_rates_mean, lambda=0.1, tune=TRUE, weight=5.0) )
     n_branches <- n_extant_branches
+    if (length_form) {
+    # Sample each branch length (rate x time) instead of each rate. With rate ~ Exp(mean m) and time t, the length is ~ Exp(mean m x t):
+    # the same model, but a change of a node age leaves the lengths, and so the DNA likelihood, as they are.
+    for (i in 1:n_branches) {
+        branch_len[i] ~ dnExp(1/(branch_rates_mean * branch_time[i]))
+        branch_len[i].setValue(clock_rate_init * branch_time[i])
+        moves.append( mvScale(branch_len[i], lambda=0.1, tune=TRUE, weight=1.0) )
+        branch_rates[i] := branch_len[i] / branch_time[i]
+    }
+    moves.append( mvVectorScale(branch_len, lambda=0.1, tune=TRUE, weight=5.0) )
+    mv_lm = mvUpDownScale(lambda=0.1, tune=TRUE, weight=5.0)
+    mv_lm.addVariable(branch_len, TRUE)
+    mv_lm.addVariable(branch_rates_mean, TRUE)
+    moves.append( mv_lm )
+    } else {
     for (i in 1:n_branches) {
         branch_rates[i] ~ dnExp(1/branch_rates_mean)
         branch_rates[i].setValue(clock_rate_init)
         moves.append( mvScale(branch_rates[i], lambda=0.1, tune=TRUE, weight=1.0) )
     }
     moves.append( mvVectorScale(branch_rates, lambda=0.1, tune=TRUE, weight=5.0) )
+    }
     # NodeTimeSlideUniform alone hardly moves the node ages under sequence data
     # (NodeTimeSlideUniform proposes across the whole parent-child interval and is rejected under the sequence data).
-    # So: a local tuned node-age move, and a joint move that scales the tree down and the rates up (rate x time kept).
+    # So: a local tuned node-age move.
     moves.append( mvNodeTimeSlideBeta(fbd_tree, delta=100.0, tune=TRUE, weight=n_taxa / 2.0) )
+    if (tree_updown) {   # only to show the fault described above
     mv_tr = mvUpDownScale(lambda=0.05, tune=TRUE, weight=10.0)
     mv_tr.addVariable(fbd_tree, FALSE)
     if (cond == "root") { mv_tr.addVariable(root_time_real, FALSE) } else { mv_tr.addVariable(origin_real, FALSE) }
     mv_tr.addVariable(branch_rates_mean, TRUE)
-    mv_tr.addVariable(branch_rates, TRUE)
+    if (!length_form) { mv_tr.addVariable(branch_rates, TRUE) }
     moves.append( mv_tr )
+    }
     mean_rt := mean(branch_rates)
 }
 if (mode == "fast") { source(fast_dir + "/fast_terms.Rev") }
