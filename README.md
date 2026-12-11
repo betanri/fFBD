@@ -611,13 +611,15 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
 **Answer.**
 
-- **4a.** Status on 10 December 2026. Numbers will replace the placeholders once both DNA chains of a data set have converged.
+- **4a.** Status on 11 December 2026. Cetaceans: fFBD with the published strict clock against the published full-DNA ages of crown Cetacea. Numbers will replace the placeholders once both DNA chains of a data set have converged.
 
     | Data set | Reference | Living species | Fossils | Full-DNA FBD | fFBD | Difference |
     |---|---|---|---|---|---|---|
     | Bears | Heath et al. 2014 | 8 | 14 | submitted | rerun with fixed fossil ages | [pending] |
     | Vipers | Šmíd and Tolley 2019 | 98 | 28 | submitted | rerun with fixed fossil ages | [pending] |
-    | Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | submitted | rerun with fixed fossil ages | [pending] |
+    | Cetaceans, fossil ages within their ranges | Barido-Sottani et al. 2019 | 87 | 448 occurrences | crown 44 Ma (published, BEAST2) | 44.4 Ma | +1% |
+    | Cetaceans, one random age per fossil | the same | 87 | 448 occurrences | 50 Ma (published) | 50.3 Ma | +1% |
+    | Cetaceans, middle of each range | the same | 87 | 448 occurrences | 61 Ma (published) | 90.9 Ma | +49%, driven by one fossil ([why](VALIDATION.md#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)) |
     | Pines | Saladin et al. 2017 | 115 | 14 or 21 | planned | planned | [pending] |
     | New World monkeys | Silvestro et al. 2019 | 87 | 34 | planned | planned | [pending] |
     | Pufferfishes and allies | Arcila et al. 2015 | 95 | 36 | planned | planned | [pending] |
@@ -692,7 +694,7 @@ Two harder tests followed:
     - **MCMCtree** got the alignment, the true topology, one minimum age per node (its oldest fossil) and the root interval. Two clocks (independent and correlated rates), each with two priors for how far a node may sit above its minimum: loose (the PAML default) and tight.
     - **fFBD** got the phylogram that IQ-TREE estimates from the same alignment on the true topology, and every fossil. It chose its clock for each data set by marginal likelihood among its 5 clocks (best-fit clock), as a user would. Out of 40 data sets, sparse fossils: lognormal 13, autocorrelated lognormal 11, gamma 10, exponential 6; dense: lognormal 14, autocorrelated 10, gamma 10, exponential 5, IGR 1. The 7 methods of question 5 got the same phylogram, as a reference.
     - **MrBayes** 3.2.7 got the same as MCMCtree, with the IGR clock and the same two priors.
-- **6b. UFBD (running).** [UFBD](#the-closest-program-ufbd) gets the same 80 data sets, with the same fossils, placements, root and rate priors as fFBD, and the branch lengths and curvature that MCMCtree used.
+- **6b. UFBD (running).** [UFBD](#the-closest-program-ufbd) gets the same 80 data sets, with the same fossils, fossil clades, root and rate priors as fFBD, and the branch lengths and curvature that MCMCtree used. One difference: an fFBD clade constraint also keeps all other fossils out of the clade, and a UFBD clade does not. fFBD is therefore being run a second time without that extra information.
 
 **Answer.**
 
@@ -873,7 +875,7 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 3a | To be added with the runs | `bears_ffbd_vs_revbayes.txt` (bears, estimated rates) |
 | 3b | `revbayes_moves/run.sh`, `compare_runs.py` | `revbayes_moves_exact.txt`; published data sets [pending] |
 | 3c | To be added with the runs | [pending] |
-| 4a | `dna_fbd.Rev`, `dna_fbd.sh` (full-DNA FBD in RevBayes), `compare_dna_ffbd.py`, `branch_scatter.py` | [pending] |
+| 4a | `dna_fbd.Rev`, `dna_fbd.sh` (full-DNA FBD in RevBayes), `compare_dna_ffbd.py`, `branch_scatter.py` | `cetaceans_published.txt`; other data sets [pending] |
 | 4c | `compare_published.py` | [pending] |
 | 4b | `sim_study.py simulate`, `sim_study_summary.py` | `sim_study_100reps.txt`, `simulation_coverage_by_age.png` |
 | 5a to 5f | Not in this repository (a separate simulation pipeline) | `ffbd_vs_node_dating_by_set.csv`, `ffbd_vs_node_dating_same_nodes.csv`, `ffbd_vs_node_dating_same_nodes_per_dataset.csv`, `ffbd_vs_node_dating_ffbd_runs.csv` |
