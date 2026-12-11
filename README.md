@@ -588,9 +588,9 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
 **Why it matters.** Two programs written from the same equations can still share a mistake in the way they move through tree space. Agreement between independent code is strong evidence.
 
-**How it will be tested.** *No data.* fFBD, MrBayes 3.2.7 and RevBayes 1.3.2 get the same fixed tree of living species, the same fossils with age windows, and the same fixed speciation, extinction, fossil sampling and root age (test 3a). With no data, all three should give the same node ages and the same number of sampled ancestors, meaning fossils that sit directly on a branch rather than on a side branch. Test 3b reruns RevBayes with one move switched off, and test 3c repeats both with `--timescale-move`.
+**How it will be tested.** *No data.* fFBD, MrBayes 3.2.7 and RevBayes 1.3.2 get the same fixed tree of living species, the same fossils with age windows, and the same fixed speciation, extinction, fossil sampling and root age (test 3a). With no data, all three should give the same node ages and the same number of sampled ancestors, meaning fossils that sit directly on a branch rather than on a side branch. Test 3b reruns both programs with one age per fossil, and test 3c repeats both with `--timescale-move`.
 
-| Data set | fFBD against MrBayes | fFBD against RevBayes, move on | fFBD against RevBayes, move off |
+| Data set | fFBD against MrBayes | fFBD against RevBayes, age ranges | fFBD against RevBayes, one age per fossil |
 |---|---|---|---|
 | Bears | [planned] | [planned] | [planned] |
 | Published data sets | [planned] | [planned] | [planned] |
@@ -605,7 +605,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
 **How it was tested.**
 
-- **4a. Same DNA, same model (running).** *DNA vs phylogram.* RevBayes runs full-DNA FBD on the alignment of a published FBD analysis. fFBD gets the phylogram estimated from that same alignment, with the same tree, fossils, priors, clock and substitution model.
+- **4a. Same DNA, same model (restarted 10 December 2026).** *DNA vs phylogram.* RevBayes runs full-DNA FBD on the alignment of a published FBD analysis. fFBD gets the phylogram estimated from that same alignment, with the same tree, fossils, priors, clock and substitution model. Every fossil gets one age, the midpoint of its range, in both programs, because RevBayes 1.3.2 cannot sample sampled ancestors correctly when fossils have age ranges ([details](VALIDATION.md#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)). The first runs had two faults in our RevBayes setup and were discarded; no result of theirs was reported here.
 - **4b. Simulated DNA, known true ages.** *Phylogram from simulated DNA.* 100 simulated trees of 30 to 120 species, with DNA simulated on them, analyzed exactly as for real data.
 - **4c. Published ages (planned).** *Phylogram.* fFBD's dates for the same data sets against the dates in the original papers. Not like for like, because those analyses used other programs, clocks and priors.
 
@@ -615,9 +615,9 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
     | Data set | Reference | Living species | Fossils | Full-DNA FBD | fFBD | Difference |
     |---|---|---|---|---|---|---|
-    | Bears | Heath et al. 2014 | 8 | 14 | planned | done | [pending] |
-    | Vipers | Šmíd and Tolley 2019 | 98 | 28 | running | done | [pending] |
-    | Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | queued | done | [pending] |
+    | Bears | Heath et al. 2014 | 8 | 14 | submitted | rerun with fixed fossil ages | [pending] |
+    | Vipers | Šmíd and Tolley 2019 | 98 | 28 | submitted | rerun with fixed fossil ages | [pending] |
+    | Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | submitted | rerun with fixed fossil ages | [pending] |
     | Pines | Saladin et al. 2017 | 115 | 14 or 21 | planned | planned | [pending] |
     | New World monkeys | Silvestro et al. 2019 | 87 | 34 | planned | planned | [pending] |
     | Pufferfishes and allies | Arcila et al. 2015 | 95 | 36 | planned | planned | [pending] |
@@ -743,7 +743,7 @@ Two harder tests followed:
 
 **How it was tested.**
 
-- **7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, known truth (running).** *Simulated DNA.* Full-DNA FBD can afford a few dozen genes; fFBD can use them all. On 26 simulated trees of 30 to 45 species, RevBayes dates the alignment of 23 genes and fFBD dates phylograms from the same 23 genes and from 1,000 genes, with the same fossils, clock and priors. The main comparison was fixed in advance: one model per gene on both sides, 1,000 genes in fFBD against 23 genes in RevBayes.
+- **7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, known truth (running, restarted 10 December 2026).** *Simulated DNA.* Full-DNA FBD can afford a few dozen genes; fFBD can use them all. On 26 simulated trees of 30 to 45 species, RevBayes dates the alignment of 23 genes and fFBD dates phylograms from the same 23 genes and from 1,000 genes, with the same fossils, clock and priors. The main comparison was fixed in advance: one model per gene on both sides, 1,000 genes in fFBD against 23 genes in RevBayes.
 - **7b. Which clock (planned).** The published data sets of question 4, dated under different clocks, to see how far the clock moves the dates.
 - **7c. Which clock fits best.** Clocks are compared by marginal likelihood, which measures how well each model predicts the data while penalizing extra flexibility (stepping-stone sampling; Xie et al. 2011). Three of the clocks (gamma, IGR, autocorrelated lognormal) and the stepping-stone code are new, so they first passed the same kinds of checks as questions 1 and 2:
     - their prior densities match an independent implementation (scipy) to rounding error;

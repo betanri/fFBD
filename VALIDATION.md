@@ -30,7 +30,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [2f. Time-scale moves (passed)](#2f-time-scale-moves-passed)
 - [3. Independent program agrees](#3-independent-program-agrees)
     - [3a. fFBD, MrBayes and RevBayes on the same prior (planned on published data)](#3a-ffbd-mrbayes-and-revbayes-on-the-same-prior-planned-on-published-data)
-    - [3b. fFBD and RevBayes with the collapse-expand move off (planned)](#3b-ffbd-and-revbayes-with-the-collapse-expand-move-off-planned)
+    - [3b. fFBD and RevBayes with one age per fossil (planned)](#3b-ffbd-and-revbayes-with-one-age-per-fossil-planned)
     - [3c. MrBayes and RevBayes again, with the time-scale moves (planned)](#3c-mrbayes-and-revbayes-again-with-the-time-scale-moves-planned)
 - [4. Shortcut = DNA](#4-shortcut--dna)
     - [4a. fFBD against full-DNA FBD on published data sets (running)](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)
@@ -86,7 +86,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 2e | Heated chains (Metropolis-coupled MCMC): simulation-based calibration; heated against plain chains | Simulated phylogram | Passed on a larger repeat; no difference from plain chains |
 | | 2f | Time-scale moves (`--timescale-move`, off by default): default output unchanged; simulation-based calibration, every clock; exact 3-species prior | No data and simulated phylogram | Passed; default runs byte-identical to the previous release |
 | 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | Planned on the bears and published data sets |
-| | 3b | fFBD and RevBayes with one RevBayes move off | No data | Planned |
+| | 3b | fFBD and RevBayes with one age per fossil | No data | Planned |
 | | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Planned |
 | 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Running |
 | | 4b | Simulation study, 100 trees of 30 to 120 tips | Phylogram from simulated DNA | Near 95% coverage |
@@ -365,15 +365,15 @@ Two results support this:
 1. The probabilities are identical (test 1).
 2. fFBD recovers the truth in simulation (tests 2a to 2c).
 
-Tests 3a and 3b will show whether MrBayes, written independently, agrees with fFBD, and whether RevBayes does once the move is removed. The full-DNA RevBayes runs of tests 4a and 7a leave the move out.
+Tests 3a and 3b will show whether MrBayes, written independently, agrees with fFBD, and whether RevBayes does once every fossil has one age. The full-DNA RevBayes runs of tests 4a and 7a give each fossil one age, which makes the move exact.
 
 This has not yet been confirmed with the RevBayes developers. `ffbd --rb-sa-move` imitates that proposal, for testing only.
 
 **BEAST2.** The sampled-ancestor package of BEAST2 (Gavryushkina et al. 2014) was not used. Its clade constraints count fossils as clade members, so it cannot hold the living-species tree fixed while fossils move within their clades.
 
-### 3b. fFBD and RevBayes with the collapse-expand move off (planned)
+### 3b. fFBD and RevBayes with one age per fossil (planned)
 
-*Data: no data.* The same data sets as test 3a, with `mvCollapseExpandFossilBranch` removed from the RevBayes runs. Scoring: `scripts/compare_runs.py`. **Status: planned.**
+*Data: no data.* The same data sets as test 3a, with every fossil at the midpoint of its range in both programs. The move `mvCollapseExpandFossilBranch` is then reversible, so the two programs should agree. (The first plan, to remove the move, cannot work: without it the sampled ancestors never change, see test 4a.) Scoring: `scripts/compare_runs.py`. **Status: planned.**
 
 ### 3c. MrBayes and RevBayes again, with the time-scale moves (planned)
 
@@ -388,7 +388,12 @@ This has not yet been confirmed with the RevBayes developers. `ffbd --rb-sa-move
 - **Data.** Published FBD analyses whose fossils are placed by taxonomic constraints, with no morphological matrix. The alignments, trees and fossils are the authors' own.
 - **Model.** For each data set, RevBayes 1.3.2 analyzes the alignment under the FBD process and fFBD analyzes the phylogram estimated from that same alignment (ML branch lengths on the fixed tree, 100 bootstrap standard errors).
 - **Shared settings.** The same fixed tree of living species, fossils, age windows, clade constraints, sampling fraction, root or origin prior, rate priors and exponential clock. The only intended difference is the branch-length shortcut.
-- **RevBayes script.** `scripts/dna_fbd.Rev`, run by `scripts/dna_fbd.sh`. It leaves out `mvCollapseExpandFossilBranch` (test 3a). It adds two moves, a local node-age move (`mvNodeTimeSlideBeta`) and one that scales the tree against the rates: without them, node ages hardly moved from the starting tree.
+- **RevBayes script.** `scripts/dna_fbd.Rev`, run by `scripts/dna_fbd.sh`. It keeps `mvCollapseExpandFossilBranch`, which is exact when every fossil has one age, adds a local node-age move (`mvNodeTimeSlideBeta`), and samples branch lengths (rate x time) instead of rates: the same model with the exponential clock, with far better mixing.
+- **Fossil ages.** One age per fossil in both programs, the midpoint of its range, because the RevBayes move that changes sampled ancestors is not reversible with age ranges (test 3a).
+- **Correction, 10 December 2026.** The first version of this script had two faults, and all runs made with it were stopped and discarded. No result of theirs was reported.
+    - *Sampled ancestors never changed.* We had left out `mvCollapseExpandFossilBranch` to avoid the problem of test 3a. Without it, the same fossils stay sampled ancestors for the whole run (9 of 19 in one simulated tree, against a mean of 13.6 in fFBD on the same data).
+    - *A wrong scaling move.* We had added `mvUpDownScale` on the tree. In RevBayes 1.3.2 it skips the parent of every sampled ancestor and all nodes below it (`TreeUtilities::rescaleSubtree`), but its Hastings ratio counts all interior nodes, so it samples wrong ages.
+    - *Check of the corrected script (running).* RevBayes and fFBD on the exact branch lengths of the 26 trees of test 7a, without DNA: both must give the same node ages and the same number of sampled ancestors. Result: [pending]. DNA results count only if this check passes.
 - **Substitution model.** The same on both sides. Coding genes are partitioned by gene and codon position, then merged by ModelFinder; each subset has its own GTR+G4 model and rate multiplier. The vipers are also run with one model for all sites, to see what the partition changes.
 - **Scoring.** Two chains per program. Node-age medians and 95% intervals are compared node by node, next to the difference between the two DNA chains (`scripts/compare_dna_ffbd.py`). A DNA run counts only when its two chains agree.
 
@@ -396,10 +401,10 @@ Status on 10 December 2026. Numbers will replace the placeholders as runs conver
 
 | Data set | Reference | Living species | Fossils | Sequence data | Full-DNA FBD | fFBD | Median difference | Chain noise |
 |---|---|---|---|---|---|---|---|---|
-| Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | planned | done | [pending] | [pending] |
-| Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | running | done | [pending] | [pending] |
-| Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | queued | done | [pending] | [pending] |
-| Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | queued | done | [pending] | [pending] |
+| Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | submitted | rerun with fixed ages | [pending] | [pending] |
+| Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | submitted | rerun with fixed ages | [pending] | [pending] |
+| Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | submitted | rerun with fixed ages | [pending] | [pending] |
+| Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | submitted | rerun with fixed ages | [pending] | [pending] |
 | Pines | Saladin et al. 2017 | 115 | 14 or 21 | 8 plastid genes, 5,866 sites | planned | planned | [pending] | [pending] |
 | New World monkeys | Silvestro et al. 2019 | 87 | 34 | 55 genes, 36,065 sites | planned | planned | [pending] | [pending] |
 | Pufferfishes and allies | Arcila et al. 2015 | 95 | 36 | 16 loci | planned | planned | [pending] | [pending] |
@@ -783,7 +788,7 @@ Result: [pending].
 
 - **Trees.** The 26 of the 100 simulated trees of test 4b that have 45 living species or fewer (30 to 45). They were chosen by size, before any result, so that RevBayes can converge.
 - **Genes.** Simulated as in test 7e: 1,000 genes (about 500,000 sites), of which 23 (about 18,000 sites) form the small set.
-- **Same model on both sides.** The same fixed true tree, fossils, constraints, exponential clock and uniform root prior of 90 to 110 Ma (the true root is 100 Ma).
+- **Same model on both sides.** The same fixed true tree, fossils, constraints, exponential clock and uniform root prior of 90 to 110 Ma (the true root is 100 Ma). Every fossil has its true age in both programs, so that RevBayes samples the sampled ancestors correctly (test 4a).
 
 | Arm | Program | Data | Substitution model | Standard errors |
 |---|---|---|---|---|
@@ -800,7 +805,7 @@ Result: [pending].
 - **Bootstrap errors with one model per gene.** On the first tree (45 species), one nearly invariant gene got a relative rate of 258 (true value 0.1), and the total tree length varied by 40% among the bootstrap replicates of the 23 genes and by 12% for the 1,000 genes. The total length sets only the mean clock rate, but it made the branch errors about 7 and 11 times too large. All bootstrap arms therefore use `fish_fast.py table --same-length`, which scales each replicate to the length of the ML tree; the plain errors are also run, to show the difference. This was decided from the branch errors, before any dates of this test were seen.
 - The simulated genes have no codon structure, so one model per gene is the true scheme here.
 
-**Status: running (started 10 December 2026).** Results: [pending].
+**Status: running (restarted 10 December 2026 with the corrected RevBayes script, test 4a).** Results: [pending].
 
 ### 7b. The same data under another clock (planned on published data)
 

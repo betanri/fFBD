@@ -2,7 +2,7 @@
 # Full-DNA FBD in RevBayes 1.3.2 on one data folder (tests 4a and 7a).
 #   dna_fbd.sh DATA_DIR OUT_PREFIX SEED [NGEN] [NBURN] [PRINTGEN] [PROCESSES]
 # DATA_DIR holds the files listed in dna_fbd.Rev, plus aln.fasta and, for a partitioned model, parts.Rev.
-# MODE=control or MODE=fast (environment) drops the DNA. With PROCESSES > 1, rb-mpi splits the site patterns.
+# MODE=control or MODE=fast (environment) drops the DNA. LENGTH_FORM=FALSE samples branch rates instead of branch lengths. With PROCESSES > 1, rb-mpi splits the site patterns.
 # Checkpoint restarts do not work with the root-conditioned model in RevBayes 1.3.2: to extend a run, run a longer chain.
 set -eu
 D=$(cd "$1" && pwd); O=$2; SEED=$3; NGEN=${4:-100000}; NBURN=${5:-1000}; PG=${6:-20}; NP=${7:-1}; M=${MODE:-dna}
@@ -26,6 +26,9 @@ ckpt_gen <- 5000
 under_prior <- FALSE
 log_rates <- TRUE
 start_only <- ${START_ONLY:-FALSE}
+length_form <- ${LENGTH_FORM:-TRUE}
+tree_updown <- ${TREE_UPDOWN:-FALSE}
+start_tree <- "${START_TREE:-initial.nwk}"
 source("$HERE/dna_fbd.Rev")
 CFG
 if [ "$NP" -gt 1 ]; then mpirun -np "$NP" rb-mpi "$O.cfg.Rev"; else rb "$O.cfg.Rev"; fi
