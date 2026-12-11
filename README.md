@@ -2,7 +2,7 @@
 
 A fast Bayesian program that dates phylogenies with fossils, using the **fossilized birth-death (FBD)** process. It is built for trees of hundreds to thousands of species, where standard FBD programs are too slow.
 
-> **Status: research software, not yet published.** The math and the sampling have passed strict tests. On simulated DNA, dates from a phylogram held the true ages nearly as often as dates from exact branch lengths; the comparison with full-DNA FBD on published data sets is running. On simulated trees fFBD dated nodes more accurately than seven other phylogram-based dating methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and more accurately than MCMCtree and MrBayes run on the DNA. It is not the best in every condition: with a poor root interval, with only a few wide calibrations, or with few calibrations and rates that fall into a few discrete classes, other methods can do as well or better ([When fFBD can be wrong](#when-ffbd-can-be-wrong)). See [Does it work? Short answers](#does-it-work-short-answers) and [Validation](#validation-how-ffbd-was-tested) before using results.
+> **Status: research software, not yet published.** The math and the sampling have passed strict tests. On simulated DNA, dates from a phylogram held the true ages nearly as often as dates from exact branch lengths; the comparison with full-DNA FBD on published data sets is running. On simulated trees fFBD dated nodes more accurately than seven other phylogram-based dating methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and more accurately than MCMCtree run on the DNA (the comparison with MrBayes is being rerun). It is not the best in every condition: with a poor root interval, with only a few wide calibrations, or with few calibrations and rates that fall into a few discrete classes, other methods can do as well or better ([When fFBD can be wrong](#when-ffbd-can-be-wrong)). See [Does it work? Short answers](#does-it-work-short-answers) and [Validation](#validation-how-ffbd-was-tested) before using results.
 
 ## Contents
 
@@ -111,7 +111,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | | **How do its dates compare with those of other methods?** | |
 | 4 | Does replacing the DNA with a phylogram change the dates? | **Hardly, on simulated DNA:** the 95% intervals held the true age at 91% of nodes with a phylogram and 93% with exact branch lengths. The comparison with full-DNA FBD on published data sets is **running**. |
 | 5 | Is fFBD more accurate than other phylogram-based dating methods (RelTime, treePL, chronos, MD-Cat)? | **Yes on average, on simulated trees, but not under every rate model.** fFBD had the lowest mean error of the eight methods in every test. Its age error was 1.5 to 1.8 times smaller than the best of the other seven with few fossils, and 2.6 to 3.5 times smaller with many. With only 10 calibrations, MD-Cat did as well or better when rates fell into a few discrete classes or jumped at each speciation. With poor fossils fFBD needs a sound root interval. |
-| 6 | Is fFBD, from a phylogram, as accurate as Bayesian node dating from the DNA (MCMCtree, MrBayes)? | **Yes, on simulated DNA.** fFBD had a lower age error than MCMCtree in all four settings tried (0.032 and 0.022 with sparse and dense fossils, against 0.036 and 0.032 for the best setting) and than MrBayes (0.053 and 0.040), and its 95% intervals held the true age more often (87 to 90% of nodes, against 63 to 84%). |
+| 6 | Is fFBD, from a phylogram, as accurate as Bayesian node dating from the DNA (MCMCtree, MrBayes)? | **Yes, on simulated DNA.** fFBD had a lower age error than MCMCtree in all four settings tried (0.032 and 0.022 with sparse and dense fossils, against 0.036 and 0.032 for the best setting), and its 95% intervals held the true age more often (87 to 90% of nodes, against 64 to 84%). On nodes younger than about 5 Ma, MCMCtree with a tight prior was as accurate or slightly better. MrBayes is **being rerun** (our node prior was unfair to it), and UFBD, another fast FBD program, is **running**. |
 | | **What else changes the dates, and is it practical?** | |
 | 7 | Which choices change the dates most? | **How the branch lengths are estimated.** On simulated DNA, partitioning them improved the dates more than adding genes did. A direct test of 1,000 genes in fFBD against 23 genes in full-DNA FBD is **running**. |
 | 8 | Does it converge and stay fast on trees of thousands of species? | **Yes, on simulated trees.** Two chains from different starting trees agree at 1,153 and 2,478 living species, in about half an hour each on a laptop core. Doubling the tree made each proposal only 4% slower. |
@@ -253,6 +253,24 @@ Replacing the alignment with branch lengths and their errors is an old idea in n
 | Posterior mean and variance of each branch length | RevBayes with relative time constraints (Szöllősi et al. 2022) | Birth process |
 | Bootstrap of the alignment | Wang and Luo (2025), for MCMCtree | Node dating |
 | **Bootstrap of the alignment** | **fFBD** | **FBD** |
+
+### The closest program: UFBD
+
+UFBD (Lim et al. 2026) has the same aim as fFBD: date a fixed tree of living species under the FBD process with many fossils, without recomputing the DNA likelihood at every step. The two were developed independently.
+
+| | UFBD | fFBD |
+|---|---|---|
+| Fossil placements | Integrated out (the "unresolved" FBD of Heath et al. 2014, with a corrected count of the possible trees) | Sampled, so the output also shows where each fossil attaches |
+| Sequence data | Branch lengths and the full curvature matrix (PAML, IQ-TREE), or the alignment itself | Branch lengths and one error per branch, from the bootstrap or a simple rule |
+| Clocks | Uncorrelated lognormal and autocorrelated, also one per partition | Exponential, lognormal, gamma, IGR and autocorrelated, compared by marginal likelihood |
+| Rates through time | Piecewise, with optional smoothing | Piecewise, at fixed or estimated times, or diffusion, compared by marginal likelihood |
+| Species missing from the tree | Assigned to their clades, or a sampling fraction | A sampling fraction |
+| No living species, or no tree | Yes | No |
+| Largest data sets in the papers | Cetaceans with 535 fossil species (58 hours on 16 cores, one clock for each of 6 partitions) | Simulated tree of 2,478 living species and 1,170 fossils (about 30 minutes per chain on 1 core, one clock) |
+
+UFBD keeps the covariance between branches, which fFBD ignores, and it can place missing species in their clades. The run times are not comparable: the data, the partitions and the stopping rules differ. UFBD was checked by simulation-based calibration and on three real data sets; the preprint does not test its dates against known ages or other programs. Test 6b does this on our simulated data, and a run on a large tree measures its speed: **running**.
+
+### Why the bootstrap
 
 To our knowledge, fFBD is the first program to use bootstrap errors under the FBD process. The bootstrap needs no derivatives, so it works with any program, substitution model or partition scheme that returns branch lengths. Its price is a hundred or more extra maximum-likelihood fits, run once before the dating. fFBD treats branches as independent; MCMCtree also uses the covariances between them, which the bootstrap replicates contain but fFBD does not use yet.
 
@@ -659,7 +677,9 @@ Two harder tests followed:
 
 ### 6. Is fFBD as accurate as Bayesian node dating from the DNA? fFBD from the phylogram against MCMCtree and MrBayes from the alignment
 
-**In short.** Yes, on simulated DNA. fFBD, given only the phylogram estimated from the alignment, had a lower age error than MCMCtree and MrBayes run on the alignment itself, in every setting tried. Its 95% intervals also held the true age more often.
+**In short.** Yes, on simulated DNA. fFBD, given only the phylogram estimated from the alignment, had a lower age error than MCMCtree run on the alignment itself, in every setting tried. Its 95% intervals also held the true age more often. All methods date young nodes poorly relative to their age, fFBD included. The MrBayes comparison is being rerun.
+
+> **Correction, 10 Dec 2026: the MrBayes results of this test are unfair to MrBayes and are being rerun.** Both prior settings scale with the node's minimum age. In 72 of the 80 data sets some node's oldest fossil has an age window that reaches the present, so its minimum was about 0.01 Ma, and our prior pulled that node to about 0. MrBayes dated those nodes 9 to 19 Myr too young. On the 8 sparse-fossil data sets without such a node, MrBayes (loose prior) was close to fFBD (mean error 4.2 against 3.9 Myr, root at 100 Ma). MCMCtree had the same prior rule but was much less affected; it is being rerun too, without minimums below 1 Ma. The MrBayes numbers below will be replaced.
 
 **What is compared.** fFBD against the Bayesian node-dating programs that read the DNA: MCMCtree (PAML) and MrBayes. These model the substitution process and the rates of change together, as full-DNA FBD does (question 4), but use the fossils as node calibrations: each node keeps one minimum age, as in question 5. fFBD reads the DNA only through the phylogram, and uses every fossil.
 
@@ -671,6 +691,7 @@ Two harder tests followed:
     - **MCMCtree** got the alignment, the true topology, one minimum age per node (its oldest fossil) and the root interval. Two clocks (independent and correlated rates), each with two priors for how far a node may sit above its minimum: loose (the PAML default) and tight.
     - **fFBD** got the phylogram that IQ-TREE estimates from the same alignment on the true topology, and every fossil. It chose its clock for each data set by marginal likelihood among its 5 clocks (best-fit clock), as a user would. Out of 40 data sets, sparse fossils: lognormal 13, autocorrelated lognormal 11, gamma 10, exponential 6; dense: lognormal 14, autocorrelated 10, gamma 10, exponential 5, IGR 1. The 7 methods of question 5 got the same phylogram, as a reference.
     - **MrBayes** 3.2.7 got the same as MCMCtree, with the IGR clock and the same two priors.
+- **6b. UFBD (running).** [UFBD](#the-closest-program-ufbd) gets the same 80 data sets, with the same fossils, placements, root and rate priors as fFBD, and the branch lengths and curvature that MCMCtree used.
 
 **Answer.**
 
@@ -682,14 +703,29 @@ Two harder tests followed:
 - **fFBD had the lowest error** with both fossil densities, and its lead grew with more fossils: 1.1 times less error than the best MCMCtree setting with sparse fossils, 1.4 times with dense. It was the most accurate method in 11 of 27 data sets with sparse fossils and 22 of 23 with dense.
 - **MCMCtree came closest of all methods,** clearly ahead of the phylogram-based node-dating methods. Like them, it uses only one minimum per node.
 - **MCMCtree's answer depends on a prior that the user has to choose.** With the tight prior its error was lower, but its intervals held the true age at only 64 to 68% of nodes. With the loose prior, coverage rose to 82 to 84%, and the error rose too.
-- **MrBayes was the least accurate of the Bayesian methods,** and its intervals held the true age least often. With its tight prior it did worse still: on the data sets where it converged (22 with sparse fossils, 22 with dense), error 0.068 and 0.058 against 0.034 and 0.023 for fFBD, with intervals holding the true age at 36 to 51% of nodes. fFBD was more accurate than MrBayes in 107 of 115 data sets over both priors.
+- *(Being rerun, see the correction.)* **MrBayes was the least accurate of the Bayesian methods,** and its intervals held the true age least often. With its tight prior it did worse still: on the data sets where it converged (22 with sparse fossils, 22 with dense), error 0.068 and 0.058 against 0.034 and 0.023 for fFBD, with intervals holding the true age at 36 to 51% of nodes. fFBD was more accurate than MrBayes in 107 of 115 data sets over both priors.
 - **MrBayes often failed to converge.** After runs of 150 million generations (3 times the first length), 118 of 160 MrBayes runs passed the agreement check: 73 of 80 with the loose prior, 45 of 80 with the tight prior. The rest failed on effective sample size or R-hat; all fFBD runs passed.
-- **The MrBayes runs that failed do not change the answer.** Scoring every MrBayes run, failed ones included, fFBD still had the lowest error in all four settings and was more accurate than MrBayes in 150 of 160 data sets. The data sets where MrBayes failed were harder for MrBayes (error 0.071 and 0.085 with sparse fossils, loose and tight prior), not for fFBD (0.032 and 0.033), so leaving them out favours MrBayes.
+- *(Being rerun.)* **The MrBayes runs that failed do not change the answer.** Scoring every MrBayes run, failed ones included, fFBD still had the lowest error in all four settings and was more accurate than MrBayes in 150 of 160 data sets. The data sets where MrBayes failed were harder for MrBayes (error 0.071 and 0.085 with sparse fossils, loose and tight prior), not for fFBD (0.032 and 0.033), so leaving them out favours MrBayes.
 - **Run checks.** All fFBD runs passed. 318 of 320 MCMCtree runs passed the agreement check (R-hat at most 1.05 and effective sample size at least 200 on every node), 5 of them after a rerun 4 times longer; the other 2 (correlated rates, tight prior, sparse fossils) still failed and are left out. MrBayes used the same rule.
 
 ![fFBD against Bayesian node dating from the DNA](validation/ffbd_vs_dna_node_dating.png)
 
 *Test 6a.* **Left:** mean error on all nodes (lower is better) for every method, with sparse and dense fossil records; the horizontal axis is the number of fossils per node of the tree (MRCA). Each point is the mean over the data sets where every method has a passed result (counts at the top). MCMCtree (purple) and MrBayes (teal) ran on the alignment; fFBD (blue) and the phylogram-based methods ran on the phylogram estimated from it. **Right:** the share of nodes whose true age lies inside the 95% interval, for the methods that give intervals; the dashed line is the 95% target. MrBayes with the tight prior is not drawn: it converged on only 22 and 23 of the 40 data sets, and drawing it would cut the data sets compared to 17 and 17; its results are in the details. fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
+
+**Are young nodes dated well?** No method dates them well relative to their age.
+
+![Estimated against true ages, all methods](validation/ffbd_vs_dna_true_vs_estimated.png)
+
+*Test 6a, sparse fossils.* Each point is one node of one data set (32 data sets where every method shown has a passed run; root at 100 Ma, not drawn). Dashed line: equal ages. Estimated ages above 125 Ma are not drawn. MrBayes is left out until its rerun; MCMCtree will be updated.
+
+![Error by node age](validation/ffbd_vs_dna_error_by_age.png)
+
+*Test 6a, by node age, with sparse (top) and dense (bottom) fossils.* **A:** mean error. **B:** median error as a percentage of the true age. **C:** share of nodes whose true age lies inside the 95% interval; the dashed line is the 95% target. 32 and 23 data sets; MrBayes is left out until its rerun. In A, treePL goes off the scale.
+
+- **In Myr, errors shrink toward the present; relative to the age, they grow.** Nodes younger than 5 Ma were off by 1.2 to 1.4 Myr in fFBD, which is 41 to 47% of their age. The other methods were off by 34 to 107%. The cause is the data: a young branch has few substitutions and rarely a fossil.
+- **fFBD is not the best for the youngest nodes.** MCMCtree with independent rates and the tight prior was slightly better under 5 Ma (34 to 40%), and under 10 Ma with sparse fossils. The same setting made older nodes too young, and its intervals held only about half of the true ages between 20 and 40 Ma.
+- **Above 10 Ma, fFBD had the lowest error in every age class,** with both fossil densities.
+- **fFBD's young nodes are on average too old,** by about 1 Myr under 5 Ma, and its intervals hold 83 to 86% of their true ages instead of 95%.
 
 **Limits of this test.**
 
@@ -741,7 +777,13 @@ Two harder tests followed:
 - **8e. Clades of fossils.** A clade of fossils only was tested by simulation-based calibration (3 settings, 500 to 1,000 replicates), and by runs from different starts. The move `regraft_clade` lets the clade visit every allowed branch.
 - **8f. Few, wide calibrations.** A 150-species simulated tree with 8 wide calibrations was run from a young and an old starting tree, with and without `--timescale-move`. 16 data sets of questions 5 and 6 were rerun with the option.
 
+![Large simulated trees](validation/large_trees.png)
+
+*Test 8a.* Trees of 1,153 (top) and 2,478 (bottom) living species. **A, D:** median node ages in two chains with different starts. Close agreement shows only that the chains converged, not that the ages are right. **B, E:** fFBD ages against the true ages; gray bars are 95% credible intervals. **C, F:** median error as a percentage of the true age.
+
 **Answer.** The chains converge: every node age has an effective sample size above 1,000, and the two chains agree to 0.8% at the median although one started from the true tree and the other from the automatic one. Every automatic starting tree passes all checks. The rules behave exactly as intended (all quantities within 1.4 standard errors for the crown and stem rules and 1.7 for the daughter-stem rule). Speed was about 7.0 million proposals per second at 1,153 species and 6.8 million at 2,478, on one laptop core. Writing trees to disk too often slows large runs: with a tree every 10,000 proposals (the default), they took 39 and 79% longer. With few, wide calibrations, default chains can stay at their starting ages; `--timescale-move` fixes this (8f): chains from a young and an old start then reach the same root age (root-age ESS above 600). Rerun with the option, 16 data sets of questions 5 and 6 kept their published dates within chain noise.
+
+**How accurate are the ages?** The mean error was 4.3 and 4.1 Myr, and the 95% intervals held the true age at 91 and 93% of nodes. Error in Myr falls toward the present (1.1 to 1.3 Myr under 2 Ma), but relative to the age it grows: 77 to 108% under 2 Ma, and 5 to 10% above 80 Ma. The youngest nodes also come out about 1 Myr too old on average. These data were simulated under the model that fFBD fits, so this is a best case; question 6 compares the programs on harder data.
 
 ### 9. Does the rate diffusion model change the dates or the fossil placements?
 
@@ -767,14 +809,14 @@ Two harder tests followed:
 
 ### Summary: what these tests prove, and what they do not
 
-In short: the tests show that fFBD does the FBD calculation correctly, that the phylogram shortcut costs little on simulated DNA, and that on simulated trees it beats seven other phylogram-based methods and MCMCtree and MrBayes run on the DNA. They do not show that the dates of any real clade are true.
+In short: the tests show that fFBD does the FBD calculation correctly, that the phylogram shortcut costs little on simulated DNA, and that on simulated trees it beats seven other phylogram-based methods and MCMCtree run on the DNA. They do not show that the dates of any real clade are true.
 
 **It shows that:**
 
 - fFBD computes and samples the FBD model correctly (questions 1 and 2).
 - On simulated DNA, the 95% intervals hold the true ages nearly as often with a phylogram as with exact branch lengths (question 4).
 - On simulated trees, fFBD gives more accurate dates on average than seven other phylogram-based methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and the gain grows with the number of fossils (question 5). Further tests add much harder rate models and poor fossils with a sound root interval; fFBD stays ahead in both.
-- On simulated DNA, fFBD from the phylogram gives more accurate dates than MCMCtree and MrBayes from the alignment, with better 95% intervals (question 6).
+- On simulated DNA, fFBD from the phylogram gives more accurate dates than MCMCtree from the alignment, with better 95% intervals (question 6).
 - The rate diffusion model gives dates and fossil placements as accurate as the other rate models (question 9).
 
 **It does not show that:**
@@ -835,13 +877,14 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 4b | `sim_study.py simulate`, `sim_study_summary.py` | `sim_study_100reps.txt`, `simulation_coverage_by_age.png` |
 | 5a to 5f | Not in this repository (a separate simulation pipeline) | `ffbd_vs_node_dating_by_set.csv`, `ffbd_vs_node_dating_same_nodes.csv`, `ffbd_vs_node_dating_same_nodes_per_dataset.csv`, `ffbd_vs_node_dating_ffbd_runs.csv` |
 | 5g, 5h | Not in this repository (the same simulation pipeline) | `ffbd_vs_node_dating_extended.csv`, `ffbd_vs_node_dating_extended_per_dataset.csv`, `ffbd_vs_node_dating_extended.png` |
-| 6a | Not in this repository (the same simulation pipeline) | `ffbd_vs_dna_node_dating.csv`, `ffbd_vs_dna_node_dating_per_dataset.csv`, `ffbd_vs_dna_node_dating.png` |
+| 6a | Not in this repository (the same simulation pipeline) | `ffbd_vs_dna_node_dating.csv`, `ffbd_vs_dna_node_dating_per_dataset.csv`, `ffbd_vs_dna_node_dating.png`, `ffbd_vs_dna_true_vs_estimated.png`, `ffbd_vs_dna_error_by_age.png`, `ffbd_vs_dna_error_by_age.csv` |
+| 6b | To be added with the runs | [pending] |
 | 7a | `make_genes.sh`, `sim_genes.py`, `fish_fast.py`, `dna_fbd.Rev` | [pending] |
 | 7b | To be added with the runs | [pending] |
 | 7c | `ffbd --clock C --ss K`; `clock_density_check.py` | `clock_checks.txt` |
 | 7e | `sim_genes.py`, `sim_genes_summary.py` | `sim_genes_100reps.txt` |
 | 7f | `sim_codons.py`, `young_fix_summary.py`, `codon_test_summary.py` | `young_fix_50reps.txt`, `codon_test_50reps.txt` |
-| 8a, 8c, 8d | `large_trees.py`, `ffbd_convert.py --auto-start` | `large_trees.txt` |
+| 8a, 8c, 8d | `large_trees.py`, `ffbd_convert.py --auto-start`, `plot_large_trees.py` | `large_trees.txt`, `large_trees.png` |
 | 8b | `examples/example_crown_stem.txt`, `examples/bears_daughter_stem.txt`, `rule_filter_check.py` | `crown_stem_test_11seeds.txt`, `daughter_stem_test_11seeds.txt` |
 | 8e | `examples/example_fossil_clade.txt`, `sbc.py --fossil-clade` | `fossil_clade_checks.txt` |
 | 8f | Not in this repository (the simulation pipeline of tests 5 and 6) | `timescale_mixing.txt` |
