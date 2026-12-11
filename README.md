@@ -17,6 +17,7 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
 - [What you need](#what-you-need)
     - [Branch lengths and their standard errors](#branch-lengths-and-their-standard-errors)
     - [Related work: where other programs get the errors](#related-work-where-other-programs-get-the-errors)
+    - [The closest program: UFBD](#the-closest-program-ufbd)
     - [The input file](#the-input-file)
     - [Crown and stem rules](#crown-and-stem-rules)
     - [Clades of fossils](#clades-of-fossils)
