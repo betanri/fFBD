@@ -422,13 +422,30 @@ Status on 10 December 2026. Numbers will replace the placeholders as runs conver
 | Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | submitted | rerun with fixed ages | [pending] | [pending] |
 | Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | submitted | rerun with fixed ages | [pending] | [pending] |
 | Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | submitted | rerun with fixed ages | [pending] | [pending] |
-| Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | submitted | rerun with fixed ages | [pending] | [pending] |
+| Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | published (BEAST2) | done, strict clock | crown only, see below | not given |
 | Pines | Saladin et al. 2017 | 115 | 14 or 21 | 8 plastid genes, 5,866 sites | planned | planned | [pending] | [pending] |
 | New World monkeys | Silvestro et al. 2019 | 87 | 34 | 55 genes, 36,065 sites | planned | planned | [pending] | [pending] |
 | Pufferfishes and allies | Arcila et al. 2015 | 95 | 36 | 16 loci | planned | planned | [pending] | [pending] |
 | Ants | Economo et al. 2018 | 512 to 679 | about 510 | 11 nuclear loci | not planned (size) | planned | [pending] | [pending] |
 
 Counts for data sets not yet run are from the papers and will be checked against the files.
+
+**Cetaceans: fFBD against the published full-DNA dates (11 December 2026).** Barido-Sottani et al. (2019) dated 87 living species with 448 fossils in BEAST2: full DNA, a strict clock, and the tree of living species estimated under clade constraints. They did it three times, with three ways to enter the fossil ages. Their text gives one age per analysis, that of crown Cetacea, without its interval. fFBD got the same 448 fossils, fossil ages and constraints, and a strict clock (`--clock ln --hyper-rate 100000 --init-hyper 0.001`, which makes all branch rates equal). Two chains per run; they agree within 0.6 Myr.
+
+| Fossil ages | BEAST2, full DNA (published) | fFBD, phylogram (95% interval) |
+|---|---|---|
+| Anywhere in the range of each fossil | 44 | 44.4 (41.7 to 47.3) |
+| One age per fossil, random in its range | 50 | 50.3 (47.2 to 54.0) |
+| One age per fossil, middle of its range | 61 | **90.9 (84.4 to 98.3)** |
+
+- **Two of three agree within 0.5 Myr.** The first is the analysis the authors recommend.
+- **The third does not, and one fossil drives it.** A *Stenella* fossil has a range of 2.6 to 23 Ma. Its middle, 12.8 Ma, makes one young split among the dolphins at least that old (its age was 4.0 Ma with random ages, 12.9 Ma here), and a strict clock then stretches the whole tree. With that fossil alone moved to its random age (3.9 Ma), fFBD gives 61.7 (57.5 to 66.8).
+- **Full table:** `validation/cetaceans_published.txt`.
+- **Likely reason for the difference, not tested:** BEAST2 could rearrange the living species to relieve this conflict, while fFBD keeps its tree fixed. The normal approximation of the branch lengths may also be poor so far from the data.
+- **The clock matters more than the program.** With a relaxed clock (lognormal or exponential), fFBD gives 33 Ma for the same node and the first kind of fossil ages.
+- **Not identical:** fFBD's tree of living species was estimated with IQ-TREE under the same constraints, and the priors on the FBD rates differ.
+
+We stopped our own RevBayes runs on this data set: with a relaxed clock and 448 fossils they could not finish in 48 hours.
 
 ### 4b. Simulation study at realistic size
 
@@ -790,6 +807,7 @@ Result files (in `validation/`):
 
 *Data: simulated alignments, with known true ages.* UFBD 0.1.7 (Lim et al. 2026) dates a fixed tree under the FBD process with the fossil placements integrated out. It is run on the 80 data sets of test 6a.
 
+- **Not the same:** an fFBD clade constraint also keeps every other fossil out of the clade, a UFBD clade does not. With dense fossils this gives fFBD extra information on more than half of the fossils in the data set checked (82 of 138). fFBD is being run a second time with UFBD's rule; only that comparison is like for like.
 - **Same as fFBD:** the tree, every fossil with its age window and its clade (fossils attach anywhere in the total group of their clade), the uniform root prior, Exp(10) priors on the three rates, and all species sampled.
 - **Sequence data:** the branch lengths and Hessian matrix (baseml, GTR+G4) that MCMCtree got in test 6a.
 - **Clocks:** both of UFBD's, uncorrelated lognormal and autocorrelated, with the clock priors of the MCMCtree runs. UFBD does not compare clocks, so both are reported.

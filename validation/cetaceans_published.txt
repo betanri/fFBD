@@ -1,0 +1,22 @@
+Test 4a, cetaceans: fFBD with a strict clock on the data of Barido-Sottani et al. 2019 (87 living species, 448 fossils), 11 December 2026.
+Two chains of 400 million proposals, first 20% dropped. ESS: both chains together. Published: text of the paper (crown Cetacea only).
+
+interval ages  crown Cetacea   44.4 (41.7-47.3)  chains 44.5 44.3  ESS 344   published 44
+interval ages  Odontoceti      44.1 (41.4-47.0)  chains 44.2 44.0  ESS 343 
+interval ages  Mysticeti       22.6 (20.8-24.7)  chains 22.7 22.6  ESS 596 
+interval ages  Phocoenidae      8.2 (6.2-10.4)  chains 8.3 8.2  ESS 1497 
+   sampled ancestors 333, lambda 0.159 mu 0.121 psi 0.201
+random ages    crown Cetacea   50.3 (47.2-54.0)  chains 50.2 50.3  ESS 294   published 50
+random ages    Odontoceti      50.0 (46.9-53.7)  chains 49.9 50.0  ESS 296 
+random ages    Mysticeti       25.6 (23.5-28.1)  chains 25.6 25.7  ESS 610 
+random ages    Phocoenidae      9.1 (6.8-11.9)  chains 9.1 9.1  ESS 1167 
+   sampled ancestors 319, lambda 0.149 mu 0.118 psi 0.164
+median ages    crown Cetacea   90.9 (84.4-98.3)  chains 90.9 91.0  ESS 310   published 61
+median ages    Odontoceti      90.1 (83.5-97.7)  chains 89.8 90.5  ESS 310 
+median ages    Mysticeti       45.7 (41.4-50.1)  chains 45.8 45.6  ESS 572 
+median ages    Phocoenidae     16.2 (12.1-20.7)  chains 16.3 16.1  ESS 1410 
+   sampled ancestors 324, lambda 0.093 mu 0.072 psi 0.108
+
+Middle of each range, but fossil t1042 (Stenella, 2.588 to 23.03 Ma) at its random age, 3.89 Ma: crown Cetacea 61.7 (57.5-66.8), chains 62.0 61.4
+The same, and fossil t3098 (Globicephala, 2.588 to 23.03 Ma) at its random age, 6.06 Ma: crown Cetacea 54.5 (50.4-58.5), chains 54.5 54.4
+Breaking the ties among equal fossil ages (54 different ages for 448 fossils) changes little: crown Cetacea 89.8 to 91.2 in six runs.
