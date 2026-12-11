@@ -34,3 +34,23 @@ Speed (100 million proposals, 200,000 burn-in, best of 3 runs; seconds of CPU ti
 Cache check (--check-every-step: every cached term recomputed after every proposal): no error.
   n1200: 15 runs (5 clocks x no shifts, 2 shifts, 3 shifts), 5,000 burn-in + 5,000 proposals each
   n1200 and n2400 from the automatic starting tree: exp clock, 1,000 burn-in + 5,000 proposals
+
+Error by node age (scripts/plot_large_trees.py; both chains together):
+n1200: 1152 nodes; mean error 4.32 Myr; true age in the 95% interval 91.1%
+  node age (Ma)  nodes  mean error (Myr)  mean signed error (Myr)  median error (% of age)  true age in 95% interval (%)
+     0-2    133  1.25  +1.08  108.0  88.0
+     2-5    138  2.35  +1.87  56.3  90.6
+    5-10    173  3.19  +2.08  34.6  91.9
+   10-20    245  4.24  +1.86  23.7  94.7
+   20-40    254  5.33  +1.91  16.1  91.7
+   40-80    168  6.59  +2.75  10.3  91.1
+     >80     41  10.47  +6.11  9.6  73.2
+n2400: 2477 nodes; mean error 4.08 Myr; true age in the 95% interval 93.3%
+  node age (Ma)  nodes  mean error (Myr)  mean signed error (Myr)  median error (% of age)  true age in 95% interval (%)
+     0-2    251  1.08  +0.89  77.3  89.6
+     2-5    297  2.33  +1.66  52.0  92.3
+    5-10    400  3.21  +1.72  37.1  94.2
+   10-20    557  4.29  +1.65  24.8  93.9
+   20-40    515  5.45  +1.03  16.1  94.8
+   40-80    379  5.85  +1.30  8.7  92.6
+     >80     78  5.80  +2.16  4.6  92.3
