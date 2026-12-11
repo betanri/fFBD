@@ -295,7 +295,7 @@ Four of the first nine runs had one quantity below the Bonferroni threshold (0.0
 
 The validity checks are the same for x and x', so the move is reversible on the support. The tuning of w stops at the end of burn-in.
 
-**Default output unchanged.** `scripts/default_unchanged.sh` ran the previous release (main 54b7ea4) and this build without the flag, with the same seeds: every clock, four example inputs, control mode, no data, `--fix-fbd`, estimated shift times, rate diffusion, heated chains, stepping-stone, and checkpoint and resume. Log, tree, stepping-stone and printed output were byte-identical in all 17 cases. So every other result in this file holds for a default run.
+**Default output unchanged.** `scripts/default_unchanged.sh` ran the previous release (main 53ece69) and this build without the flag, with the same seeds: every clock, four example inputs, control mode, no data, `--fix-fbd`, estimated shift times, rate diffusion, heated chains, stepping-stone, and checkpoint and resume. Log, tree, stepping-stone and printed output were byte-identical in all 17 cases. So every other result in this file holds for a default run.
 
 **Code checks.** Cache check after every proposal with the flag on: 4 example inputs (root and origin conditioning) x 5 clocks, control mode, `--fix-fbd`, no data, estimated shift times and heated chains; restart from a checkpoint byte-identical (`tests/run_tests.sh`, part 8).
 
@@ -444,7 +444,7 @@ Left: coverage of the 95% interval by true node age (target 0.95). Right: median
 
 | Method | Version | Settings |
 |---|---|---|
-| fFBD | commit 39c8391 (20 Nov 2026) | The clock was chosen by stepping-stone marginal likelihood among `exp`, `ln`, `gam`, `igr` and `acln` (2 seeds each). Then 2 chains of 500 million proposals were run with the best clock. If the root-age ESS was under 200 in either chain, both were rerun with 2 billion. Branch-length standard errors used the SE rule, sqrt(b / 1000) with a floor of 1 / 1000. Ages are posterior means. |
+| fFBD | commit ac4403e (20 Nov 2026) | The clock was chosen by stepping-stone marginal likelihood among `exp`, `ln`, `gam`, `igr` and `acln` (2 seeds each). Then 2 chains of 500 million proposals were run with the best clock. If the root-age ESS was under 200 in either chain, both were rerun with 2 billion. Branch-length standard errors used the SE rule, sqrt(b / 1000) with a floor of 1 / 1000. Ages are posterior means. |
 | RelTime | MEGA 10.2.6 | Default settings. |
 | treePL | 1.0 | Smoothing chosen by leave-one-out cross-validation. |
 | chronos, 4 models | ape 5.8.1 | Clock, discrete (2, 3 or 5 rate categories), correlated and relaxed. Lambda 0.01 to 100; the tree with the best fit score was kept. Each model is scored as a separate method. |
