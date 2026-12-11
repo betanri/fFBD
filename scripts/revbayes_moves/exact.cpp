@@ -1,0 +1,37 @@
+// exact.cpp: the FBD answer for the cases of make.py by importance sampling (independent draws, no MCMC). Living node ages are drawn uniformly in their order;
+// The fossils are added from the youngest to the oldest (an older one can be the ancestor of a younger one, never the reverse), so every tree is made in exactly one way.
+// Each is added on one of the allowed branches, as a sampled ancestor (weight psi) or at an age p above its own (weight psi E(a)/D(a) 2 lambda D(p)); the product of the totals is the weight of the draw.
+#include <cstdio>
+#include <cmath>
+#include <vector>
+#include <string>
+#include <random>
+#include <map>
+#include <set>
+#include <array>
+using namespace std; typedef unsigned U;
+const double lam=.1,mu=.05,psi=.05,rho=.5,T=20; double A,B; const int G=20000; vector<double> cum(G+1);
+double D(double t){double e=exp(-A*t),q=1+B+e*(1-B);return 4*e/(q*q);} double E(double t){double e=exp(-A*t);return (lam+mu+psi-A*(1+B-e*(1-B))/(1+B+e*(1-B)))/(2*lam);}
+double I(double t){double x=t/T*G;int i=min(G-1,(int)x);return cum[i]+(x-i)*(cum[i+1]-cum[i]);}
+double inv(double c){int lo=0,hi=G;while(hi-lo>1){int m=(lo+hi)/2;(cum[m]<=c?lo:hi)=m;}return (lo+(c-cum[lo])/(cum[hi]-cum[lo]))*T/G;}
+struct N{double a;U s;int p,c0,c1;};
+int main(int c,char**v){ A=sqrt((lam-mu-psi)*(lam-mu-psi)+4*lam*psi);B=((2*rho-1)*lam+mu+psi)/A; for(int i=0;i<G;i++)cum[i+1]=cum[i]+T/G/6*(D(i*T/G)+4*D((i+.5)*T/G)+D((i+1)*T/G));
+ struct C{string n;vector<double>f;vector<pair<U,U>>k;}; // constraint: living mask, fossil mask (bit 5+i)
+ const U a=1,b=2,cc=4,d=8,e=16; auto F=[](initializer_list<int>l){U m=0;for(int i:l)m|=1u<<(4+i);return m;};
+ vector<C> X={{"one_wide",{5},{{a|b,F({1})}}},{"two",{5,7},{{a|b,F({1,2})}}},{"two_old",{5,12},{{a|b|cc,F({1,2})}}},{"nested",{5,12},{{a|b,F({1})},{a|b|cc,F({1,2})}}},
+ {"four",{3,5,7,12},{{a|b|cc,F({1,2,3,4})}}},{"six",{3,5,6,7,8,12},{{a|b|cc,F({1,2,4,6})},{d|e,F({3,5})}}},{"single2",{5,7},{{a,F({1,2})}}}};
+ mt19937_64 g(atoi(v[1])); uniform_real_distribution<double> u(0,1); long M=atol(v[2]);
+ for(auto&x:X){ const int BT=50; vector<array<double,5>> bt(BT,{0,0,0,0,0}); double s2=0,s1=0;
+  for(long r=0;r<M;r++){ double ABC=T*u(g),AB=ABC*u(g),DE=T*u(g); double w=ABC*D(ABC)*D(AB)*D(DE); // uniform AB below ABC: density 1/ABC
+   vector<N> t={{0,a,-1,-1,-1},{0,b,-1,-1,-1},{0,cc,-1,-1,-1},{0,d,-1,-1,-1},{0,e,-1,-1,-1}}; auto J=[&](double ag,int i,int j){t.push_back({ag,t[i].s|t[j].s,-1,i,j});int k=t.size()-1;t[i].p=t[j].p=k;return k;};
+   int q=J(AB,0,1);q=J(ABC,q,2);int z=J(DE,3,4);J(T,q,z); U in=31; int nsa=0;
+   for(size_t f=0;f<x.f.size();f++){ U bit=1u<<(5+f); double af=x.f[f]; vector<int> ok;
+    for(int i=0;i<(int)t.size();i++){ if(t[i].p<0||t[t[i].p].a<=af)continue; bool good=true;
+     for(auto&k:x.k){U m=(k.first|k.second)&in; bool sub=(t[i].s&~m)==0; if(k.second&bit){if(!sub)good=false;} else if(sub&&t[i].s!=m)good=false;} if(good)ok.push_back(i);}
+    double cf=psi*E(af)/D(af)*2*lam,W=0; vector<double> w1,w2; for(int i:ok){double lo=max(af,t[i].a),hi=t[t[i].p].a;w1.push_back(t[i].a<af?psi:0);w2.push_back(cf*(I(hi)-I(lo)));W+=w1.back()+w2.back();}
+    w*=W; if(W<=0)break; double y=u(g)*W; int k=0;bool sa=false;double p=af; for(;k<(int)ok.size();k++){if(y<w1[k]){sa=true;break;}y-=w1[k];if(y<w2[k])break;y-=w2[k];} if(k==(int)ok.size())k--;
+    int i=ok[k]; if(!sa){double lo=max(af,t[i].a);p=inv(I(lo)+min(y,w2[k])/cf);} else nsa++;
+    int pa=t[i].p; t.push_back({af,bit,-1,-1,-1});int tf=t.size()-1; t.push_back({p,t[i].s|bit,pa,i,tf});int nn=t.size()-1; (t[pa].c0==i?t[pa].c0:t[pa].c1)=nn;t[i].p=t[tf].p=nn; for(int j=pa;j>=0;j=t[j].p)t[j].s|=bit; in|=bit; }
+   int k=r*BT/M; bt[k][0]+=w;bt[k][1]+=w*AB;bt[k][2]+=w*ABC;bt[k][3]+=w*DE;bt[k][4]+=w*nsa; s1+=w;s2+=w*w; }
+  const char*nm[]={"","n_AB","n_ABC","n_DE","sa"}; for(int j=1;j<5;j++){double S=0,W=0;for(auto&y:bt){S+=y[j];W+=y[0];}double m=S/W,va=0;for(auto&y:bt)va+=(y[j]/y[0]-m)*(y[j]/y[0]-m);printf("%s\t%s\t%.5f\t%.5f\n",x.n.c_str(),nm[j],m,sqrt(va/(BT-1)/BT));}
+  fprintf(stderr,"%s effective draws %.0f\n",x.n.c_str(),s1*s1/s2); } }

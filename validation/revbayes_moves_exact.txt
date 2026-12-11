@@ -1,0 +1,39 @@
+Test 3b, 10 December 2026. Age of nodes AB, ABC and DE and number of sampled ancestors: program / exact answer, and z score (Monte Carlo errors of both).
+RevBayes 1.3.2, 2 chains of 200,000 generations; fFBD 100 million proposals. pt: fossil at one age; rng: within 0.0001 My of it.
+Last word: all = every move on; narrow, nni, fnpr, beta = that move off; onlynarrow, onlynni, onlyfnpr = the only tree-swap move left on.
+
+one_wide	fFBD	n_AB 5.211/5.209 z +0.1 | n_ABC 11.679/11.652 z +1.4 | n_DE 6.184/6.209 z -1.1 | sa 0.789/0.788 z +0.5
+one_wide	RevBayes pt all	n_AB 5.233/5.209 z +0.8 | n_ABC 11.678/11.652 z +1.2 | n_DE 6.211/6.209 z +0.1 | sa 0.787/0.788 z -0.7
+one_wide	RevBayes rng all	n_AB 5.239/5.209 z +1.1 | n_ABC 11.682/11.652 z +1.4 | n_DE 6.211/6.209 z +0.1 | sa 0.789/0.788 z +1.1
+two	fFBD	n_AB 6.651/6.642 z +0.5 | n_ABC 13.263/13.282 z -1.1 | n_DE 6.211/6.212 z -0.0 | sa 1.494/1.499 z -1.5
+two	RevBayes pt all	n_AB 6.668/6.642 z +0.7 | n_ABC 13.305/13.282 z +1.3 | n_DE 6.242/6.212 z +1.7 | sa 1.496/1.499 z -1.0
+two	RevBayes rng all	n_AB 6.668/6.642 z +0.7 | n_ABC 13.314/13.282 z +1.8 | n_DE 6.226/6.212 z +0.8 | sa 1.498/1.499 z -0.3
+two_old	fFBD	n_AB 4.870/4.849 z +1.6 | n_ABC 11.503/11.508 z -0.3 | n_DE 6.185/6.211 z -1.1 | sa 1.462/1.460 z +0.8
+two_old	RevBayes pt all	n_AB 4.816/4.849 z -1.3 | n_ABC 11.452/11.508 z -1.3 | n_DE 6.229/6.211 z +1.0 | sa 1.458/1.460 z -0.9
+two_old	RevBayes rng all	n_AB 4.838/4.849 z -0.4 | n_ABC 11.460/11.508 z -1.1 | n_DE 6.244/6.211 z +1.9 | sa 1.460/1.460 z +0.1
+nested	fFBD	n_AB 5.301/5.317 z -0.9 | n_ABC 12.593/12.617 z -1.5 | n_DE 6.157/6.210 z -2.5 | sa 1.553/1.555 z -0.7
+nested	RevBayes pt all	n_AB 5.368/5.317 z +1.7 | n_ABC 12.662/12.617 z +1.5 | n_DE 6.215/6.210 z +0.2 | sa 1.551/1.555 z -1.8
+nested	RevBayes rng all	n_AB 5.372/5.317 z +1.8 | n_ABC 12.664/12.617 z +1.5 | n_DE 6.213/6.210 z +0.2 | sa 1.551/1.555 z -1.6
+four	fFBD	n_AB 6.196/6.198 z -0.1 | n_ABC 12.969/12.952 z +0.6 | n_DE 6.195/6.213 z -0.9 | sa 2.713/2.710 z +0.8
+four	RevBayes pt all	n_AB 6.346/6.198 z +4.6 | n_ABC 13.098/12.952 z +4.8 | n_DE 6.220/6.213 z +0.3 | sa 2.699/2.710 z -3.1
+four	RevBayes pt beta	n_AB 6.436/6.198 z +7.8 | n_ABC 13.205/12.952 z +6.6 | n_DE 6.223/6.213 z +0.5 | sa 2.697/2.710 z -3.2
+four	RevBayes pt fnpr	n_AB 6.517/6.198 z +5.1 | n_ABC 13.250/12.952 z +5.0 | n_DE 6.225/6.213 z +0.6 | sa 2.698/2.710 z -2.2
+four	RevBayes pt narrow	n_AB 6.411/6.198 z +5.8 | n_ABC 13.187/12.952 z +6.2 | n_DE 6.204/6.213 z -0.5 | sa 2.696/2.710 z -3.2
+four	RevBayes pt nni	n_AB 6.185/6.198 z -0.4 | n_ABC 12.960/12.952 z +0.2 | n_DE 6.219/6.213 z +0.3 | sa 2.705/2.710 z -1.1
+four	RevBayes pt onlyfnpr	n_AB 6.212/6.198 z +0.4 | n_ABC 12.966/12.952 z +0.3 | n_DE 6.221/6.213 z +0.4 | sa 2.708/2.710 z -0.3
+four	RevBayes pt onlynarrow	n_AB 6.191/6.198 z -0.1 | n_ABC 12.945/12.952 z -0.1 | n_DE 6.228/6.213 z +0.8 | sa 2.708/2.710 z -0.2
+four	RevBayes pt onlynni	n_AB 6.540/6.198 z +4.0 | n_ABC 13.286/12.952 z +5.4 | n_DE 6.232/6.213 z +0.8 | sa 2.708/2.710 z -0.3
+four	RevBayes rng all	n_AB 6.481/6.198 z +8.0 | n_ABC 13.233/12.952 z +7.0 | n_DE 6.211/6.213 z -0.1 | sa 2.693/2.710 z -3.7
+six	fFBD	n_AB 6.195/6.198 z -0.1 | n_ABC 12.950/12.948 z +0.1 | n_DE 8.792/8.803 z -0.4 | sa 4.062/4.068 z -1.1
+six	RevBayes pt all	n_AB 6.365/6.198 z +4.1 | n_ABC 13.175/12.948 z +4.7 | n_DE 8.768/8.803 z -0.6 | sa 4.051/4.068 z -2.8
+six	RevBayes pt beta	n_AB 6.394/6.198 z +4.4 | n_ABC 13.199/12.948 z +6.2 | n_DE 8.789/8.803 z -0.2 | sa 4.052/4.068 z -2.7
+six	RevBayes pt fnpr	n_AB 6.472/6.198 z +4.5 | n_ABC 13.275/12.948 z +5.9 | n_DE 8.783/8.803 z -0.3 | sa 4.052/4.068 z -2.0
+six	RevBayes pt narrow	n_AB 6.365/6.198 z +4.5 | n_ABC 13.179/12.948 z +6.0 | n_DE 8.827/8.803 z +0.4 | sa 4.055/4.068 z -2.2
+six	RevBayes pt nni	n_AB 6.159/6.198 z -0.9 | n_ABC 12.901/12.948 z -1.0 | n_DE 8.968/8.803 z +2.8 | sa 4.064/4.068 z -1.0
+six	RevBayes pt onlyfnpr	n_AB 6.162/6.198 z -0.7 | n_ABC 12.905/12.948 z -0.7 | n_DE 8.784/8.803 z -0.2 | sa 4.075/4.068 z +1.0
+six	RevBayes pt onlynarrow	n_AB 6.248/6.198 z +0.6 | n_ABC 12.950/12.948 z +0.0 | n_DE 8.874/8.803 z +0.8 | sa 4.072/4.068 z +0.4
+six	RevBayes pt onlynni	n_AB 6.527/6.198 z +3.6 | n_ABC 13.248/12.948 z +3.8 | n_DE 8.729/8.803 z -1.0 | sa 4.072/4.068 z +0.3
+six	RevBayes rng all	n_AB 6.317/6.198 z +2.6 | n_ABC 13.175/12.948 z +4.4 | n_DE 8.808/8.803 z +0.1 | sa 4.047/4.068 z -3.8
+single2	fFBD	n_AB 10.288/10.275 z +1.0 | n_ABC 14.041/14.042 z -0.1 | n_DE 6.189/6.208 z -0.9 | sa 1.568/1.569 z -0.4
+single2	RevBayes pt all	n_AB 10.283/10.275 z +0.5 | n_ABC 14.052/14.042 z +0.6 | n_DE 6.231/6.208 z +1.3 | sa 1.576/1.569 z +1.6
+single2	RevBayes rng all	n_AB 10.281/10.275 z +0.5 | n_ABC 14.041/14.042 z -0.1 | n_DE 6.224/6.208 z +0.8 | sa 1.574/1.569 z +1.1

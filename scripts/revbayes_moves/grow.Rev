@@ -1,0 +1,24 @@
+seed(seed_val)
+taxa <- readTaxonData("in/" + case + "_" + rg + ".tsv")
+root_age <- 20.0
+source("in/" + case + ".cons.Rev")
+fbd_dist = dnBDSTP(rootAge=root_age, lambda=0.1, mu=0.05, psi=0.05, rho=0.5, r=0, taxa=taxa)
+tr ~ dnConstrainedTopology(fbd_dist, constraints=cons, backbone=readTrees("in/back.nwk", treetype="clock")[1], initialTree=readTrees("in/" + case + ".nwk", treetype="clock")[1])
+moves = VectorMoves()
+moves.append( mvCollapseExpandFossilBranch(tr, root_age, weight=4.0) )
+moves.append( mvNodeTimeSlideUniform(tr, weight=4.0) )
+if (use_beta) { moves.append( mvNodeTimeSlideBeta(tr, delta=20.0, tune=TRUE, weight=4.0) ) }
+if (use_narrow) { moves.append( mvNarrow(tr, weight=4.0) ) }
+if (use_nni) { moves.append( mvNNI(tr, weight=4.0) ) }
+if (use_fnpr) { moves.append( mvFNPR(tr, weight=4.0) ) }
+n_AB := tmrca(tr, clade("A","B"))
+n_ABC := tmrca(tr, clade("A","B","C"))
+n_DE := tmrca(tr, clade("D","E"))
+sa := tr.numSampledAncestors()
+mymodel = model(tr)
+monitors = VectorMonitors()
+monitors.append( mnFile(filename=out + ".log", printgen=5, n_AB, n_ABC, n_DE, sa) )
+monitors.append( mnFile(filename=out + ".trees", printgen=100, tr) )
+mymcmc = mcmc(mymodel, monitors, moves)
+mymcmc.run(generations=200000)
+q()
