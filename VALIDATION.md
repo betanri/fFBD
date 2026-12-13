@@ -52,7 +52,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [Test 6a in one figure](#test-6a-in-one-figure)
     - [Test 6a by node age](#test-6a-by-node-age)
     - [Limits of test 6](#limits-of-test-6)
-    - [6b. UFBD (68 of 80 data sets done)](#6b-ufbd-68-of-80-data-sets-done)
+    - [6b. UFBD (79 of 80 data sets done)](#6b-ufbd-79-of-80-data-sets-done)
 - [7. What matters more than the shortcut](#7-what-matters-more-than-the-shortcut)
     - [7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages (running)](#7a-1000-genes-in-ffbd-against-23-genes-in-full-dna-fbd-with-known-true-ages-running)
     - [7b. The same data under another clock (planned on published data)](#7b-the-same-data-under-another-clock-planned-on-published-data)
@@ -100,7 +100,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 5g | The fossil records of 5b on 11 harder rate models | Simulated phylogram, 4 models from simulated DNA | fFBD lowest: 0.061 and 0.037, against 0.085 and 0.070 for MD-Cat |
 | | 5h | Poor fossils: the 10 minimum ages of 5a moved to 30 to 60% of the true age | Simulated phylogram | Root interval as in 5a: fFBD lowest at every level (0.025 to 0.029, against 0.035 to 0.037). Root minimum made poor too: fFBD lowest only at 60% |
 | 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.032 for the best MCMCtree setting; MrBayes being rerun |
-| | 6b | UFBD against fFBD on the same data | Simulated DNA | 68 of 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.71 and 4.32 Myr against 4.39 and 5.62 for UFBD's lognormal clock (its better one on average); with its own rule, 2.21 and 3.58 |
+| | 6b | UFBD against fFBD on the same data | Simulated DNA | 79 of 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.70 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.24 and 3.52 |
 | 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | Running |
 | | 7b | The same data under another clock | DNA and phylogram | Planned on published data |
 | | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; published data sets planned |
@@ -415,13 +415,13 @@ Full table: `validation/revbayes_moves_exact.txt`. To repeat it: `scripts/revbay
 - **Substitution model.** The same on both sides. Coding genes are partitioned by gene and codon position, then merged by ModelFinder; each subset has its own GTR+G4 model and rate multiplier. The vipers are also run with one model for all sites, to see what the partition changes.
 - **Scoring.** Two chains per program. Node-age medians and 95% intervals are compared node by node, next to the difference between the two DNA chains (`scripts/compare_dna_ffbd.py`). A DNA run counts only when its two chains agree.
 
-Status on 10 December 2026. Numbers will replace the placeholders as runs converge.
+Status on 13 December 2026. Numbers will replace the placeholders as runs converge.
 
 | Data set | Reference | Living species | Fossils | Sequence data | Full-DNA FBD | fFBD | Median difference | Chain noise |
 |---|---|---|---|---|---|---|---|---|
-| Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | submitted | rerun with fixed ages | [pending] | [pending] |
-| Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | submitted | rerun with fixed ages | [pending] | [pending] |
-| Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | submitted | rerun with fixed ages | [pending] | [pending] |
+| Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | done | done | +2.1% (7 of 7 nodes inside the DNA 95% HPD) | 1.1% |
+| Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | running (interim) | done | +1.4% (97 of 97) | 6.6% |
+| Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | running (interim) | done | -0.1% (97 of 97) | 1.9% |
 | Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | published (BEAST2) | done, strict clock | crown only, see below | not given |
 | Pines | Saladin et al. 2017 | 115 | 14 or 21 | 8 plastid genes, 5,866 sites | planned | planned | [pending] | [pending] |
 | New World monkeys | Silvestro et al. 2019 | 87 | 34 | 55 genes, 36,065 sites | planned | planned | [pending] | [pending] |
@@ -429,6 +429,12 @@ Status on 10 December 2026. Numbers will replace the placeholders as runs conver
 | Ants | Economo et al. 2018 | 512 to 679 | about 510 | 11 nuclear loci | not planned (size) | planned | [pending] | [pending] |
 
 Counts for data sets not yet run are from the papers and will be checked against the files.
+
+![fFBD against full-DNA FBD on published data](validation/ffbd_vs_dna_fbd_published.png)
+
+*Test 4a, bears and vipers.* Node-age medians of fFBD (vertical) against full-DNA FBD in RevBayes (horizontal), with 95% HPD intervals; dashed line: equal ages. Both programs got the same tree, fossils, fossil ages, constraints, sampling fraction, priors and exponential clock. 25% burn-in per chain, chains pooled. "Median difference" is the median over nodes of (fFBD - DNA) / DNA; "chain noise" is the median difference between the DNA chains. The two viper DNA runs are interim (still running, 1 to 2 days per chain so far). Root ages: bears 20.2 Ma in both; vipers 41.9 (DNA) and 41.2 (fFBD); vipers partitioned 46.0 and 45.6. Node table: `validation/ffbd_vs_dna_fbd_published.tsv`.
+
+UFBD (full sequence likelihood, the same tree, alignment, fossils and constraints) was started on bears, vipers (both models) and cetaceans on 13 December 2026, with both of its clocks.
 
 **Cetaceans: fFBD against the published full-DNA dates (11 December 2026).** Barido-Sottani et al. (2019) dated 87 living species with 448 fossils in BEAST2: full DNA, a strict clock, and the tree of living species estimated under clade constraints. They did it three times, with three ways to enter the fossil ages. Their text gives one age per analysis, that of crown Cetacea, without its interval. fFBD got the same 448 fossils, fossil ages and constraints, and a strict clock (`--clock ln --hyper-rate 100000 --init-hyper 0.001`, which makes all branch rates equal). Two chains per run; they agree within 0.6 Myr.
 
@@ -663,7 +669,7 @@ The root was treated in two ways:
 
 ![fFBD against phylogram-based node dating: tests 5c, 5g and 5h](validation/ffbd_vs_node_dating_extended.png)
 
-*Tests 5c, 5g and 5h.* Each point is the mean error of one method (lower is better). **Top row, test 5c:** the horizontal axis is the number of fossils per node of the tree (the figure calls a node an MRCA, the most recent common ancestor of a group). Each line joins 100%, 50% and 25% of the species kept (left to right) with the same fossils; each point is the mean of 40 data sets (10 trees x 4 rate models), scored on the same nodes (those of the 25%-species tree, 22 to 29 per tree). In each panel the lines on the left have sparse fossils and those on the right dense fossils. fFBD (blue) drops from sparse to dense; the node-dating methods do not. **Bottom row, tests 5g and 5h:** all species kept, error on all nodes. Each point is the mean over the data sets where every method shown has a result (counts at the top of each panel). *5g:* 11 harder rate models on 5 trees; the line joins sparse to dense fossils. *5h:* every minimum age moved to the share of the true node age on the horizontal axis (10 per tree); the root interval kept as in test 5a (second panel) or its minimum moved down too (third panel). With the root minimum poor too, 13 fFBD runs (all `acln`) stayed under the convergence check after 80 billion proposals and are included (8 of them in the data sets compared). fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
+*Tests 5c, 5g and 5h.* Each point is the mean error of one method (lower is better). **Top row, test 5c:** the horizontal axis is the number of fossils per node of the tree (the figure calls a node an MRCA, the most recent common ancestor of a group). Each line joins 100%, 50% and 25% of the species kept (left to right) with the same fossils; each point is the mean of 40 data sets (10 trees x 4 rate models), scored on the same nodes (those of the 25%-species tree, 22 to 29 per tree). In each panel the lines on the left have sparse fossils and those on the right dense fossils. fFBD (blue) drops from sparse to dense; the node-dating methods do not. **Bottom row, tests 5g and 5h:** all species kept, error on all nodes. Each point is the mean over the data sets where every method shown has a result (counts at the top of each panel). *5g:* 11 harder rate models on 5 trees; the line joins sparse to dense fossils. *5h:* every minimum age moved to the share of the true node age on the horizontal axis (10 per tree); the root interval kept as in test 5a (second panel) or its minimum moved down too (third panel). With the root minimum poor too, 13 fFBD runs (all `acln`) stayed under the convergence check after 80 billion proposals and are included (8 of them in the data sets compared). fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock). **UFBD** (orange, dashed; test 6b's program, run here on the same phylograms with a diagonal Hessian) is drawn in 5c and 5g with both of its clocks, on the data sets where both clocks finished (578 of 588; 5g: 52 of 55 sparse, 48 of 55 dense). UFBD had about 1.5 to 3 times fFBD's error in every panel. UFBD was not run on 5h.
 
 ### Limits of test 5
 
@@ -755,11 +761,13 @@ fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, 
 
 ![fFBD against Bayesian node dating from the DNA](validation/ffbd_vs_dna_node_dating.png)
 
-*Test 6a.* **Left:** mean error on all nodes (lower is better) for every method, with sparse and dense fossil records; the horizontal axis is the number of fossils per node of the tree (MRCA). Each point is the mean over the data sets where every method has a passed result (counts at the top). MCMCtree (purple) and MrBayes (teal) ran on the alignment; fFBD (blue) and the phylogram-based methods ran on the phylogram that IQ-TREE estimated from it. **Right:** the share of nodes whose true age lies inside the 95% interval, for the methods that give intervals; the dashed line is the 95% target. MrBayes with the tight prior is not drawn: it passed on only 22 and 23 of the 40 data sets, and drawing it would cut the data sets compared to 17 and 17. fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
+*Test 6a.* **Left:** mean error on all nodes (lower is better) for every method, with sparse and dense fossil records; the horizontal axis is the number of fossils per node of the tree (MRCA). Each point is the mean over the data sets where every method has a passed result (counts at the top). MCMCtree (purple) and MrBayes (teal) ran on the alignment; fFBD (blue) and the phylogram-based methods ran on the phylogram that IQ-TREE estimated from it. UFBD (orange, test 6b) and fFBD with UFBD's fossil rule (blue, dashed) are drawn too. **Right:** the share of nodes whose true age lies inside the 95% interval, for the methods that give intervals; the dashed line is the 95% target. MrBayes with the tight prior is not drawn: too few of its runs passed. fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
+
+**Interim figures (13 December 2026).** The three test 6a figures (this one, the one below and `ffbd_vs_dna_true_vs_estimated.png`) now use MCMCtree and MrBayes from the corrected-prior rerun (all 320 MCMCtree runs and 140 of 160 MrBayes runs collected; 4 MrBayes runs still running) and add UFBD from test 6b. Data sets compared: 18 sparse and 20 dense, those where every method drawn has a passed result (`validation/ffbd_vs_dna_node_dating_with_ufbd.csv`). The tables above and below are still from the first run and will be replaced when the rerun ends. fFBD stays the most accurate method with both fossil densities (0.029 and 0.022, against 0.037 and 0.030 for the best MCMCtree setting and 0.039 and 0.031 for MrBayes loose), with the highest interval coverage (88 and 89%).
 
 ### Test 6a by node age
 
-Mean error in Myr, with the median error as a percentage of the true age in brackets (root at 100 Ma; the root itself is left out). Data sets where every method shown has a passed run: 32 with sparse and 23 with dense fossils. MrBayes is left out until its rerun. Nodes per column: 622, 480, 731, 985, 403, 48 (sparse) and 446, 319, 578, 684, 273, 41 (dense); nodes of the same tree under different rate models are not independent.
+Mean error in Myr, with the median error as a percentage of the true age in brackets (root at 100 Ma; the root itself is left out). In the table, data sets where every method shown has a passed run: 32 with sparse and 23 with dense fossils (first run; MrBayes left out). The figure is the interim version described above, with MrBayes, UFBD and the rerun. Nodes per column: 622, 480, 731, 985, 403, 48 (sparse) and 446, 319, 578, 684, 273, 41 (dense); nodes of the same tree under different rate models are not independent.
 
 | Fossils | Method | 0-5 Ma | 5-10 | 10-20 | 20-40 | 40-60 | 60-100 |
 |---|---|---|---|---|---|---|---|
@@ -803,7 +811,7 @@ Result files (in `validation/`):
 | `ffbd_vs_dna_true_vs_estimated.png` | Test 6a: estimated against true age of every node, per method (sparse fossils) |
 | `ffbd_vs_dna_error_by_age.png`, `ffbd_vs_dna_error_by_age.csv` | Test 6a: error, relative error and interval coverage by node age |
 
-### 6b. UFBD (68 of 80 data sets done)
+### 6b. UFBD (79 of 80 data sets done)
 
 *Data: simulated alignments, with known true ages.* UFBD 0.1.7 (Lim et al. 2026) dates a fixed tree under the FBD process with the fossil placements integrated out. It is run on the 80 data sets of test 6a.
 
@@ -814,19 +822,19 @@ Result files (in `validation/`):
 - **Runs:** 4 chains, stopped by UFBD's own rule (R-hat at most 1.01, bulk and tail effective sample size at least 400).
 - **Large tree:** the tree of test 8a with 1,153 living species and 599 fossils, with the branch lengths and errors that fFBD got (a diagonal Hessian), for speed.
 
-Result (interim: 68 of 80 data sets; UFBD is still running on 12, and on the large tree). Mean error of node ages in Myr, mean over 34 data sets per fossil level:
+Result (13 December 2026: 79 of 80 data sets; on the 80th UFBD did not finish with both clocks; the large tree is still running). Mean error of node ages in Myr, mean over 39 (dense) and 40 (sparse) data sets:
 
 | Method | Dense fossils | Sparse fossils | 95% coverage (dense, sparse) |
 |---|---|---|---|
-| UFBD, autocorrelated clock | 4.72 | 5.93 | 75%, 79% |
-| UFBD, lognormal clock | 4.39 | 5.62 | 77%, 78% |
-| fFBD with UFBD's fossil rule | 3.71 | 4.32 | 81%, 86% |
-| fFBD | 2.21 | 3.58 | 92%, 89% |
+| UFBD, autocorrelated clock | 4.64 | 5.67 | 73%, 78% |
+| UFBD, lognormal clock | 4.36 | 5.43 | 75%, 76% |
+| fFBD with UFBD's fossil rule | 3.70 | 4.25 | 79%, 84% |
+| fFBD | 2.24 | 3.52 | 90%, 87% |
 
-- **Like for like, fFBD is more accurate.** With UFBD's fossil rule, fFBD had the lower error in 27 and 26 of 34 data sets against UFBD's lognormal clock, and in 31 and 29 against its autocorrelated clock. UFBD's ages were too old on average (by 3.6 to 5.2 Myr, against 3.1 and 3.5 for fFBD with the same rule).
-- **Most of the gap is the clock choice.** UFBD does not compare clocks. Taking its better clock for each data set after seeing the true ages leaves fFBD ahead by only 0.09 and 0.13 Myr.
-- **fFBD's own rule adds a lot.** Keeping other fossils out of a clade cut the error by a further 1.50 and 0.74 Myr. This is real information when the clade assignments are right.
-- **Mixing.** The four chains of fFBD with UFBD's rule agree less well than fFBD's normal runs (largest spread of the chain means at any node: median 0.26 posterior standard deviations, worst 1.14). Keeping only the data sets under 0.3 or 0.5 gives the same picture.
+- **Like for like, fFBD is more accurate.** With UFBD's fossil rule, fFBD had the lower error in 32 of 39 and 31 of 40 data sets against UFBD's lognormal clock, and in 36 of 39 and 33 of 40 against its autocorrelated clock. UFBD's ages were too old on average (by 3.6 to 5.0 Myr, against 3.1 and 3.4 for fFBD with the same rule).
+- **Most of the gap is the clock choice.** UFBD does not compare clocks. Taking its better clock for each data set after seeing the true ages leaves fFBD ahead by only 0.14 and 0.13 Myr.
+- **fFBD's own rule adds a lot.** Keeping other fossils out of a clade cut the error by a further 1.46 and 0.73 Myr. This is real information when the clade assignments are right.
+- **Mixing.** The four chains of fFBD with UFBD's rule agree less well than fFBD's normal runs (largest spread of the chain means at any node: median 0.26 posterior standard deviations, worst 1.15; 48 of 79 data sets under 0.3).
 
 Numbers: [`validation/ufbd_vs_ffbd.txt`](validation/ufbd_vs_ffbd.txt).
 
