@@ -114,7 +114,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | 5 | Is fFBD more accurate than other phylogram-based dating methods (RelTime, treePL, chronos, MD-Cat)? | **Yes on average, on simulated trees, but not under every rate model.** fFBD had the lowest mean error of the eight methods in every test. Its age error was 1.5 to 1.8 times smaller than the best of the other seven with few fossils, and 2.6 to 3.5 times smaller with many. With only 10 calibrations, MD-Cat did as well or better when rates fell into a few discrete classes or jumped at each speciation. With poor fossils fFBD needs a sound root interval. |
 | 6 | Is fFBD, from a phylogram, as accurate as Bayesian node dating from the DNA (MCMCtree, MrBayes)? | **Yes, on simulated DNA.** fFBD had a lower age error than MCMCtree in all four settings tried (0.032 and 0.022 with sparse and dense fossils, against 0.036 and 0.032 for the best setting), and its 95% intervals held the true age more often (87 to 90% of nodes, against 64 to 84%). On nodes younger than about 5 Ma, MCMCtree with a tight prior was as accurate or slightly better. MrBayes is **being rerun** (our node prior was unfair to it). UFBD, another fast FBD program, had a higher error than fFBD on all 80 data sets (4.36 and 5.43 Myr with its lognormal clock, its better one on average, against 2.23 and 3.52; 3.69 and 4.25 when fFBD uses UFBD's looser fossil rule). |
 | | **What else changes the dates, and is it practical?** | |
-| 7 | Which choices change the dates most? | **How the branch lengths are estimated.** On simulated DNA, partitioning them improved the dates more than adding genes did. A direct test of 1,000 genes in fFBD against 23 genes in full-DNA FBD is **running**. |
+| 7 | Which choices change the dates most? | **How the branch lengths are estimated.** On simulated DNA, partitioning them improved the dates more than adding genes did. In a direct test (interim, 14 of 26 trees), fFBD on 1,000 genes and full-DNA FBD on 23 genes were equally accurate; under the exponential clock the clock, not the data, set the error. |
 | 8 | Does it converge and stay fast on trees of thousands of species? | **Yes, on simulated trees.** Two chains from different starting trees agree at 1,153 and 2,478 living species, in about half an hour each on a laptop core. Doubling the tree made each proposal only 4% slower. |
 | | **Does the rate diffusion model work for dating?** | |
 | 9 | Does the rate diffusion model change the dates or the fossil placements? | **No.** On 60 simulated trees, dates and fossil placements were as accurate as with constant rates or independent intervals, and marginal likelihood picked diffusion where speciation truly changed. Using it to test the rise and fall of clades is on [its own page](RISE_AND_FALL.md). |
@@ -766,7 +766,7 @@ Two harder tests followed:
 
 **Answer.**
 
-- **7a.** [pending]
+- **7a. Interim, 14 of 26 trees: a tie.** fFBD on 1,000 genes and RevBayes on 23 genes, both by gene, date the nodes equally well (4.89 and 4.75 Myr mean error; paired difference -0.07 Myr where the RevBayes chains agree). Exact branch lengths do no better (4.94), so under the exponential clock the error comes from the clock, not the data. fFBD takes under a minute per chain; RevBayes chains ran 48 hours and disagreed on 3 of 14 trees. Numbers: [`validation/t7a_interim.txt`](validation/t7a_interim.txt).
 - **7b.** [pending]
 - **7c. The clock can be chosen from the phylogram.** On the simulated data of question 5, fFBD chose its autocorrelated clock in 111 of 120 data sets with autocorrelated rates, and an uncorrelated clock in 239 of 240 with uncorrelated or discrete rates. On the bears, three clocks tie (IGR, autocorrelated lognormal, lognormal) and beat gamma by about 2.5 and exponential by about 3.5 log units. Published data sets: [pending].
 - **7d.** [pending]
@@ -849,7 +849,7 @@ Full-DNA FBD is slow, and that forces three compromises in practice. fFBD remove
 - **Full-DNA FBD in practice** is run on a few dozen genes or fewer, because the likelihood of the whole alignment is recomputed at every step.
 - **fFBD** reads the DNA only once, as branch lengths, so those can come from every gene of a genome-scale data set, under a partitioned or mixture model, at no cost to the dating.
 - **What tests 7e and 7f show.** With known true ages and one model for all genes, 1,000 genes give more accurate dates than 23 on 63% of nodes, but the gain is small. Fitting the branch lengths gene by gene helps more than adding genes, and leaves little for more genes to add.
-- **What test 7a will show.** Whether fFBD on 1,000 genes beats full-DNA FBD on 23 genes when the true ages are known: [pending].
+- **What test 7a shows (interim, 14 of 26 trees).** fFBD on 1,000 genes and full-DNA FBD on 23 genes are equally accurate when the true ages are known; under the exponential clock neither more genes nor exact branch lengths help much.
 
 **2. The clock chosen by fit, not by habit.**
 
@@ -890,7 +890,7 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 5g, 5h | Not in this repository (the same simulation pipeline) | `ffbd_vs_node_dating_extended.csv`, `ffbd_vs_node_dating_extended_per_dataset.csv`, `ffbd_vs_node_dating_extended.png` |
 | 6a | Not in this repository (the same simulation pipeline) | `ffbd_vs_dna_node_dating.csv`, `ffbd_vs_dna_node_dating_per_dataset.csv`, `ffbd_vs_dna_node_dating.png`, `ffbd_vs_dna_true_vs_estimated.png`, `ffbd_vs_dna_error_by_age.png`, `ffbd_vs_dna_error_by_age.csv` |
 | 6b | To be added with the runs | `ufbd_vs_ffbd.txt` (80 data sets) |
-| 7a | `make_genes.sh`, `sim_genes.py`, `fish_fast.py`, `dna_fbd.Rev` | [pending] |
+| 7a | `make_genes.sh`, `sim_genes.py`, `fish_fast.py`, `dna_fbd.Rev`, `ffbd_arms_pt.sh`, `score_7a.py` | `t7a_interim.txt` (14 of 26 trees) |
 | 7b | To be added with the runs | [pending] |
 | 7c | `ffbd --clock C --ss K`; `clock_density_check.py` | `clock_checks.txt` |
 | 7e | `sim_genes.py`, `sim_genes_summary.py` | `sim_genes_100reps.txt` |
