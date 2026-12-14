@@ -1,26 +1,25 @@
-Test 6b. UFBD 0.1.7 against fFBD on the simulated-DNA data sets of test 6a (13 December 2026: 79 of 80 data sets; on the 80th UFBD
-did not finish with both clocks)
+Test 6b. UFBD 0.1.7 against fFBD on the simulated-DNA data sets of test 6a (14 December 2026: all 80 data sets)
 
-Mean |error| of node ages (Myr), mean over data sets (39 dense, 40 sparse), about 104 nodes per data set.
+Mean |error| of node ages (Myr), mean over data sets (40 dense, 40 sparse), about 104 nodes per data set.
 Coverage = share of nodes whose true age is inside the 95% interval.
 
 level   method                     error  signed  coverage  width
-dense   UFBD autocorrelated (gbm)   4.64   +4.15     73%    13.3
-dense   UFBD lognormal (ucln)       4.36   +3.63     75%    13.2
-dense   fFBD, UFBD's fossil rule    3.70   +3.09     79%    12.5
-dense   fFBD                        2.24   +0.82     90%     9.9
+dense   UFBD autocorrelated (gbm)   4.63   +4.15     73%    13.2
+dense   UFBD lognormal (ucln)       4.36   +3.64     74%    13.1
+dense   fFBD, UFBD's fossil rule    3.69   +3.08     78%    12.4
+dense   fFBD                        2.23   +0.82     90%     9.8
 sparse  UFBD autocorrelated (gbm)   5.67   +4.95     78%    17.8
 sparse  UFBD lognormal (ucln)       5.43   +4.37     76%    16.6
 sparse  fFBD, UFBD's fossil rule    4.25   +3.43     84%    16.1
 sparse  fFBD                        3.52   +2.31     87%    14.9
 
 Per data set, fFBD with UFBD's fossil rule had the lower error:
-  dense:  32 of 39 against UFBD ucln (+0.66 Myr, se 0.16), 36 of 39 against UFBD gbm (+0.94, se 0.16)
+  dense:  33 of 40 against UFBD ucln (+0.67 Myr, se 0.16), 37 of 40 against UFBD gbm (+0.94, se 0.16)
   sparse: 31 of 40 against UFBD ucln (+1.18 Myr, se 0.35), 33 of 40 against UFBD gbm (+1.42, se 0.28)
-  Against the better UFBD clock per data set, chosen after seeing the true ages: +0.14 (dense), +0.13 (sparse); fFBD lower in 29 of 39 and 24 of 40.
-fFBD's own rule against fFBD with UFBD's rule: -1.46 Myr (dense, se 0.12), -0.73 (sparse, se 0.14).
+  Against the better UFBD clock per data set, chosen after seeing the true ages: +0.16 (dense), +0.13 (sparse); fFBD lower in 30 of 40 and 24 of 40.
+fFBD's own rule against fFBD with UFBD's rule: -1.46 Myr (dense, se 0.11), -0.73 (sparse, se 0.14).
 
 UFBD's fossil rule: a fossil may attach anywhere in the total group of its clade, and other fossils may also enter the clade.
 fFBD's own rule also keeps other fossils out of the clade. fFBD was run with UFBD's rule in a test build (4 chains of 1e9 steps,
 10% burn-in, best-fit clock of test 6a). Mixing: largest spread of the chain means at any node, in posterior standard deviations,
-median 0.26 over data sets, worst 1.15; 48 of 79 data sets under 0.3.
+median 0.26 over data sets, worst 1.15; 49 of 80 data sets under 0.3.
