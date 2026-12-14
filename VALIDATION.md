@@ -101,7 +101,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 5h | Poor fossils: the 10 minimum ages of 5a moved to 30 to 60% of the true age | Simulated phylogram | Root interval as in 5a: fFBD lowest at every level (0.025 to 0.029, against 0.035 to 0.037). Root minimum made poor too: fFBD lowest only at 60% |
 | 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.032 for the best MCMCtree setting; MrBayes being rerun |
 | | 6b | UFBD against fFBD on the same data | Simulated DNA | All 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.69 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.23 and 3.52 |
-| 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | Running |
+| 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | Interim, 14 of 26 trees: a tie (fFBD on 1,000 genes -0.07 Myr against RevBayes on 23 genes where its chains agree); exact branch lengths do no better |
 | | 7b | The same data under another clock | DNA and phylogram | Planned on published data |
 | | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; published data sets planned |
 | | 7d | Sampling fraction (rho) | Phylogram | Planned on published data |
@@ -876,7 +876,23 @@ Numbers: [`validation/ufbd_vs_ffbd.txt`](validation/ufbd_vs_ffbd.txt).
 - **Bootstrap errors with one model per gene.** On the first tree (45 species), one nearly invariant gene got a relative rate of 258 (true value 0.1), and the total tree length varied by 40% among the bootstrap replicates of the 23 genes and by 12% for the 1,000 genes. The total length sets only the mean clock rate, but it made the branch errors about 7 and 11 times too large. All bootstrap arms therefore use `fish_fast.py table --same-length`, which scales each replicate to the length of the ML tree; the plain errors are also run, to show the difference. This was decided from the branch errors, before any dates of this test were seen.
 - The simulated genes have no codon structure, so one model per gene is the true scheme here.
 
-**Status: running (restarted 10 December 2026 with the corrected RevBayes script, test 4a).** Results: [pending].
+**Status: interim (14 December 2026), 14 of 26 trees; the other 12 wait for their 1,000-gene phylograms.** RevBayes: 4 chains per tree and model, each stopped at the 48-hour limit (6,500 to 23,000 generations). fFBD: 2 chains per arm, under a minute each. Arms 3 to 6: `scripts/ffbd_arms_pt.sh`; scoring: `scripts/score_7a.py`.
+
+| Arm | Mean error (Myr) | Signed | 95% coverage |
+|---|---|---|---|
+| 1 RevBayes, 23 genes, one model | 5.02 | +3.24 | 95% |
+| 2 RevBayes, 23 genes, by gene | 4.75 | +2.65 | 92% |
+| 3 fFBD, 23 genes, one model | 5.16 | +3.25 | 95% |
+| 4 fFBD, 23 genes, by gene | 4.89 | +2.65 | 96% |
+| 5 fFBD, 1,000 genes, one model | 5.03 | +2.96 | 96% |
+| 6 fFBD, 1,000 genes, by gene | 4.89 | +2.66 | 96% |
+| 7 fFBD, exact branch lengths | 4.94 | +2.61 | 96% |
+
+- **Main comparison (arm 6 against arm 2): a tie.** +0.13 Myr (se 0.16) over the 14 trees, fFBD lower on 7. On the 11 trees where the RevBayes chains agree (every node within 1 posterior standard deviation), -0.07 Myr (se 0.07), fFBD lower on 6.
+- **The clock sets the error here, not the data.** All arms are within 0.4 Myr, and exact branch lengths do no better than 23 genes. Under the exponential clock every branch has its own rate, so more sequence cannot pin down the ages.
+- **Cost.** fFBD needs under a minute per chain. RevBayes chains ran 48 hours and still disagreed on 3 of 14 trees (up to 3.5 standard deviations at a node).
+
+Numbers: [`validation/t7a_interim.txt`](validation/t7a_interim.txt).
 
 ### 7b. The same data under another clock (planned on published data)
 
