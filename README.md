@@ -616,7 +616,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
     | Data set | Reference | Living species | Fossils | Full-DNA FBD | fFBD | Difference |
     |---|---|---|---|---|---|---|
     | Bears | Heath et al. 2014 | 8 | 14 | root 20.2 Ma | 20.2 Ma | median node +2.1%; 7 of 7 nodes inside the DNA 95% HPD |
-    | Vipers, one model | Šmíd and Tolley 2019 | 98 | 28 | root 41.9 Ma (interim) | 41.2 Ma | median node +1.4%; 97 of 97 inside |
+    | Vipers, one model | Šmíd and Tolley 2019 | 98 | 28 | root 42.0 Ma (interim) | 41.2 Ma | median node +1.3%; 97 of 97 inside |
     | Vipers, 13 partitions | the same | 98 | 28 | root 46.0 Ma (interim) | 45.6 Ma | median node -0.1%; 97 of 97 inside |
     | Cetaceans, fossil ages within their ranges | Barido-Sottani et al. 2019 | 87 | 448 occurrences | crown 44 Ma (published, BEAST2) | 44.4 Ma | +1% |
     | Cetaceans, one random age per fossil | the same | 87 | 448 occurrences | 50 Ma (published) | 50.3 Ma | +1% |
@@ -629,6 +629,8 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
     ![fFBD against full-DNA FBD on published data](validation/ffbd_vs_dna_fbd_published.png)
 
     *Test 4a, bears and vipers.* Node-age medians of fFBD (vertical) against full-DNA FBD in RevBayes (horizontal), with 95% HPD intervals; dashed line: equal ages. Same tree, fossils, fossil ages, constraints, priors and exponential clock in both programs. The viper DNA runs are interim. "Chains differ" is the median difference between the two DNA chains, a measure of their noise.
+
+    UFBD on the bears, with the same data and priors but its own relaxed clocks (it has no exponential clock), dates them much older: root 26.1 Ma (ucln) and 24.4 Ma (gbm) against 20.2 Ma, median node +60% and +98% ([table](VALIDATION.md#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)). Vipers and cetaceans are running.
 
 - **4b.** The true ages fall inside the 95% interval 91% of the time with the shortcut, against 93% with exact branch lengths. Nodes under 5 Ma come out about 1 Myr too old with or without the shortcut, so that bias comes from the model and priors.
 - **4c.** [pending]

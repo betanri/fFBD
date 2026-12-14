@@ -420,7 +420,7 @@ Status on 13 December 2026. Numbers will replace the placeholders as runs conver
 | Data set | Reference | Living species | Fossils | Sequence data | Full-DNA FBD | fFBD | Median difference | Chain noise |
 |---|---|---|---|---|---|---|---|---|
 | Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | done | done | +2.1% (7 of 7 nodes inside the DNA 95% HPD) | 1.1% |
-| Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | running (interim) | done | +1.4% (97 of 97) | 6.6% |
+| Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | running (interim) | done | +1.3% (97 of 97) | 3.9% |
 | Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | running (interim) | done | -0.1% (97 of 97) | 1.9% |
 | Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | published (BEAST2) | done, strict clock | crown only, see below | not given |
 | Pines | Saladin et al. 2017 | 115 | 14 or 21 | 8 plastid genes, 5,866 sites | planned | planned | [pending] | [pending] |
@@ -432,9 +432,20 @@ Counts for data sets not yet run are from the papers and will be checked against
 
 ![fFBD against full-DNA FBD on published data](validation/ffbd_vs_dna_fbd_published.png)
 
-*Test 4a, bears and vipers.* Node-age medians of fFBD (vertical) against full-DNA FBD in RevBayes (horizontal), with 95% HPD intervals; dashed line: equal ages. Both programs got the same tree, fossils, fossil ages, constraints, sampling fraction, priors and exponential clock. 25% burn-in per chain, chains pooled. "Median difference" is the median over nodes of (fFBD - DNA) / DNA; "chain noise" is the median difference between the DNA chains. The two viper DNA runs are interim (still running, 1 to 2 days per chain so far). Root ages: bears 20.2 Ma in both; vipers 41.9 (DNA) and 41.2 (fFBD); vipers partitioned 46.0 and 45.6. Node table: `validation/ffbd_vs_dna_fbd_published.tsv`.
+*Test 4a, bears and vipers.* Node-age medians of fFBD (vertical) against full-DNA FBD in RevBayes (horizontal), with 95% HPD intervals; dashed line: equal ages. Both programs got the same tree, fossils, fossil ages, constraints, sampling fraction, priors and exponential clock. 25% burn-in per chain, chains pooled. "Median difference" is the median over nodes of (fFBD - DNA) / DNA; "chain noise" is the median difference between the DNA chains. The two viper DNA runs are interim (still running, 1 to 2 days per chain so far). Root ages: bears 20.2 Ma in both; vipers 42.0 (DNA) and 41.2 (fFBD); vipers partitioned 46.0 and 45.6. Node table: `validation/ffbd_vs_dna_fbd_published.tsv`.
 
-UFBD (full sequence likelihood, the same tree, alignment, fossils and constraints) was started on bears, vipers (both models) and cetaceans on 13 December 2026, with both of its clocks.
+**UFBD on the same data (13 December 2026).** UFBD 0.1.7 (full sequence likelihood) got the same tree, alignment, fossils, fossil ages, constraints, origin prior and sampling fraction, and the same prior on the mean rate as RevBayes and fFBD (exponential, mean 0.1). UFBD has no exponential clock, so it ran with its two relaxed clocks (ucln, gbm); 4 chains each, stopped by its own rule (R-hat 1.01, ESS 400), 10 to 13 minutes per run. A first try with a narrower rate prior (gamma, mean 0.01) was stopped and rerun; its ages are not used. Bears are done; vipers and cetaceans are running.
+
+| Bears, node age (Ma) | Full-DNA FBD | fFBD | UFBD ucln | UFBD gbm |
+|---|---|---|---|---|
+| Root | 20.2 | 20.2 | 26.1 | 24.4 |
+| Tremarctos + Ursinae | 10.8 | 10.6 | 17.3 | 17.9 |
+| Ursinae | 5.1 | 5.2 | 7.8 | 9.2 |
+| *U. arctos* + *U. maritimus* | 0.95 | 0.99 | 1.22 | 2.14 |
+| Median node vs full-DNA FBD | | +2.1% | +60% | +98% |
+| Medians inside the DNA 95% HPD | | 7 of 7 | 5 of 7 | 3 of 7 |
+
+UFBD dates the bears much older: it estimates a slower mean rate (0.012 against 0.019 substitutions per site per Myr). Because the clocks differ, this mixes the effect of the program with that of the clock model; fFBD and RevBayes share the clock and agree. Full table: `validation/ufbd_bears_published.tsv`.
 
 **Cetaceans: fFBD against the published full-DNA dates (11 December 2026).** Barido-Sottani et al. (2019) dated 87 living species with 448 fossils in BEAST2: full DNA, a strict clock, and the tree of living species estimated under clade constraints. They did it three times, with three ways to enter the fossil ages. Their text gives one age per analysis, that of crown Cetacea, without its interval. fFBD got the same 448 fossils, fossil ages and constraints, and a strict clock (`--clock ln --hyper-rate 100000 --init-hyper 0.001`, which makes all branch rates equal). Two chains per run; they agree within 0.6 Myr.
 
