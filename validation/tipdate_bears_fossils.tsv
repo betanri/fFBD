@@ -1,0 +1,15 @@
+fossil	status	ffbd_normal_p_sampled_ancestor	ffbd_normal_p_same_place	ffbd_profile_p_sampled_ancestor	ffbd_profile_p_same_place	rb_free_p_sampled_ancestor	rb_free_p_same_place	rb_bb_p_sampled_ancestor	rb_bb_p_same_place
+Agriarctos_spp	placed	0.000	1.000	0.000	1.000	0.189	0.013	0.176	0.015
+Ailurarctos_lufengensis	placed	0.000	1.000	0.000	1.000	0.391	0.001	0.369	0.002
+Arctodus_simus	placed	0.000	1.000	0.000	1.000	0.003	0.999	0.002	0.999
+Ballusia_elmensis	placed	0.048	1.000	0.026	1.000	0.199	0.709	0.176	0.699
+Indarctos_arctoides	placed	0.000	1.000	0.000	1.000	0.097	0.000	0.086	0.000
+Indarctos_punjabiensis	placed	0.000	1.000	0.000	1.000	0.614	0.000	0.636	0.000
+Indarctos_vireti	placed	0.000	1.000	0.000	1.000	0.211	0.002	0.204	0.003
+Kretzoiarctos_beatrix	placed	0.715	1.000	0.022	1.000	0.906	0.013	0.908	0.015
+Parictis_montanus	no_data	0.545		0.531		0.661		0.671	
+Ursavus_brevirhinus	placed	0.013	1.000	0.000	1.000	0.861	0.253	0.844	0.239
+Ursavus_primaevus	placed	0.162	1.000	0.016	1.000	0.495	0.138	0.476	0.128
+Ursus_abstrusus	no_data	0.759		0.742		0.830		0.839	
+Ursus_spelaeus	placed	0.000	1.000	0.000	1.000	0.000	0.996	0.000	0.995
+Zaragocyon_daamsi	placed	0.149	1.000	0.000	1.000	0.017	0.857	0.015	0.853

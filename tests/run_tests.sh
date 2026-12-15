@@ -8,6 +8,8 @@
 # 6. A clade of fossils only (examples/example_fossil_clade.txt): cache check after every proposal, every clock.
 # 7. Rate diffusion through time (--rate-diffusion, on a grid of fixed shift times): cache check after every proposal, with sigma estimated or fixed, with heated chains; FBD-power stepping-stone runs.
 # 8. Time-scale moves (--timescale-move): cache check after every proposal, every clock, root and origin conditioning, control mode, fixed FBD rates, rate shifts, heated chains; resume from a checkpoint.
+# 9. Tip dating (examples/bears_tipdate_*.txt, TIP_DATING.md): cache check after every proposal, every morphological clock with several DNA clocks,
+#    released fossils, exact morphology likelihood curves, time-scale moves, heated chains; resume from a checkpoint.
 set -u
 B=./ffbd; T=$(mktemp -d); fail=0
 [ -x "$B" ] || { echo "build ffbd first (make)"; exit 1; }
@@ -63,5 +65,19 @@ $B run examples/example_input.txt --prefix "$T/tsa" --clock acln --seed 13 --gen
 $B run examples/example_input.txt --prefix "$T/tsb" --clock acln --seed 13 --gens 20000 --burnin 5000 --timescale-move --checkpoint 20000 >/dev/null 2>&1
 $B run examples/example_input.txt --prefix "$T/tsb" --clock acln --seed 13 --gens 40000 --timescale-move --resume >/dev/null 2>&1
 if [ -s "$T/tsa.log" ] && cmp -s "$T/tsa.log" "$T/tsb.log"; then echo "ok    time-scale moves  resume gives the same output"; else echo "FAIL  time-scale moves  resume"; fail=1; fi
+for ex in examples/bears_tipdate_input.txt examples/bears_tipdate_release70.txt examples/bears_tipdate_profile.txt; do
+  for mc in strict ln igr; do
+    for c in exp igr acln; do
+      out=$($B run "$ex" --prefix "$T/td" --clock $c --morph-clock $mc --seed 11 --gens 20000 --print 5000 --burnin 5000 --timescale-move both --check-every-step 2>&1)
+      if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL" || ! echo "$out" | grep -q "tip dating"; then echo "FAIL  tip dating  $ex  morph $mc  clock $c"; fail=1; else echo "ok    tip dating  $ex  morph $mc  clock $c"; fi
+    done
+  done
+done
+out=$($B run examples/bears_tipdate_input.txt --prefix "$T/tdh" --clock gam --morph-clock ln --seed 13 --gens 20000 --burnin 5000 --heated 3 --heat-on all --swap-every 100 --check-every-step 2>&1)
+if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  tip dating  heated chains"; fail=1; else echo "ok    tip dating  heated chains"; fi
+$B run examples/bears_tipdate_input.txt --prefix "$T/tda" --clock acln --morph-clock igr --seed 13 --gens 40000 --burnin 5000 >/dev/null 2>&1
+$B run examples/bears_tipdate_input.txt --prefix "$T/tdb" --clock acln --morph-clock igr --seed 13 --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
+$B run examples/bears_tipdate_input.txt --prefix "$T/tdb" --clock acln --morph-clock igr --seed 13 --gens 40000 --resume >/dev/null 2>&1
+if [ -s "$T/tda.log" ] && cmp -s "$T/tda.log" "$T/tdb.log"; then echo "ok    tip dating  resume gives the same output"; else echo "FAIL  tip dating  resume"; fail=1; fi
 rm -rf "$T"
 [ $fail -eq 0 ] && echo "all tests passed" || { echo "some tests FAILED"; exit 1; }
