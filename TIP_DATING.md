@@ -1,6 +1,11 @@
 # Tip dating in fFBD: design note
 
-Status: **first implementation and first validation (December 2026)**. The option is new and is being validated; see
+Status: **experimental (December 2026)**: first implementation, validated on one data set (bears) so far.
+
+Before dating, check where the combined maximum-likelihood tree puts each fossil (`fossil_placement.tsv` in the work folder).
+fFBD keeps placed fossils where that tree has them, and a fossil wrongly nested inside a living genus makes that genus as old as
+the fossil. With few characters, release poorly supported fossils (`--release-below`) and place them by clade constraints, or
+give a rooted topology with checked fossil positions (`--tree`). The option is new and is being validated; see
 [Validation](#validation) at the end of this page for what has been tested so far.
 
 ## What the new mode does
