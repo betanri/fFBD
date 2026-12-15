@@ -560,10 +560,23 @@ true ages:
 fFBD calls 84% of the true sampled ancestors and 90% of the true fossil tips right (posterior above or below 0.5), with the
 default. Each fFBD run takes about a minute; RevBayes takes 1 to 5 days per chain on these sets.
 
-**Tetraodontiformes** (Bannikov et al. 2017, J. Syst. Palaeontol. 15: 129-146, doi:10.1080/14772019.2016.1149115: 96 living species, 37 fossils, 12,936 bp of exons and 16S, 210 characters).
-Compared with the published ages of Troyer et al. (2022), with Plectocretacicus, and against full total-evidence FBD in
-RevBayes on a reduced version of the matrix (30 living species, all 37 fossils, 744 bp, 210 characters). Running.
-**Status: bears and simulations done (RevBayes on the simulations still running); more data sets running.**
+**Tetraodontiformes** (Bannikov et al. 2017, J. Syst. Palaeontol. 15: 129-146, doi:10.1080/14772019.2016.1149115: 96 living species, 37 fossils, 12,936 bp of exons and 1,712 bp of 16S, 210 characters).
+Compared with the published ages of Troyer et al. (2022), with Plectocretacicus (their 500 posterior trees), and against full
+total-evidence FBD in RevBayes on a reduced version of the matrix (30 living species, all 37 fossils, 744 bp, 210 characters;
+running). Not like for like: Troyer et al. used a larger matrix. Interim results, exact morphology likelihood, IGR clocks:
+
+- **Fossils where the combined maximum-likelihood tree puts them:** crown of the living species 118 to 124 Ma against Troyer's
+  104 Ma, and Diodontidae 52 against 21 Ma, Triacanthodidae 46 against 21, Ostraciidae 63 against 41: the tree nests Eocene
+  fossils inside these crowns.
+- **Fossils at Troyer's placements** (the majority-rule placements of their 500 trees, as a constraint on the search): crown
+  102 Ma (95% HPD 93-112) against 104 Ma (92-144). The 95% intervals of all 12 groups compared overlap Troyer's, and Troyer's
+  median is inside fFBD's interval for 6 of 12. fFBD is younger for Tetraodontidae, Triacanthidae, Molidae and Balistoidei
+  (by 9 to 17 Ma) and older for Ostraciidae (52 against 41 Ma; in Troyer's own trees crown Ostraciidae contains no fossil in
+  only half of them). About 9 minutes per fFBD chain.
+- **Fossils as in Troyer's single published MCC tree** (as a constraint): crown 130 Ma and Diodontidae 53 Ma. On our taxa
+  that tree puts 5 Eocene fossils inside crown Diodontidae, which holds no fossil in 99.6% of their 500 trees; a summary
+  tree is not a safe source of placements.
+**Status: bears and simulations done (RevBayes on the simulations still running); Tetraodontiformes interim.**
 
 ## 5. fFBD against phylogram-based node dating
 
