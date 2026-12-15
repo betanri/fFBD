@@ -269,7 +269,7 @@ UFBD (Lim et al. 2026) has the same aim as fFBD: date a fixed tree of living spe
 | No living species, or no tree | Yes | No |
 | Largest data sets in the papers | Cetaceans with 535 fossil species (58 hours on 16 cores, one clock for each of 6 partitions) | Simulated tree of 2,478 living species and 1,170 fossils (about 30 minutes per chain on 1 core, one clock) |
 
-UFBD keeps the covariance between branches, which fFBD ignores, and it can place missing species in their clades. The run times are not comparable: the data, the partitions and the stopping rules differ. UFBD was checked by simulation-based calibration and on three real data sets; the preprint does not test its dates against known ages or other programs. Test 6b does this on our simulated data. Over all 80 data sets, fFBD's ages were closer to the truth on average, also when it used UFBD's looser fossil rule; most of that gap closes if UFBD's better clock is picked after seeing the true ages. A run on a large tree, to measure speed, is **running**.
+UFBD keeps the covariance between branches, which fFBD ignores, and it can place missing species in their clades. UFBD was checked by simulation-based calibration and on three real data sets; the preprint does not test its dates against known ages or other programs. Test 6b does this on our simulated data. Over all 80 data sets, fFBD's ages were closer to the truth on average, also when it used UFBD's looser fossil rule; most of that gap closes if UFBD's better clock is picked after seeing the true ages. **Speed.** The U in UFBD stands for *unresolved* FBD, not for speed. On the same simulated data sets, the median UFBD run took 46 minutes (lognormal clock) or 2.5 hours (autocorrelated clock) on 4 cores; fFBD took 20 minutes on 1 core, and that includes comparing its 5 clocks. That is 2 to 8 times faster with a quarter of the cores (test 8c). On the large tree (1,153 species) and on the partitioned vipers and the cetaceans, UFBD had not converged after 1.5 to 4 days; fFBD needs minutes to half an hour per chain. The hardware differed (UFBD on the cluster, fFBD on a laptop); a run of fFBD on the same cluster nodes is **running**.
 
 ### Why the bootstrap
 
@@ -958,3 +958,4 @@ What fFBD does not do, or does only with care:
 ## Citation and license
 
 Not yet published. No license has been chosen yet, so please contact the author before reusing the code.
+| `validation/ufbd_vs_ffbd_speed.txt` | Test 8c: run times of UFBD and fFBD on the same data sets (`scripts/ufbd_speed_existing.py`) |

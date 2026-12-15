@@ -111,7 +111,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 7f | Partitioned branch lengths, known true ages | Phylograms from simulated DNA | One model makes young nodes too old; gene x codon (or ModelFinder) partitions remove most of it |
 | 8. Large trees | 8a | Convergence on simulated trees of 1,153 and 2,478 living species | Simulated phylogram | Passed: two chains from different starts agree (0.8% at the median) |
 | | 8b | Crown, stem and daughter-stem rules | Phylogram | Passed |
-| | 8c | Speed on the same trees | Simulated phylogram | 7.0 and 6.8 million proposals per second on a laptop core |
+| | 8c | Speed on the same trees | Simulated phylogram | 7.0 and 6.8 million proposals per second on a laptop core; 2 to 8 times faster than UFBD per data set with a quarter of the cores (same-node rerun running) |
 | | 8d | Automatic starting tree | Simulated phylogram | Passed: valid on both trees; same answer as from the true tree |
 | | 8e | Clades of fossils only (`regraft_clade`) | No data and simulated phylogram | Passed: simulation-based calibration in 3 settings; the clade moves between branches; same answer from different starts |
 | | 8f | 150 species, few wide calibrations, chains started young and old | Simulated phylogram | Without `--timescale-move` chains stay at their start; with it they agree (root ESS 623 to 642) |
@@ -902,7 +902,7 @@ Result files (in `validation/`):
 - **Runs:** 4 chains, stopped by UFBD's own rule (R-hat at most 1.01, bulk and tail effective sample size at least 400).
 - **Large tree:** the tree of test 8a with 1,153 living species and 599 fossils, with the branch lengths and errors that fFBD got (a diagonal Hessian), for speed.
 
-Result (14 December 2026: all 80 data sets; the large tree is still running). Mean error of node ages in Myr, mean over 40 (dense) and 40 (sparse) data sets:
+Result (14 December 2026: all 80 data sets; on the large tree UFBD had not converged after about 4 days, and a second run is going; speed: test 8c). Mean error of node ages in Myr, mean over 40 (dense) and 40 (sparse) data sets:
 
 | Method | Dense fossils | Sparse fossils | 95% coverage (dense, sparse) |
 |---|---|---|---|
@@ -1135,6 +1135,19 @@ Scoring: `scripts/young_fix_summary.py` (`validation/young_fix_50reps.txt`) and 
 On one core of a laptop (Apple M3 Max, also running other jobs), the simulated trees of test 8a took 0.142 seconds per million proposals at 1,153 living species and 0.148 at 2,478: about 7.0 and 6.8 million proposals per second (100 million proposals, best of 3 runs, exponential clock, a tree printed every 5 million proposals). Each proposal recomputes only the terms it changes, so doubling the tree added 4% to the time. The other clocks took 0.156 (lognormal), 0.203 (gamma), 0.242 (autocorrelated lognormal) and 0.261 seconds (IGR) at 1,153 species.
 
 Writing trees to disk costs time, and more on larger trees. With a tree every 10,000 proposals, the default of `--tree-print`, the same runs took 0.198 and 0.265 seconds. On large trees, print trees rarely.
+
+**Against UFBD (15 December 2026).** The U in UFBD stands for *unresolved* FBD, not for speed. Run times of the runs already done (`validation/ufbd_vs_ffbd_speed.txt`). UFBD ran on cluster nodes with 4 chains on 4 cores, stopped by its own rule (R-hat at most 1.01, ESS at least 400). fFBD ran on one laptop core, and its time includes the choice among 5 clocks (10 stepping-stone runs) and 2 chains of 500 million proposals.
+
+| Data sets | UFBD lognormal, median | UFBD autocorrelated, median | fFBD, median | UFBD / fFBD |
+|---|---|---|---|---|
+| Test 6b, 80 simulated (DNA) | 46 min (longest 19 h) | 2.5 h (longest 36 h) | 20 min (longest 76 min) | 2.4 and 7.7 |
+| Tests 5c and 5g, 588 simulated phylograms | 17 min (longest 7.8 h) | 51 min (longest 46 h) | 7 min (longest 76 min) | 2.4 and 7.2 |
+| Bears | 10 min | 13 min | 5 to 6 min per chain of 2 billion proposals | about 2 |
+| Vipers, one model | 13.5 h | not converged after 36 h | 5 to 6 min per chain | over 100 |
+| Vipers, 13 partitions; cetaceans | not converged after 36 h (R-hat 1.04 to 1.8) | not converged after 36 h | 5 to 6 min per chain | |
+| Large tree, 1,153 living species | not converged after about 4 days (R-hat 1.13, ESS 26); second run going | | about 30 min per chain (test 8a) | |
+
+The hardware differs, so fFBD is being rerun on the same cluster nodes and data sets as UFBD, with 4 chains on 4 cores and the clocks closest to UFBD's (lognormal and autocorrelated), and its node ages checked against UFBD's stopping rule. **Running.** The published UFBD runs that have not converged stop at their 47.5-hour limit tonight.
 
 ### 8d. Automatic starting tree (passed)
 
