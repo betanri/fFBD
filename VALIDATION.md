@@ -565,9 +565,9 @@ Compared with the published ages of Troyer et al. (2022), with Plectocretacicus 
 total-evidence FBD in RevBayes on a reduced version of the matrix (30 living species, all 37 fossils, 744 bp, 210 characters;
 running). Not like for like: Troyer et al. used a larger matrix. Interim results, exact morphology likelihood, IGR clocks:
 
-- **Fossils where the combined maximum-likelihood tree puts them:** crown of the living species 118 to 124 Ma against Troyer's
-  104 Ma, and Diodontidae 52 against 21 Ma, Triacanthodidae 46 against 21, Ostraciidae 63 against 41: the tree nests Eocene
-  fossils inside these crowns.
+- **Fossils where the combined maximum-likelihood tree puts them:** crown of the living species 129 Ma (95% HPD 114-145)
+  against Troyer's 104 Ma, and Diodontidae 52 against 21 Ma, Triacanthodidae 46 against 21, Ostraciidae 63 against 41: the
+  tree nests Eocene fossils inside these crowns.
 - **Fossils at Troyer's placements** (the majority-rule placements of their 500 trees, as a constraint on the search): crown
   102 Ma (95% HPD 93-112) against 104 Ma (92-144). The 95% intervals of all 12 groups compared overlap Troyer's, and Troyer's
   median is inside fFBD's interval for 6 of 12. fFBD is younger for Tetraodontidae, Triacanthidae, Molidae and Balistoidei
@@ -576,6 +576,14 @@ running). Not like for like: Troyer et al. used a larger matrix. Interim results
 - **Fossils as in Troyer's single published MCC tree** (as a constraint): crown 130 Ma and Diodontidae 53 Ma. On our taxa
   that tree puts 5 Eocene fossils inside crown Diodontidae, which holds no fossil in 99.6% of their 500 trees; a summary
   tree is not a safe source of placements.
+Result file: `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (12 groups; Troyer et al. and the three fFBD runs).
+
+![fFBD tip dating, test 4e](validation/tipdate_validation.png)
+
+*Test 4e in one figure* (`scripts/tipdate_figure.py`). A: bears against RevBayes. B: simulations against the true ages
+(`validation/tipdate_sim_clade_ages.tsv`, clade by clade, both morphology terms). C: Tetraodontiformes against Troyer et al.
+(2022), with three sources of fossil placements.
+
 **Status: bears and simulations done (RevBayes on the simulations still running); Tetraodontiformes interim.**
 
 ## 5. fFBD against phylogram-based node dating

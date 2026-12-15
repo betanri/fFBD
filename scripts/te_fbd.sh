@@ -12,7 +12,7 @@ CS='""'; [ -n "${CONS:-}" ] && CS="\"$CONS\""
 CK='""'; RES=FALSE; NRUN=$NGEN
 if [ "${CKPT:-FALSE}" = TRUE ]; then
   CK="\"$O.ckpt\""
-  LAST=$( [ -f "$O.log" ] && tail -1 "$O.log" | cut -f1 ); case $LAST in ''|*[!0-9]*) LAST=0;; esac
+  LAST=0; [ -f "$O.log" ] && LAST=$(tail -1 "$O.log" | cut -f1); case $LAST in ''|*[!0-9]*) LAST=0;; esac
   [ "$LAST" -ge "$NGEN" ] && { echo "$O: $LAST of $NGEN generations done"; exit 0; }
   if [ -f "$O.ckpt" ] && [ -f "${O}_mcmc.ckpt" ] && [ -f "$O.log" ]; then
     # resume from the last checkpoint: drop log and tree rows written after it, run the generations still missing
