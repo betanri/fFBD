@@ -1,0 +1,25 @@
+Run times from the runs already done. UFBD on cluster nodes (OSCER), fFBD on one laptop core (Apple M3 Max); hardware differs.
+
+Test 6b, 80 simulated data sets (DNA, Hessian from baseml)
+  UFBD ucln (4 cores): n 80, median 46.4 min, mean 92.2, longest 19.1 h
+  UFBD gbm  (4 cores): n 80, median 150.3 min, mean 266.0, longest 35.7 h
+  fFBD, 5 clocks compared + 2 chains (1 core): n 80, median 19.5 min, mean 26.6, longest 75.8 min
+  median wall-time ratio UFBD / fFBD: 2.4 (ucln), 7.7 (gbm)
+Test 5 (5c/5g), simulated phylograms with a diagonal Hessian
+  UFBD ucln (4 cores): n 588, median 17.3 min, mean 36.4, longest 7.8 h
+  UFBD gbm  (4 cores): n 586, median 51.2 min, mean 132.1, longest 45.7 h
+  fFBD, 5 clocks compared + 2 chains (1 core): n 588, median 7.1 min, mean 12.2, longest 75.6 min
+  median wall-time ratio UFBD / fFBD: 2.4 (ucln), 7.2 (gbm)
+
+Published data sets (UFBD: 4 chains on 4 cores; fFBD: one chain of 2 billion proposals per core, test 4a runs)
+  UFBD bears/gbm 773 s
+  UFBD bears/ucln 613 s
+  UFBD cetaceans/gbm running gen 3450000  max R-hat 1.7504 (exch2_3)  min bulk-ESS 6 (exch2_3)  min tail-ESS 8 (exch14_3)
+  UFBD cetaceans/ucln running gen 6300000  max R-hat 1.8249 (exch2_0)  min bulk-ESS 6 (exch2_0)  min tail-ESS 11 (exch14_3)
+  UFBD vipers_codon/gbm running gen 2500000  max R-hat 1.0903 (exch2_3)  min bulk-ESS 57 (exch2_3)  min tail-ESS 30 (exch2_3)
+  UFBD vipers_codon/ucln running gen 3700000  max R-hat 1.0386 (exch8_1)  min bulk-ESS 74 (exch8_1)  min tail-ESS 48 (exch9_1)
+  UFBD vipers/gbm running gen 2550000  max R-hat 1.0429 (x97)  min bulk-ESS 106 (x97)  min tail-ESS 286 (x97)
+  UFBD vipers/ucln 48720 s
+  fFBD bears, vipers, vipers 13 partitions, cetaceans: 282 to 370 s per chain of 2 billion proposals (exponential clock)
+
+Large tree (1,153 living species, 599 fossils): UFBD ucln did not converge in about 4 days (max R-hat 1.13, min bulk ESS 26 at 9.8 million generations; second resume running); fFBD about 30 min per chain of 11 billion proposals on one laptop core, every node ESS > 1,000 (test 8a).
