@@ -182,7 +182,7 @@ See VALIDATION.md, test 4e.
 - **10 simulated data sets** (known ages): 91% of the true ages inside fFBD's 95% intervals, mean error 1.0 Ma; the crown
   of the living species inside the interval in 9 of 10 sets. RevBayes on the same sets (interim, 6 sets): 98%, 0.8 Ma.
 - **Tetraodontiformes** (Bannikov et al. 2017 matrix, against the published ages of Troyer et al. 2022; interim): with the
-  fossils at Troyer's placements, crown 102 Ma against 104 Ma; with the combined maximum-likelihood placements, 118 to 124 Ma.
+  fossils at Troyer's placements, crown 102 Ma against 104 Ma; with the combined maximum-likelihood placements, 129 Ma.
 
 Open points: fossils that full total-evidence FBD moves to other positions (fFBD keeps them fixed), and intervals that are a
 little narrow.

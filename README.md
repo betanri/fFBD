@@ -418,7 +418,7 @@ A ready input for the bears is `examples/bears_tipdate_profile.txt` (cytb + 62 c
 | `ffbd run --morph-clock strict\|ln\|igr` | The clock of the morphological characters |
 | `ffbd run --log-fossils` | Logs each fossil's age and whether it is a sampled ancestor |
 
-**Check the fossil placements first.** fFBD keeps each fossil with characters where the combined tree puts it (`work/fossil_placement.tsv`). On a test set of about 80 living species and 32 Eocene to Miocene fossils, that tree put Eocene fossils inside living genera and fFBD dated a pair of living species at 35 Ma instead of about 2 Ma; on the Tetraodontiformes it made the crown 118 to 124 Ma, against 102 Ma with published placements. Give checked placements with `--tree`, or release weakly placed fossils with `--release-below`.
+**Check the fossil placements first.** fFBD keeps each fossil with characters where the combined tree puts it (`work/fossil_placement.tsv`). On a test set of about 80 living species and 32 Eocene to Miocene fossils, that tree put Eocene fossils inside living genera and fFBD dated a pair of living species at 35 Ma instead of about 2 Ma; on the Tetraodontiformes it made the crown 129 Ma, against 102 Ma with published placements (Troyer et al. 2022: 104 Ma). Give checked placements with `--tree`, or release weakly placed fossils with `--release-below`.
 
 **Tested so far** (test 4e): on the bears, ages 0.7 Ma from RevBayes total-evidence FBD; on 10 simulated data sets, 91% coverage and a mean error of 1.0 Ma; Tetraodontiformes running.
 
@@ -666,6 +666,10 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 - **4b.** The true ages fall inside the 95% interval 91% of the time with the shortcut, against 93% with exact branch lengths. Nodes under 5 Ma come out about 1 Myr too old with or without the shortcut, so that bias comes from the model and priors.
 - **4c.** [pending]
 - **4e.** Bears: the 7 living-clade ages are on average 0.7 Ma from RevBayes total-evidence FBD. Simulations (10 data sets, known ages): 91% coverage, mean error 1.0 Ma; the crown of the living species inside the 95% interval in 9 of 10 sets. Tetraodontiformes (interim, published data): with the fossils at the placements of Troyer et al. (2022), crown 102 Ma against their 104 Ma, and the 95% intervals of all 12 groups compared overlap theirs ([details](VALIDATION.md#4e-tip-dating-against-full-total-evidence-fbd-first-results)).
+
+    ![fFBD tip dating, test 4e](validation/tipdate_validation.png)
+
+    *Test 4e.* A: bears, fFBD (vertical) against RevBayes total-evidence FBD on the same matrix and model (horizontal), with the Normal morphology term and with the exact morphology likelihood (the default). B: 10 simulated data sets, fFBD medians against the true ages of all 278 clades of living species; circles and crosses mark the crown of the living species. C: Tetraodontiformes (interim), crown ages from the Bannikov et al. (2017) matrix with three sources of fossil placements, against Troyer et al. (2022). Not like for like: Troyer et al. used a larger matrix.
 
 ### 5. Is fFBD more accurate than other phylogram-based dating methods? fFBD against RelTime, treePL, chronos and MD-Cat on the same phylogram
 
@@ -917,7 +921,7 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 4a | `dna_fbd.Rev`, `dna_fbd.sh` (full-DNA FBD in RevBayes), `compare_dna_ffbd.py`, `branch_scatter.py` | `cetaceans_published.txt`, `ffbd_vs_dna_fbd_published.png`, `ffbd_vs_dna_fbd_published.tsv` (bears, vipers), `ufbd_bears_published.tsv`, `ufbd_vipers_published.tsv` |
 | 4c | `compare_published.py` | [pending] |
 | 4b | `sim_study.py simulate`, `sim_study_summary.py` | `sim_study_100reps.txt`, `simulation_coverage_by_age.png` |
-| 4e | `ffbd_tipdate.py` (builds the input), `te_fbd.Rev`, `te_fbd.sh` (RevBayes total-evidence FBD), `compare_tipdate.py`, `sim_te.py` (simulated data sets) | `tipdate_bears_ages.tsv`, `tipdate_bears_fossils.tsv`, `tipdate_bears_ffbd_vs_revbayes.png`, `tipdate_sim_ffbd_vs_truth.tsv` |
+| 4e | `ffbd_tipdate.py` (builds the input), `te_fbd.Rev`, `te_fbd.sh` (RevBayes total-evidence FBD), `compare_tipdate.py`, `sim_te.py` (simulated data sets), `tipdate_figure.py` | `tipdate_bears_ages.tsv`, `tipdate_bears_fossils.tsv`, `tipdate_sim_ffbd_vs_truth.tsv`, `tipdate_sim_clade_ages.tsv`, `tipdate_tetraodontiformes_vs_troyer.tsv`, `tipdate_validation.png` |
 | 5a to 5f | Not in this repository (a separate simulation pipeline) | `ffbd_vs_node_dating_by_set.csv`, `ffbd_vs_node_dating_same_nodes.csv`, `ffbd_vs_node_dating_same_nodes_per_dataset.csv`, `ffbd_vs_node_dating_ffbd_runs.csv` |
 | 5g, 5h | Not in this repository (the same simulation pipeline) | `ffbd_vs_node_dating_extended.csv`, `ffbd_vs_node_dating_extended_per_dataset.csv`, `ffbd_vs_node_dating_extended.png` |
 | 6a | Not in this repository (the same simulation pipeline) | `ffbd_vs_dna_node_dating.csv`, `ffbd_vs_dna_node_dating_per_dataset.csv`, `ffbd_vs_dna_node_dating.png`, `ffbd_vs_dna_true_vs_estimated.png`, `ffbd_vs_dna_error_by_age.png`, `ffbd_vs_dna_error_by_age.csv` |
