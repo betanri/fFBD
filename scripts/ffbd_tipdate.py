@@ -38,8 +38,8 @@ ap.add_argument("--cond", default="origin"); ap.add_argument("--origin-prior", n
 ap.add_argument("--rho", type=float, default=1.0); ap.add_argument("--reps", type=int, default=100); ap.add_argument("--threads", type=int, default=4)
 ap.add_argument("--iqtree", default="iqtree3"); ap.add_argument("--seed", type=int, default=1); ap.add_argument("--same-length", action="store_true")
 ap.add_argument("--no-left-se", action="store_true", help="no left_se sections (Normal terms only; for comparison)")
-ap.add_argument("--morph-likelihood", choices=["normal", "profile"], default="normal",
-                help="morphology terms: normal (default) = Normal with bootstrap error; profile = exact log-likelihood of each edge on a grid of lengths, other edges fixed (TIP_DATING.md)")
+ap.add_argument("--morph-likelihood", choices=["normal", "profile"], default="profile",
+                help="morphology terms: normal = Normal with bootstrap error; profile (default) = exact log-likelihood of each edge on a grid of lengths, other edges fixed (TIP_DATING.md)")
 ap.add_argument("--init-lambda", type=float, default=0.1); ap.add_argument("--init-mu", type=float, default=0.05); ap.add_argument("--init-psi", type=float, default=0.05)
 a = ap.parse_args()
 W = pathlib.Path(a.work); W.mkdir(parents=True, exist_ok=True)

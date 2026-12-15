@@ -8,7 +8,7 @@
 # Moves: mvNNI and mvUpDownScale on the tree are left out (wrong with sampled ancestors in 1.3.2, test 3b).
 # The topology is estimated (mvFNPR, mvNarrow) within the constraints; with backbone_file the topology of the living species is fixed.
 # Settings, written by te_fbd.sh: taxa_file, dna_file ("" none), dna_codon, morph_file, n_states, constraints_rev ("" none),
-# backbone_file ("" none), start_tree, origin_min, origin_max, origin_init, rho, out_prefix, seed_val, n_gen, n_burn, printgen, treegen.
+# backbone_file ("" none), start_tree, ckpt_file ("" none), resume, origin_min, origin_max, origin_init, rho, out_prefix, seed_val, n_gen, n_burn, printgen, treegen.
 seed(seed_val)
 taxa <- readTaxonData(taxa_file)
 n_taxa <- taxa.size()
@@ -112,13 +112,18 @@ phyMorpho ~ dnPhyloCTMC(tree=fbd_tree, siteRates=rates_morpho, branchRates=clock
 phyMorpho.clamp(morpho)
 
 mymodel = model(fbd_tree)
-monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["branch_rates", "br_p"]) )
-monitors.append( mnFile(filename=out_prefix + ".trees", printgen=treegen, fbd_tree) )
+monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["branch_rates", "br_p"], append=resume) )
+monitors.append( mnFile(filename=out_prefix + ".trees", printgen=treegen, fbd_tree, append=resume) )
 monitors.append( mnScreen(printgen=printgen * 10, cond_age, root_age_tree, num_samp_anc) )
 mymcmc = mcmc(mymodel, monitors, moves)
-if (n_burn > 0) { mymcmc.burnin(generations=n_burn, tuningInterval=50) }
+# checkpointing (ckpt_file != ""): a run stopped by a time limit resumes from the checkpoint (te_fbd.sh, CKPT=TRUE)
+if (resume) {
+    mymcmc.initializeFromCheckpoint(ckpt_file)
+} else if (n_burn > 0) { mymcmc.burnin(generations=n_burn, tuningInterval=50) }
 t0 <- time()
-mymcmc.run(generations=n_gen)
+if (ckpt_file != "") {
+    mymcmc.run(generations=n_gen, checkpointInterval=printgen * 50, checkpointFile=ckpt_file)
+} else { mymcmc.run(generations=n_gen) }
 print("RUN done:", n_gen, "generations, s =", (time() - t0) / 1000.0)
 mymcmc.operatorSummary()
 q()

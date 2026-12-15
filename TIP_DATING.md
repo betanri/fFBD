@@ -103,12 +103,19 @@ almost surely zero, while the exact likelihood is nearly flat: for the Tremarcto
 0.34, the Normal term by about 220. fFBD's morphological rate is therefore about ten times lower than RevBayes' (0.003 against
 0.038 changes per character per My), and the times make up for it: the ages still agree (VALIDATION.md, test 4e).
 
-`ffbd_tipdate.py --morph-likelihood profile` replaces each morphology term by the exact log-likelihood of that edge on a grid
-of about 20 lengths (IQ-TREE, the other edges at their maximum-likelihood lengths and the gamma shape at its estimate;
-section `morph_profile`; piecewise linear between grid points). It gives the right rate (0.022), but slightly worse ages and
-intervals that are too narrow, because curves taken one edge at a time count shared information more than once (a change can
-sit on either of two neighbouring edges). The default stays the Normal term. A better morphology term (for example a profile
-in which the neighbouring edges are re-estimated) is open work.
+**Default since 15 December 2026: exact morphology likelihood curves.** `ffbd_tipdate.py` (`--morph-likelihood profile`, the
+default) replaces each morphology term by the exact log-likelihood of that edge on a grid of about 20 lengths (IQ-TREE, the
+other edges at their maximum-likelihood lengths and the gamma shape at its estimate; section `morph_profile`; piecewise linear
+between grid points). `--morph-likelihood normal` gives the Normal term of the first version.
+
+Why the default changed: on 10 simulated data sets (VALIDATION.md, test 4e) the Normal term underestimated the morphological
+rate in every set (0.015 to 0.043, true 0.05) and made the deepest nodes too old: the crown of the living species was 4.1 Ma too
+old on average and inside the 95% interval in only 6 of 10 sets. With the exact curves the rate is right (about 0.05), the crown
+is 1.4 Ma too old on average and inside the interval in 9 of 10, and the mean error over all 278 clades falls from 1.24 to
+0.97 Ma (coverage 91% with both). On the bears the two terms give nearly the same ages (0.6 and 0.7 Ma from RevBayes).
+The curves are taken one edge at a time, with the other edges fixed, so they count shared information somewhat more than once
+(a change can sit on either of two neighbouring edges) and the intervals are a little narrow (91% coverage where full
+total-evidence FBD gives 98% on the same sets). A profile in which the neighbouring edges are re-estimated is open work.
 
 ## Implementation
 
