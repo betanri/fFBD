@@ -1,6 +1,7 @@
 # Tip dating in fFBD: design note
 
-Status: **experimental (December 2026)**: first implementation, validated on one data set (bears) so far.
+Status: **experimental (December 2026)**: tested on the bears (against RevBayes total-evidence FBD) and on 10 simulated data
+sets with known ages (VALIDATION.md, test 4e); the Tetraodontiformes (published data) are running.
 
 Before dating, check where the combined maximum-likelihood tree puts each fossil (`fossil_placement.tsv` in the work folder).
 fFBD keeps placed fossils where that tree has them, and a fossil wrongly nested inside a living genus makes that genus as old as
@@ -12,6 +13,19 @@ came out 22 Ma older on average (clades without one, 5 Ma). Morphology from few 
 reliably by maximum likelihood; full total-evidence FBD moves them, fFBD does not. The option is new and is being validated; see
 [Validation](#validation) at the end of this page for what has been tested so far.
 
+## Contents
+
+- [What the new mode does](#what-the-new-mode-does)
+- [How to run it](#how-to-run-it)
+- [How the phylogram shortcut changes](#how-the-phylogram-shortcut-changes)
+    - [1. One phylogram per kind of data, each on its own taxa](#1-one-phylogram-per-kind-of-data-each-on-its-own-taxa)
+    - [2. Separate clocks for morphology and DNA](#2-separate-clocks-for-morphology-and-dna)
+    - [3. Sampled ancestors](#3-sampled-ancestors)
+    - [4. Topology uncertainty of the fossils](#4-topology-uncertainty-of-the-fossils)
+- [The morphology likelihood: Normal term and exact curves](#the-morphology-likelihood-normal-term-and-exact-curves)
+- [Implementation](#implementation)
+- [Validation](#validation)
+
 ## What the new mode does
 
 In the standard mode, fFBD dates a fixed phylogram of living species, and each fossil is placed by a clade constraint only:
@@ -21,6 +35,33 @@ In tip-dating mode (`tip_dating` input, built by `scripts/ffbd_tipdate.py`), the
 morphology (living species and fossils) and DNA (living species), as in total-evidence ("tip-dated") FBD. Fossils with
 morphological characters come in as tips with their own branch lengths. Their branch lengths, their ages and the node ages
 are dated together.
+
+## How to run it
+
+1. Build the input from the combined matrix. `TAXA.tsv` has the columns taxon, min_age, max_age (living species 0 0);
+   `--dna-parts` gives the gene x codon-position partitions. The script runs IQ-TREE for the topology, the branch lengths of
+   each block and the bootstrap replicates, and writes `fossil_placement.tsv` to the work folder.
+
+   ```
+   python3 scripts/ffbd_tipdate.py --taxa taxa.tsv --dna dna.fasta --dna-parts dna_parts.nex --morph morph.nex \
+           --outgroup OUT1,OUT2 --cond origin --origin-prior 37 55 --rho 1 --reps 100 --out input.txt --work work
+   ```
+
+2. Check `work/fossil_placement.tsv`. If a fossil sits where it should not, give a rooted topology with checked fossil positions
+   (`--tree ROOTED.nwk`, for example a constrained search on published placements), or release weakly placed fossils
+   (`--release-below 70`) and place them by clade constraints (`--constraints`).
+3. Date it, two chains or more:
+
+   ```
+   ./ffbd run input.txt --prefix runs/td_r1 --clock exp --morph-clock strict --seed 1 --log-fossils
+   ```
+
+   `--clock` is the DNA clock and `--morph-clock` (strict, ln or igr) the morphology clock. The log has `morph_rate` and
+   `lnL_morph`; `--log-fossils` adds each fossil's age and sampled-ancestor state.
+
+A ready input for the bears is `examples/bears_tipdate_profile.txt`. For a reference run of full total-evidence FBD on the
+same folder, use `scripts/te_fbd.sh` (RevBayes 1.3.2; `CKPT=TRUE` resumes a run stopped by a time limit), and compare the two
+with `scripts/compare_tipdate.py`.
 
 ## How the phylogram shortcut changes
 
@@ -91,7 +132,7 @@ Placement uncertainty is handled in three ways:
 What is **not** done: moving a placed fossil and recomputing its branch lengths at each step. That would need the morphological
 likelihood at every step, which is full total-evidence dating.
 
-## Limits of the Normal approximation for morphology
+## The morphology likelihood: Normal term and exact curves
 
 A morphological matrix has tens to a few hundred characters, so morphological branch lengths are short, noisy, often zero,
 and their bootstrap errors are large. The errors are floored at 1/L (L characters), as for DNA. The approximation is
@@ -100,7 +141,7 @@ worse than for genomic DNA.
 On the bears this shows up in the morphological clock rate, not in the ages. Ten of the 33 morphology edges have a
 maximum-likelihood length of 0, and their bootstrap error is the floor, 1/62. The Normal term then treats those edges as
 almost surely zero, while the exact likelihood is nearly flat: for the Tremarctos edge it falls by 4 log units between 0 and
-0.34, the Normal term by about 220. fFBD's morphological rate is therefore about ten times lower than RevBayes' (0.003 against
+0.34, the Normal term by about 220. With the Normal term, fFBD's morphological rate is therefore about ten times lower than RevBayes' (0.003 against
 0.038 changes per character per My), and the times make up for it: the ages still agree (VALIDATION.md, test 4e).
 
 **Default since 15 December 2026: exact morphology likelihood curves.** `ffbd_tipdate.py` (`--morph-likelihood profile`, the
@@ -133,7 +174,15 @@ total-evidence FBD gives 98% on the same sets). A profile in which the neighbour
 
 ## Validation
 
-See VALIDATION.md, test 4e. First result, on the bears: the median ages of the 7 clades of living bears are on average
-0.6 Ma from RevBayes total-evidence FBD on the same matrix, every RevBayes median is inside fFBD's 95% interval, and fFBD took
-39 s against about 2.5 h per RevBayes chain. Open points: the morphological clock rate (above) and fossils that full
-total-evidence FBD moves to other positions.
+See VALIDATION.md, test 4e.
+
+- **Bears** (same matrix, same model as RevBayes total-evidence FBD): the median ages of the 7 clades of living bears are on
+  average 0.7 Ma from RevBayes with the exact curves (0.6 Ma with the Normal term), and fFBD takes under a minute against
+  about 2.5 h per RevBayes chain.
+- **10 simulated data sets** (known ages): 91% of the true ages inside fFBD's 95% intervals, mean error 1.0 Ma; the crown
+  of the living species inside the interval in 9 of 10 sets. RevBayes on the same sets (interim, 6 sets): 98%, 0.8 Ma.
+- **Tetraodontiformes** (Bannikov et al. 2017 matrix, against the published ages of Troyer et al. 2022; interim): with the
+  fossils at Troyer's placements, crown 102 Ma against 104 Ma; with the combined maximum-likelihood placements, 118 to 124 Ma.
+
+Open points: fossils that full total-evidence FBD moves to other positions (fFBD keeps them fixed), and intervals that are a
+little narrow.
