@@ -1,0 +1,124 @@
+# Full total-evidence ("tip-dated") FBD in RevBayes 1.3.2: the reference for fFBD's tip-dating mode (VALIDATION.md, test 4e).
+# Model as in the RevBayes total-evidence tutorial, with the priors of fFBD: lambda, mu, psi ~ Exp(10), origin ~ Uniform, rho fixed.
+#   DNA: one GTR+G4 per partition (codon positions of one gene with dna_codon = TRUE), partition rate multipliers with mean 1,
+#        exponential relaxed clock (rate of each branch ~ Exp(mean m), m ~ Exp(10); fFBD --clock exp).
+#   Morphology: Mk (fnJC(n_states)) + G4, only variable characters (coding="variable"; IQ-TREE +ASC), strict clock ~ Exp(1)
+#        (fFBD --morph-clock strict, the default).
+# Fossils have one age each (rb_taxa.tsv, column age): with an age range mvCollapseExpandFossilBranch is not reversible in 1.3.2 (test 3a).
+# Moves: mvNNI and mvUpDownScale on the tree are left out (wrong with sampled ancestors in 1.3.2, test 3b).
+# The topology is estimated (mvFNPR, mvNarrow) within the constraints; with backbone_file the topology of the living species is fixed.
+# Settings, written by te_fbd.sh: taxa_file, dna_file ("" none), dna_codon, morph_file, n_states, constraints_rev ("" none),
+# backbone_file ("" none), start_tree, origin_min, origin_max, origin_init, rho, out_prefix, seed_val, n_gen, n_burn, printgen, treegen.
+seed(seed_val)
+taxa <- readTaxonData(taxa_file)
+n_taxa <- taxa.size()
+moves = VectorMoves()
+monitors = VectorMonitors()
+
+speciation_rate ~ dnExponential(10)
+extinction_rate ~ dnExponential(10)
+psi ~ dnExponential(10)
+speciation_rate.setValue(0.1)
+extinction_rate.setValue(0.05)
+psi.setValue(0.05)
+moves.append( mvScale(speciation_rate, lambda=0.1, tune=TRUE, weight=3) )
+moves.append( mvScale(extinction_rate, lambda=0.1, tune=TRUE, weight=3) )
+moves.append( mvScale(psi, lambda=0.1, tune=TRUE, weight=3) )
+diversification := speciation_rate - extinction_rate
+turnover := extinction_rate / speciation_rate
+origin_real ~ dnUniform(origin_min, origin_max)
+origin_real.setValue(origin_init)
+moves.append( mvSlide(origin_real, delta=1.0, tune=TRUE, weight=5.0) )
+cond_age := abs(origin_real)
+fbd_dist = dnBDSTP(originAge=cond_age, lambda=speciation_rate, mu=extinction_rate, psi=psi, rho=rho, r=0, taxa=taxa)
+
+constraints = v(clade(taxa[1].getName()))   # placeholder replaced below when constraints are given
+has_cons <- FALSE
+if (constraints_rev != "") { source(constraints_rev); has_cons <- TRUE }
+initial_tree <- readTrees(start_tree, treetype="clock")[1]
+if (backbone_file != "" && has_cons) {
+    backbone_tree <- readTrees(backbone_file, treetype="clock")[1]
+    fbd_tree ~ dnConstrainedTopology(fbd_dist, constraints=constraints, backbone=backbone_tree, initialTree=initial_tree)
+} else if (backbone_file != "") {
+    backbone_tree <- readTrees(backbone_file, treetype="clock")[1]
+    fbd_tree ~ dnConstrainedTopology(fbd_dist, backbone=backbone_tree, initialTree=initial_tree)
+} else if (has_cons) {
+    fbd_tree ~ dnConstrainedTopology(fbd_dist, constraints=constraints, initialTree=initial_tree)
+} else {
+    fbd_tree ~ dnConstrainedTopology(fbd_dist, initialTree=initial_tree)
+}
+moves.append( mvFNPR(fbd_tree, weight=15.0) )
+moves.append( mvNarrow(fbd_tree, weight=10.0) )
+moves.append( mvCollapseExpandFossilBranch(fbd_tree, cond_age, weight=10.0) )
+moves.append( mvNodeTimeSlideUniform(fbd_tree, weight=n_taxa) )
+moves.append( mvNodeTimeSlideBeta(fbd_tree, delta=100.0, tune=TRUE, weight=n_taxa) )
+moves.append( mvRootTimeSlideUniform(fbd_tree, cond_age, weight=5.0) )
+num_samp_anc := fbd_tree.numSampledAncestors()
+root_age_tree := fbd_tree.rootAge()
+
+# ---- DNA: exponential relaxed clock, one GTR+G4 per partition ----
+n_branches <- 2 * n_taxa - 2
+if (dna_file != "") {
+    branch_rates_mean ~ dnExponential(10.0)
+    branch_rates_mean.setValue(0.01)
+    moves.append( mvScale(branch_rates_mean, lambda=0.1, tune=TRUE, weight=5.0) )
+    for (i in 1:n_branches) {
+        branch_rates[i] ~ dnExp(1/branch_rates_mean)
+        branch_rates[i].setValue(0.01)
+        moves.append( mvScale(branch_rates[i], lambda=0.5, tune=TRUE, weight=1.0) )
+    }
+    moves.append( mvVectorScale(branch_rates, lambda=0.1, tune=TRUE, weight=5.0) )
+    mv_bm = mvUpDownScale(lambda=0.1, tune=TRUE, weight=5.0)
+    mv_bm.addVariable(branch_rates, TRUE)
+    mv_bm.addVariable(branch_rates_mean, TRUE)
+    moves.append( mv_bm )
+    n_part <- 1
+    if (dna_codon) { n_part <- 3 }
+    prate_raw ~ dnDirichlet(rep(1.0, n_part))
+    if (n_part > 1) { moves.append( mvBetaSimplex(prate_raw, alpha=10.0, tune=TRUE, weight=3.0) ) }
+    for (p in 1:n_part) {
+        prate[p] := prate_raw[p] * n_part
+        nucp[p] <- readDiscreteCharacterData(dna_file)
+        nucp[p].addMissingTaxa(taxa)
+        if (dna_codon) { nucp[p].setCodonPartition(p) }
+        sfp[p] ~ dnDirichlet(v(1,1,1,1))
+        erp[p] ~ dnDirichlet(v(1,1,1,1,1,1))
+        alpha_nucp[p] ~ dnExponential(1.0)
+        alpha_nucp[p].setValue(0.5)
+        moves.append( mvSimplexElementScale(erp[p], alpha=10.0, tune=TRUE, weight=3.0) )
+        moves.append( mvSimplexElementScale(sfp[p], alpha=10.0, tune=TRUE, weight=3.0) )
+        moves.append( mvScale(alpha_nucp[p], lambda=0.1, tune=TRUE, weight=1.0) )
+        Q_nucp[p] := fnGTR(erp[p], sfp[p])
+        rates_nucp[p] := fnDiscretizeGamma(alpha_nucp[p], alpha_nucp[p], 4)
+        br_p[p] := branch_rates * prate[p]
+        phySeq[p] ~ dnPhyloCTMC(tree=fbd_tree, Q=Q_nucp[p], siteRates=rates_nucp[p], branchRates=br_p[p], type="DNA")
+        phySeq[p].clamp(nucp[p])
+    }
+    mean_rt := mean(branch_rates)
+}
+
+# ---- morphology: Mk + G4, variable characters, strict clock ----
+morpho <- readDiscreteCharacterData(morph_file)
+morpho.addMissingTaxa(taxa)
+Q_morpho <- fnJC(n_states)
+alpha_morpho ~ dnExponential(1.0)
+alpha_morpho.setValue(1.0)
+moves.append( mvScale(alpha_morpho, lambda=0.1, tune=TRUE, weight=2.0) )
+rates_morpho := fnDiscretizeGamma(alpha_morpho, alpha_morpho, 4)
+clock_morpho ~ dnExponential(1.0)
+clock_morpho.setValue(0.05)
+moves.append( mvScale(clock_morpho, lambda=0.1, tune=TRUE, weight=5.0) )
+phyMorpho ~ dnPhyloCTMC(tree=fbd_tree, siteRates=rates_morpho, branchRates=clock_morpho, Q=Q_morpho, type="Standard", coding="variable")
+phyMorpho.clamp(morpho)
+
+mymodel = model(fbd_tree)
+monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["branch_rates", "br_p"]) )
+monitors.append( mnFile(filename=out_prefix + ".trees", printgen=treegen, fbd_tree) )
+monitors.append( mnScreen(printgen=printgen * 10, cond_age, root_age_tree, num_samp_anc) )
+mymcmc = mcmc(mymodel, monitors, moves)
+if (n_burn > 0) { mymcmc.burnin(generations=n_burn, tuningInterval=50) }
+t0 <- time()
+mymcmc.run(generations=n_gen)
+print("RUN done:", n_gen, "generations, s =", (time() - t0) / 1000.0)
+mymcmc.operatorSummary()
+q()
