@@ -560,7 +560,7 @@ true ages:
 fFBD calls 84% of the true sampled ancestors and 90% of the true fossil tips right (posterior above or below 0.5), with the
 default. Each fFBD run takes about a minute; RevBayes takes 1 to 5 days per chain on these sets.
 
-**Tetraodontiformes** (Bannikov et al. 2016: 96 living species, 37 fossils, 12,936 bp of exons and 16S, 210 characters).
+**Tetraodontiformes** (Bannikov et al. 2017, J. Syst. Palaeontol. 15: 129-146, doi:10.1080/14772019.2016.1149115: 96 living species, 37 fossils, 12,936 bp of exons and 16S, 210 characters).
 Compared with the published ages of Troyer et al. (2022), with Plectocretacicus, and against full total-evidence FBD in
 RevBayes on a reduced version of the matrix (30 living species, all 37 fossils, 744 bp, 210 characters). Running.
 **Status: bears and simulations done (RevBayes on the simulations still running); more data sets running.**
