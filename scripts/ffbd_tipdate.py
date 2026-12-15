@@ -362,10 +362,18 @@ def block(name, seqs, taxa_b, charsets, model, morph):
         list(ex.map(lambda j: iq(j, j[j.index("-pre") + 1] + ".err"), todo))
     boots = [edge_lengths(j[j.index("-pre") + 1] + ".treefile", ref, allb) for j in jobs]
     if a.same_length:
-        tot = sum(ml.values()); boots = [{k: v * tot / sum(b.values()) for k, v in b.items()} for b in boots]
-    tots = [sum(b.values()) for b in boots]; cv = statistics.stdev(tots) / statistics.mean(tots)
+        tot = sum(ml.values()); boots = [{k: v * tot / sum(b.values()) for k, v in b.items()} for b in boots if all(k in b for k in ml)]
+    # a replicate can lose a taxon (IQ-TREE drops a sequence that is all gaps after resampling): it then lacks the edges around
+    # that taxon, and each edge's error uses the replicates that have it
+    full = [b for b in boots if all(k in b for k in ml)]
+    if len(full) < len(boots): print(f"block {name}: {len(boots) - len(full)} of {len(boots)} replicates lost a taxon; their other edges are used", flush=True)
+    tots = [sum(b[k] for k in ml) for b in full]; cv = statistics.stdev(tots) / statistics.mean(tots) if len(tots) > 1 else float("nan")
     floor = 1.0 / L
-    se = {k: max(statistics.stdev([b[k] for b in boots]), floor) for k in ml}
+    se = {}
+    for k in ml:
+        v = [b[k] for b in boots if k in b]
+        if len(v) < 10: sys.exit(f"block {name}: edge {sorted(k)[:3]} in only {len(v)} replicates")
+        se[k] = max(statistics.stdev(v), floor)
     nfl = sum(1 for k in ml if se[k] == floor)
     # Error below the ML length of a fossil's own edge (left_se): a sampled ancestor makes that edge's time 0, where the Normal
     # approximation can be far too lenient (data that separate the fossil from its ancestor). The exact log-likelihood drop D at

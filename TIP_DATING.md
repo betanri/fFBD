@@ -5,7 +5,11 @@ Status: **experimental (December 2026)**: first implementation, validated on one
 Before dating, check where the combined maximum-likelihood tree puts each fossil (`fossil_placement.tsv` in the work folder).
 fFBD keeps placed fossils where that tree has them, and a fossil wrongly nested inside a living genus makes that genus as old as
 the fossil. With few characters, release poorly supported fossils (`--release-below`) and place them by clade constraints, or
-give a rooted topology with checked fossil positions (`--tree`). The option is new and is being validated; see
+give a rooted topology with checked fossil positions (`--tree`). On a test set of about 80 living species and 32 Eocene to Miocene
+fossils with about 100 characters, the combined tree nested Eocene fossils inside living genera: fFBD then dated a pair of
+living species at 35 Ma, where the published total-evidence analysis has about 2 Ma, and clades with a fossil nested inside them
+came out 22 Ma older on average (clades without one, 5 Ma). Morphology from few characters is not enough to place fossils
+reliably by maximum likelihood; full total-evidence FBD moves them, fFBD does not. The option is new and is being validated; see
 [Validation](#validation) at the end of this page for what has been tested so far.
 
 ## What the new mode does
