@@ -1346,7 +1346,7 @@ probability of being a sampled ancestor differs by 0.01 on average.
 **Bears** (software check only: their only DNA is cytb, one mitochondrial gene, so their tree of living species is not a
 genomic tree). RevBayes with the same fixed
 tree of living species and the Ursinae constraint (`rb_bb` columns of `validation/tipdate_bears_ages.tsv`): the 7 clades of living
-bears are 0.16 Ma apart on average, at most 0.66 Ma, and every RevBayes median is inside fFBD's interval. fFBD 2 chains of 1e8 steps.
+bears are 0.20 Ma apart on average, at most 0.66 Ma, and every RevBayes median is inside fFBD's interval. fFBD 2 chains of 1e8 steps.
 
 The tests below (10a to 10d) were run on the first design, with fossils placed.
 
