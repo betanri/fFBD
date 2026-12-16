@@ -79,5 +79,10 @@ $B run examples/bears_tipdate_input.txt --prefix "$T/tda" --clock acln --morph-c
 $B run examples/bears_tipdate_input.txt --prefix "$T/tdb" --clock acln --morph-clock igr --seed 13 --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
 $B run examples/bears_tipdate_input.txt --prefix "$T/tdb" --clock acln --morph-clock igr --seed 13 --gens 40000 --resume >/dev/null 2>&1
 if [ -s "$T/tda.log" ] && cmp -s "$T/tda.log" "$T/tdb.log"; then echo "ok    tip dating  resume gives the same output"; else echo "FAIL  tip dating  resume"; fail=1; fi
+if command -v python3 >/dev/null 2>&1; then
+  $B run examples/bears_input.txt --prefix "$T/sum" --clock igr --seed 5 --gens 2000000 --tree-print 20000 --burnin 100000 >/dev/null 2>&1
+  out=$(python3 scripts/ffbd_summary.py "$T/sum.trees" --out "$T/sum" --no-plot 2>&1)
+  if echo "$out" | grep -q "8 living species, 7 nodes" && grep -q "height_95%_HPD" "$T/sum.tre" && [ "$(wc -l < "$T/sum_ages.tsv")" -eq 8 ]; then echo "ok    summary tree with 95% intervals"; else echo "FAIL  summary tree (scripts/ffbd_summary.py)"; fail=1; fi
+fi
 rm -rf "$T"
 [ $fail -eq 0 ] && echo "all tests passed" || { echo "some tests FAILED"; exit 1; }

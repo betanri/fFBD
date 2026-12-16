@@ -78,7 +78,7 @@ fFBD does not build a tree. It takes a tree of living species that you already h
 
 **You give it** a rooted tree of living species with branch lengths and their standard errors, a list of fossils with age windows, the clade each fossil belongs to, the share of living species in the tree, and a prior on the root age. [What you need](#what-you-need) describes each input.
 
-**You get** a posterior sample of dated trees with the fossils as tips, and a log of node ages and rates that opens in Tracer.
+**You get** a posterior sample of dated trees with the fossils as tips, and a log of node ages and rates that opens in Tracer. `scripts/ffbd_summary.py` turns the sample into a dated tree with a 95% interval on every node, as a plot and as a FigTree file ([Quick start, step 3](#quick-start)).
 
 ### What is fixed and what is estimated
 
@@ -187,6 +187,24 @@ Each chain takes about 15 seconds and writes:
 | `runs/bears_r1.trees` | Sampled trees with fossils as tips |
 
 Always run at least two chains with different `--seed` values and check that they agree. Here the two bear chains agree on node ages to about 1% (the crown of living bears at about 21 Ma).
+
+**Step 3. Plot the dated tree with 95% intervals.** Summarize both chains (the first 10% of each is dropped):
+
+```bash
+python3 scripts/ffbd_summary.py runs/bears_r1.trees runs/bears_r2.trees --out runs/bears_dated
+```
+
+| File | Contents |
+|---|---|
+| `runs/bears_dated.pdf`, `.png` | The dated tree of living species; each bar is the 95% interval of a node age |
+| `runs/bears_dated.tre` | The same tree in NEXUS, node heights at the posterior medians, with `height_median`, `height_mean` and `height_95%_HPD`. It opens in FigTree (Node Bars: `height_95%_HPD`) and in R with `treeio::read.beast`, for `ggtree` and `geom_range` |
+| `runs/bears_dated_ages.tsv` | One row per node: its living species, median, mean, 95% interval and width |
+
+![Bears dated by fFBD](examples/bears_dated.png)
+
+*The bears dated by fFBD (two chains, IGR clock). Each bar is the 95% highest posterior density interval of a node age.*
+
+The tree of living species is fixed, so every node has one age per sample and the summary needs no consensus step. Fossils are left out of the summary tree, because their attachments change between samples. Intervals are highest posterior density intervals; `--equal-tail` gives the 2.5 and 97.5% quantiles instead. Matplotlib is needed only for the plot (`--no-plot` skips it).
 
 The next step is your own data. The sections below explain each input ([What you need](#what-you-need)), the options ([Main options](#main-options)) and how to choose the clock and the rate model ([Choosing the model](#choosing-the-model)).
 
