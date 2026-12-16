@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure of test 4e (tip dating), from the result files in validation/:
+"""Figure of test 10 (tip dating), from the result files in validation/:
 
   tipdate_bears_ages.tsv                 bears: fFBD (Normal term and exact morphology likelihood) against RevBayes
   tipdate_sim_clade_ages.tsv             10 simulated data sets: fFBD against the true ages, clade by clade
@@ -73,7 +73,7 @@ a.legend(frameon=False, loc='upper center', bbox_to_anchor=(.45, -.1), ncol=2, f
 a.set_title('C. Tetraodontiformes, +Plecto (interim): Bannikov et al. 2017 matrix\nagainst Troyer et al. 2022 '
             '(a larger matrix: not like for like)', loc='left', fontsize=10)
 
-fig.suptitle('fFBD tip dating (test 4e)', x=.01, ha='left', fontsize=13)
+fig.suptitle('fFBD tip dating (test 10)', x=.01, ha='left', fontsize=13)
 plt.tight_layout(rect=[0, 0, 1, .96])
 plt.savefig(os.path.join(V, 'tipdate_validation.png'), dpi=150)
 print('wrote', os.path.join(V, 'tipdate_validation.png'))

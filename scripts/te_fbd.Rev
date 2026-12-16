@@ -1,4 +1,4 @@
-# Full total-evidence ("tip-dated") FBD in RevBayes 1.3.2: the reference for fFBD's tip-dating mode (VALIDATION.md, test 4e).
+# Full total-evidence ("tip-dated") FBD in RevBayes 1.3.2: the reference for fFBD's tip-dating mode (VALIDATION.md, test 10).
 # Model as in the RevBayes total-evidence tutorial, with the priors of fFBD: lambda, mu, psi ~ Exp(10), origin ~ Uniform, rho fixed.
 #   DNA: one GTR+G4 per partition (codon positions of one gene with dna_codon = TRUE), partition rate multipliers with mean 1,
 #        exponential relaxed clock (rate of each branch ~ Exp(mean m), m ~ Exp(10); fFBD --clock exp).
