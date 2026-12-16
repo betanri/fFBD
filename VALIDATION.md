@@ -35,7 +35,7 @@ This file holds the settings and numbers behind the [README Validation section](
 - [4. Shortcut = DNA](#4-shortcut--dna)
     - [4a. fFBD against full-DNA FBD on published data sets (running)](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)
     - [4b. Simulation study at realistic size](#4b-simulation-study-at-realistic-size)
-    - [4c. fFBD against the published ages (planned)](#4c-ffbd-against-the-published-ages-planned)
+    - [4c. fFBD against the published ages](#4c-ffbd-against-the-published-ages)
 - [5. fFBD against phylogram-based node dating](#5-ffbd-against-phylogram-based-node-dating)
     - [5a. Ten node calibrations per tree](#5a-ten-node-calibrations-per-tree)
     - [5b. Simulated fossil records](#5b-simulated-fossil-records)
@@ -55,9 +55,9 @@ This file holds the settings and numbers behind the [README Validation section](
     - [6b. UFBD (all 80 data sets)](#6b-ufbd-all-80-data-sets)
 - [7. What matters more than the shortcut](#7-what-matters-more-than-the-shortcut)
     - [7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages (running)](#7a-1000-genes-in-ffbd-against-23-genes-in-full-dna-fbd-with-known-true-ages-running)
-    - [7b. The same data under another clock (planned on published data)](#7b-the-same-data-under-another-clock-planned-on-published-data)
+    - [7b. The same data under another clock](#7b-the-same-data-under-another-clock)
     - [7c. Clock models by marginal likelihood](#7c-clock-models-by-marginal-likelihood)
-    - [7d. Sampling fraction (planned on published data)](#7d-sampling-fraction-planned-on-published-data)
+    - [7d. Sampling fraction](#7d-sampling-fraction)
     - [7e. Few against many genes, with known true ages](#7e-few-against-many-genes-with-known-true-ages)
     - [7f. Partitioned branch lengths, with known true ages](#7f-partitioned-branch-lengths-with-known-true-ages)
 - [8. Large trees](#8-large-trees)
@@ -97,7 +97,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Planned |
 | 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Running |
 | | 4b | Simulation study, 100 trees of 30 to 120 tips | Phylogram from simulated DNA | Near 95% coverage |
-| | 4c | fFBD against the published ages of the same data sets | Phylogram | Planned |
+| | 4c | fFBD against the published ages of the same data sets | Phylogram | Vipers: median node 8.5% younger than published; cetaceans in 4a |
 | 5. Better than phylogram-based node dating | 5a | fFBD and 7 node-dating methods, 10 calibrations per tree | Simulated phylogram | fFBD lowest mean error (0.031 and 0.042, against 0.040 and 0.060) |
 | | 5b | The same, with simulated fossil records: sparse or dense fossils, 100, 50 or 25% of the species | Simulated phylogram | fFBD lowest in every set; best in 24 to 39 of 40 data sets |
 | | 5c | The six sets of 5b scored on the same nodes | Simulated phylogram | More fossils cut fFBD's error by a third to a half and do not help node dating; fFBD's lead is 1.5 to 3.5 times |
@@ -109,9 +109,9 @@ This file holds the settings and numbers behind the [README Validation section](
 | 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.030 for the best MCMCtree or MrBayes setting (rerun with corrected priors; 4 MrBayes runs still resuming) |
 | | 6b | UFBD against fFBD on the same data | Simulated DNA | All 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.69 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.23 and 3.52 |
 | 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | Interim, 14 of 26 trees: a tie (fFBD on 1,000 genes -0.07 Myr against RevBayes on 23 genes where its chains agree); exact branch lengths do no better |
-| | 7b | The same data under another clock | DNA and phylogram | Planned on published data |
-| | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; published data sets planned |
-| | 7d | Sampling fraction (rho) | Phylogram | Planned on published data |
+| | 7b | The same data under another clock | Phylogram | The clock matters with few fossils (vipers), hardly with many (cetaceans) |
+| | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; vipers: autocorrelated; cetaceans: gamma and exponential tie |
+| | 7d | Sampling fraction (rho) | Phylogram | Vipers: at most 4.5% younger at rho 1 |
 | | 7e | Few against many genes, known true ages | Phylograms from simulated DNA | 1,000 genes more accurate than 23 (63% of nodes closer); the gain nearly vanishes with partitioned branch lengths |
 | | 7f | Partitioned branch lengths, known true ages | Phylograms from simulated DNA | One model makes young nodes too old; gene x codon (or ModelFinder) partitions remove most of it |
 | 8. Large trees | 8a | Convergence on simulated trees of 1,153 and 2,478 living species | Simulated phylogram | Passed: two chains from different starts agree (0.8% at the median) |
@@ -505,9 +505,13 @@ The root prior is soft-bounded on 90 to 110 Ma, with 200 million proposals per r
 
 Left: coverage of the 95% interval by true node age (target 0.95). Right: median error in % (above 0 means too old). Blue uses exact branch lengths, orange branch lengths estimated from simulated DNA.
 
-### 4c. fFBD against the published ages (planned)
+### 4c. fFBD against the published ages
 
-*Data: phylogram (fFBD) against the dated trees of the original papers.* The data sets of test 4a, scored with `scripts/compare_published.py`. This is not a like-for-like test: the original analyses used other programs (mostly BEAST2), clocks and priors. It shows how far fFBD's dates are from those in the literature. **Status: planned.**
+*Data: phylogram (fFBD) against the dated trees of the original papers.* The data sets of test 4a, scored with `scripts/compare_published.py`. This is not a like-for-like test: the original analyses used other programs (mostly BEAST2), clocks and priors. It shows how far fFBD's dates are from those in the literature.
+
+**Vipers.** With the best-fitting clock (autocorrelated lognormal, test 7c), the median node is 8.5% younger than in the published BEAST2 tree; 65 of 97 fFBD medians fall inside the published 95% interval, and all 97 intervals overlap. Root 50.4 (37.6-66.8) Ma against 57.5 (49.4-66.4). The other clocks are in test 7b.
+
+**Cetaceans.** Test 4a (`validation/cetaceans_published.txt`). Numbers: `validation/clock_rho_published.txt`.
 
 ## 5. fFBD against phylogram-based node dating
 
@@ -900,9 +904,22 @@ Numbers: [`validation/ufbd_vs_ffbd.txt`](validation/ufbd_vs_ffbd.txt).
 
 Numbers: [`validation/t7a_interim.txt`](validation/t7a_interim.txt).
 
-### 7b. The same data under another clock (planned on published data)
+### 7b. The same data under another clock
 
-*Data: DNA and phylogram.* Two programs can share every setting and still differ if their clocks differ: MrBayes has no clock with one exponential rate per branch, and uses independent gamma rates (IGR). The test dates the published data sets of test 4a under each fFBD clock, and where feasible under the MrBayes clock from the DNA, to measure how far the clock moves the dates compared with the phylogram shortcut. **Status: planned.**
+*Data: phylogram.* Two programs can share every setting and still differ if their clocks differ: MrBayes, for example, has no clock with one exponential rate per branch and uses IGR. The bears, vipers and cetaceans of test 4a were dated under each of the five fFBD clocks, two chains each (vipers and cetaceans 4 x 10^9 proposals with `--timescale-move`; bears 2 x 10^8). Dating under the MrBayes clock from the DNA was dropped: IGR is one of the fFBD clocks, and test 4a already compares fFBD with full-DNA FBD.
+
+| Data set | Fossils | Exponential | Lognormal | Gamma | IGR | Autocorrelated |
+|---|---|---|---|---|---|---|
+| Vipers, root (published 57.5) | 28 | 41.8 | 66.4 | 60.9 | 70.5 | **50.4** |
+| Vipers, medians inside published 95% interval (of 97) | | 31 | 88 | 93 | 81 | 65 |
+| Cetaceans, crown Neoceti | 448 | 33.1 | 33.3 | **33.1** | 33.2 | 32.7 |
+| Cetaceans, origin | | 49.5 | 49.6 | 49.6 | 49.7 | 50.0 |
+| Bears, crown | 14 | 19.9 | 20.7 | 20.2 | 20.7 | 20.2 |
+| Bears, *U. americanus*-*U. thibetanus* | | 2.08 | 2.97 | 2.51 | 3.01 | 3.03 |
+
+Bold: best-fitting clock (test 7c; on the bears three clocks tie). Ages in Ma, posterior medians; the two chains agree within 0.8 to 4.4% at every node.
+
+**Answer.** The clock matters when fossils are few. On the vipers it moved the root by almost 30 Myr, and the best-fitting clock was not the one that best matched the published tree. On the cetaceans, with hundreds of fossils, it moved no node by more than 0.6 Myr. On the bears the crown hardly moved but young nodes changed by up to 46%. So choose the clock by fit (test 7c), above all when fossils are few. Numbers: `validation/clock_rho_published.txt`.
 
 ### 7c. Clock models by marginal likelihood
 
@@ -934,13 +951,21 @@ All clocks use m ~ Exp(10).
 
 Path sampling comes out about 0.1 lower, a known discretization bias with few powers, so stepping-stone is the main estimate.
 
-**Fit on real data.** On the bears, IGR, autocorrelated lognormal and lognormal tie (within 0.5 log units over three seeds) and beat gamma by about 2.5 and exponential by about 3.5 log units. Those gaps are small, so cytochrome b alone hardly separates the clocks. Published data sets of test 4a: [planned].
+**Fit on real data.** On the bears, IGR, autocorrelated lognormal and lognormal tie (within 0.5 log units over three seeds) and beat gamma by about 2.5 and exponential by about 3.5 log units. Those gaps are small, so cytochrome b alone hardly separates the clocks. Published data sets of test 4a (two seeds each, `validation/clock_rho_published.txt`): on the vipers the autocorrelated clock wins clearly (624.3, against 612.1 for lognormal, 607.0 IGR, 600.1 gamma, 535.6 exponential); on the cetaceans gamma (619.5) and exponential (619.3) tie and beat autocorrelated (611.6), lognormal (609.8) and IGR (601.1).
 
 **Fit on simulated data.** Test 5d: the autocorrelated clock was chosen in 111 of 120 data sets simulated with autocorrelated rates, and an uncorrelated clock in 239 of 240 simulated with uncorrelated or discrete rates.
 
-### 7d. Sampling fraction (planned on published data)
+### 7d. Sampling fraction
 
-*Data: phylogram.* fFBD fixes rho, the fraction of living species in the tree. The test dates one published data set at its true rho and at larger values, and reports how far the node ages move. **Status: planned.**
+*Data: phylogram.* fFBD fixes rho, the fraction of living species in the tree. The vipers (rho 0.81) were dated again at rho 0.9 and 1, with the autocorrelated clock and two chains each (chains agree within 1%).
+
+| rho | Node medians against rho 0.81 | Root (95% HPD), Ma | Medians inside published 95% interval |
+|---|---|---|---|
+| 0.81 | - | 50.4 (37.6-66.8) | 65 of 97 |
+| 0.9 | -1.4% (-2.2 to -0.5%) | 50.1 (37.7-66.4) | 62 of 97 |
+| 1.0 | -3.2% (-4.5 to -1.3%) | 49.5 (37.6-64.7) | 55 of 97 |
+
+**Answer.** A higher rho makes every node slightly younger, by at most 4.5% at rho 1. Plausible errors in rho hardly change the ages. Numbers: `validation/clock_rho_published.txt`.
 
 ### 7e. Few against many genes, with known true ages
 
