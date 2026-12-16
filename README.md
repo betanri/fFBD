@@ -420,7 +420,11 @@ A ready input for the bears is `examples/bears_tipdate_profile.txt` (cytb + 62 c
 
 **Check the fossil placements first.** fFBD keeps each fossil with characters where the combined tree puts it (`work/fossil_placement.tsv`). On a test set of about 80 living species and 32 Eocene to Miocene fossils, that tree put Eocene fossils inside living genera and fFBD dated a pair of living species at 35 Ma instead of about 2 Ma; on the Tetraodontiformes it made the crown 129 Ma, against 102 Ma with published placements (Troyer et al. 2022: 104 Ma). Give checked placements with `--tree`, or release weakly placed fossils with `--release-below`.
 
-**Tested so far** (test 4e): on the bears, ages 0.7 Ma from RevBayes total-evidence FBD; on 10 simulated data sets, 91% coverage and a mean error of 1.0 Ma; Tetraodontiformes running.
+**Tested so far** (test 4e): on the bears, ages 0.7 Ma from RevBayes total-evidence FBD; on 10 simulated data sets, 91% coverage and a mean error of 1.0 Ma; on the Tetraodontiformes (interim), crown 102 Ma with published placements against 104 Ma in Troyer et al. (2022).
+
+![fFBD tip dating, test 4e](validation/tipdate_validation.png)
+
+*Test 4e.* A: bears, fFBD against RevBayes total-evidence FBD on the same matrix and model. B: 10 simulated data sets, fFBD against the true ages of all 278 clades of living species. C: Tetraodontiformes (interim), crown ages from the Bannikov et al. (2017) matrix with three sources of fossil placements, against Troyer et al. (2022). Details: [VALIDATION.md](VALIDATION.md#4e-tip-dating-against-full-total-evidence-fbd-first-results).
 
 ## The model
 
