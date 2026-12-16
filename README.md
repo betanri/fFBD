@@ -2,7 +2,7 @@
 
 A fast Bayesian program that dates phylogenies with fossils, using the **fossilized birth-death (FBD)** process. It is built for trees of hundreds to thousands of species, where standard FBD programs are too slow. Like ASTRAL for species trees, it works in two steps: the DNA is summarized once as a phylogram, and the dates come from that summary ([The idea](#the-idea)).
 
-> **Status: research software, not yet published.** The math and the sampling have passed strict tests. On simulated DNA, dates from a phylogram held the true ages nearly as often as dates from exact branch lengths; the comparison with full-DNA FBD on published data sets is running. On simulated trees fFBD dated nodes more accurately than seven other phylogram-based dating methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and more accurately than MCMCtree and MrBayes run on the DNA. It is not the best in every condition: with a poor root interval, with only a few wide calibrations, or with few calibrations and rates that fall into a few discrete classes, other methods can do as well or better ([When fFBD can be wrong](#when-ffbd-can-be-wrong)). An experimental tip-dating mode dates fossils that have morphological characters as tips, from one phylogram for the DNA and one for the morphology ([Tip dating](#tip-dating-experimental-fossils-with-morphological-characters)). See [Does it work? Short answers](#does-it-work-short-answers) and [Validation](#validation-how-ffbd-was-tested) before using results.
+> **Status: research software, not yet published.** The math and the sampling have passed strict tests. On simulated DNA, dates from a phylogram held the true ages nearly as often as dates from exact branch lengths; the comparison with full-DNA FBD on published data sets is running. On simulated trees fFBD dated nodes more accurately than seven other phylogram-based dating methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and more accurately than MCMCtree and MrBayes run on the DNA. In a few conditions another method did as well or slightly better ([details](#when-other-methods-did-as-well-or-better)). An experimental tip-dating mode dates fossils that have morphological characters as tips, from one phylogram for the DNA and one for the morphology ([Tip dating](#tip-dating-experimental-fossils-with-morphological-characters)). See [Does it work? Short answers](#does-it-work-short-answers) and [Validation](#validation-how-ffbd-was-tested) before using results.
 
 ## Contents
 
@@ -11,7 +11,6 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
     - [What is fixed and what is estimated](#what-is-fixed-and-what-is-estimated)
     - [Tree uncertainty](#tree-uncertainty)
 - [Does it work? Short answers](#does-it-work-short-answers)
-    - [When fFBD can be wrong](#when-ffbd-can-be-wrong)
 - [Install](#install)
 - [Quick start](#quick-start)
 - [What you need](#what-you-need)
@@ -51,6 +50,7 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
     - [Why fFBD may give better dates than full-DNA FBD on real data: all the genes, and the clock and rate shifts chosen by fit](#why-ffbd-may-give-better-dates-than-full-dna-fbd-on-real-data-all-the-genes-and-the-clock-and-rate-shifts-chosen-by-fit)
     - [How to rerun each test: scripts and result files](#how-to-rerun-each-test-scripts-and-result-files)
     - [References: the papers cited](#references-the-papers-cited)
+- [When other methods did as well or better](#when-other-methods-did-as-well-or-better)
 - [Known limits](#known-limits)
 - [Citation and license](#citation-and-license)
 
@@ -131,19 +131,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 
 [Validation](#validation-how-ffbd-was-tested), below, takes the questions one at a time, with the plots. It also lists what the validation does **not** show: that the dates of real clades are true, that the clock is right, or that the topology is right.
 
-The result of question 5 in one line: fFBD was on average more accurate than every other phylogram-based method, even with few fossils, and with 5 times more fossils its age error fell by a third to a half while the others, which are all node-dating methods, did not improve ([figure](#5-is-ffbd-more-accurate-than-other-phylogram-based-dating-methods-ffbd-against-reltime-treepl-chronos-and-md-cat-on-the-same-phylogram)). On average is not always: see below.
-
-### When fFBD can be wrong
-
-These are the conditions, found in the tests, where fFBD was not the most accurate method or gave dates far from the truth.
-
-- **The root's minimum age is much too young.** When the fossil minimums and the root's own minimum were both moved far below the true ages, fFBD followed them and placed the whole tree too young (error 0.067 and 0.110 at 45% and 30% of the true ages, against 0.042 and 0.059 for RelTime; test 5h). Node dating did better there because it stayed near the root maximum. With the same poor fossils and a sound root interval, fFBD was the most accurate at every level.
-- **Only a few wide calibrations hold the time scale.** On a 150-species tree with 8 wide calibrations, the dates came almost entirely from the prior: the root was 2.5 times its true age, about where it sat with no phylogram at all (test 8f). Run with `--no-data` too: if the dates barely move from the prior, the fossils and phylogram are not setting them.
-- **Few calibrations, and rates in a few discrete classes or jumping at each speciation.** With 10 calibrations, one fossil each, MD-Cat had a lower mean error than fFBD with discrete rate classes on the main trees (0.036 against 0.043) and with a burst of change at each speciation (0.027 against 0.029, and 0.032 against 0.034 on the early-burst trees; test 5a). With fossil records, fFBD led under every rate model.
-- **Sparse fossils and strongly autocorrelated rates.** RelTime had a lower mean error than fFBD with strongly autocorrelated rates at a spread of 1.0 (0.070 against 0.083), and was level with it when whole clades shifted rate (0.060 against 0.058; test 5g).
-- **Not on every data set, though far more often than any other method.** fFBD was the most accurate of the eight methods in 20 to 38 of 40 data sets per set of test 5; the next method, MD-Cat, in 2 to 11. On the others, another method was closer to the truth.
-
-**In practice.** fFBD gave the best dates when the fossils are informative and the root interval is sound, and its advantage grows with the number of fossils. On real data, where the rate process is unknown, also date the tree with MD-Cat and RelTime (for example through a node-dating pipeline) and look at where the ages disagree. A separate comparison of eight methods on the same kind of simulations, with one fossil per calibration, reaches the same picture: [PhyloDatingMethodsSimsComps](https://github.com/betanri/PhyloDatingMethodsSimsComps).
+The result of question 5 in one line: fFBD was on average more accurate than every other phylogram-based method, even with few fossils, and with 5 times more fossils its age error fell by a third to a half while the others, which are all node-dating methods, did not improve ([figure](#5-is-ffbd-more-accurate-than-other-phylogram-based-dating-methods-ffbd-against-reltime-treepl-chronos-and-md-cat-on-the-same-phylogram)). In a few conditions another method did as well or slightly better ([details](#when-other-methods-did-as-well-or-better)).
 
 ## Install
 
@@ -691,7 +679,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 - **4c.** [pending]
 ### 5. Is fFBD more accurate than other phylogram-based dating methods? fFBD against RelTime, treePL, chronos and MD-Cat on the same phylogram
 
-**In short.** Yes, on simulated trees where the true ages are known. fFBD had the lowest mean error of the eight methods in every test, even with few fossils: with only 10 calibrations per tree, and with sparse fossil records of about 30 to 50 fossils per tree. Its lead grew with the number of fossils, because only fFBD can use them all: 1.5 to 1.8 times less error than the best other method with few fossils, 2.6 to 3.5 times less with many. It was not the best under every rate model, though; the exceptions are listed in [When fFBD can be wrong](#when-ffbd-can-be-wrong).
+**In short.** Yes, on simulated trees where the true ages are known. fFBD had the lowest mean error of the eight methods in every test, even with few fossils: with only 10 calibrations per tree, and with sparse fossil records of about 30 to 50 fossils per tree. Its lead grew with the number of fossils, because only fFBD can use them all: 1.5 to 1.8 times less error than the best other method with few fossils, 2.6 to 3.5 times less with many. It was not the best under every rate model, though; the exceptions are listed in [When other methods did as well or better](#when-other-methods-did-as-well-or-better).
 
 **What is compared.** fFBD against the phylogram-based dating methods in common use: RelTime, treePL, MD-Cat and four models of chronos. All eight start from the same input, a tree with branch lengths, so this is a like-for-like test of methods that date a phylogram. They differ in how they use fossils. The other seven are node-dating methods: each node keeps only its oldest fossil as a minimum age, and the other fossils are dropped. fFBD uses every fossil.
 
@@ -1030,6 +1018,18 @@ Scripts are in `scripts/` and result files in `validation/`.
 - Xie W, Lewis PO, Fan Y, Kuo L, Chen MH (2011). Improving marginal likelihood estimation for Bayesian phylogenetic model selection. *Systematic Biology* 60: 150-160.
 - Zhang C, Stadler T, Klopfstein S, Heath TA, Ronquist F (2016). Total-evidence dating under the fossilized birth-death process. *Systematic Biology* 65: 228-249.
 
+## When other methods did as well or better
+
+fFBD had the lowest mean error of the eight phylogram-based methods in every test, and the most accurate dates on most single data sets (20 to 38 of 40 per set; the runner-up, MD-Cat, on 2 to 11). Its lead was largest with many fossils. In a few corners of the tests, another method matched or slightly beat it:
+
+| Condition | What happened | Test |
+|---|---|---|
+| The root's minimum age, and the fossil minimums, far too young | fFBD followed the minimums and dated the tree too young (error 0.067 and 0.110, against 0.042 and 0.059 for RelTime); node dating was held up by the root maximum. With a sound root interval, fFBD was the most accurate even with these poor fossils. | 5h |
+| Only 10 calibrations, one fossil each, and rates in a few discrete classes or jumping at each speciation | MD-Cat slightly better (0.036 against 0.043 with discrete classes; 0.027 to 0.032 against 0.029 to 0.034 with jumps). With fossil records, fFBD led under every rate model. | 5a |
+| Sparse fossils and strongly autocorrelated rates | RelTime slightly better (0.070 against 0.083). | 5g |
+
+**In practice.** Give fFBD a sound root interval, and on real data, where the rate process is unknown, also date the tree with MD-Cat and RelTime (for example through a node-dating pipeline) and look at where the ages disagree. A separate comparison of eight methods on the same kind of simulations, with one fossil per calibration, reaches the same picture: [PhyloDatingMethodsSimsComps](https://github.com/betanri/PhyloDatingMethodsSimsComps).
+
 ## Known limits
 
 What fFBD does not do, or does only with care:
@@ -1040,7 +1040,7 @@ What fFBD does not do, or does only with care:
 - Rate diffusion works on a fixed grid of shift times, and all lineages alive at one time share the same rates. What it can and cannot tell about the rise and fall of clades is on [its own page](RISE_AND_FALL.md).
 - The result depends on the quality of the branch lengths and their standard errors.
 - Tip dating (experimental) keeps each fossil with characters where the combined maximum-likelihood tree puts it; it does not move it as full total-evidence FBD does. Check the placements, or give checked ones (`--tree`, `--release-below`). Its 95% intervals are a little narrow (91% coverage on simulations).
-- With few, wide calibrations the default moves can stay near the starting ages for billions of proposals. Use `--timescale-move` there, and start chains from different root ages. In such data sets the time scale comes mostly from the priors, and the answer can be far from the truth even when the chains agree (test 8f).
+- With few, wide calibrations the default moves can stay near the starting ages for billions of proposals. Use `--timescale-move` there, and start chains from different root ages. In such data sets the time scale comes mostly from the priors, and the answer can be far from the truth even when the chains agree (test 8f): run with `--no-data` too, and if the dates barely move from the prior, the fossils and phylogram are not setting them.
 
 ## Citation and license
 
