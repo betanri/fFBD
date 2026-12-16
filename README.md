@@ -46,8 +46,8 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
     - [8. Does it converge and stay fast on trees of thousands of species?](#8-does-it-converge-and-stay-fast-on-trees-of-thousands-of-species)
     - [9. Does the rate diffusion model change the dates or the fossil placements?](#9-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)
     - [10. Does tip dating give the ages of full total-evidence FBD? Fossils with morphological characters as tips (experimental)](#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental)
-    - [Summary: what these tests prove, and what they do not](#summary-what-these-tests-prove-and-what-they-do-not)
-    - [Why fFBD may give better dates than full-DNA FBD on real data: all the genes, and the clock and rate shifts chosen by fit](#why-ffbd-may-give-better-dates-than-full-dna-fbd-on-real-data-all-the-genes-and-the-clock-and-rate-shifts-chosen-by-fit)
+- [What the tests prove, and what they do not](#what-the-tests-prove-and-what-they-do-not)
+- [Why fFBD may give better dates than full-DNA FBD on real data](#why-ffbd-may-give-better-dates-than-full-dna-fbd-on-real-data)
 - [When other methods did as well or better](#when-other-methods-did-as-well-or-better)
 - [Known limits](#known-limits)
 - [How to rerun each test: scripts and result files](#how-to-rerun-each-test-scripts-and-result-files)
@@ -563,6 +563,21 @@ Questions 1 to 3 check that the program is correct. Questions 4 to 6 compare fFB
 - All numbers, per-test details and result files are in [VALIDATION.md](VALIDATION.md) and `validation/`, with the same test numbers as here.
 - The validation follows the standard recipe for Bayesian software (Cook et al. 2006; Talts et al. 2018; Mendes et al. 2025) and for FBD simulation studies (Heath et al. 2014; Barido-Sottani et al. 2019).
 
+**In this section.** Two notes on how the tests were built, then the ten questions:
+
+- [Where the math comes from: published FBD equations, re-coded in C++](#where-the-math-comes-from-published-fbd-equations-re-coded-in-c)
+- [The three kinds of input used in the tests: no data, a phylogram, or the full DNA](#the-three-kinds-of-input-used-in-the-tests-no-data-a-phylogram-or-the-full-dna)
+- [1. Is the math right? fFBD and RevBayes score the same trees, term by term](#1-is-the-math-right-ffbd-and-revbayes-score-the-same-trees-term-by-term)
+- [2. Does fFBD recover values we already know? Simulated data where the truth is known](#2-does-ffbd-recover-values-we-already-know-simulated-data-where-the-truth-is-known)
+- [3. Do MrBayes and RevBayes give the same ages as fFBD? Same tree, same fossils, no DNA](#3-do-mrbayes-and-revbayes-give-the-same-ages-as-ffbd-same-tree-same-fossils-no-dna)
+- [4. Does replacing the DNA with a phylogram change the dates? fFBD against full-DNA FBD on the same genes](#4-does-replacing-the-dna-with-a-phylogram-change-the-dates-ffbd-against-full-dna-fbd-on-the-same-genes)
+- [5. Is fFBD more accurate than other phylogram-based dating methods? fFBD against RelTime, treePL, chronos and MD-Cat on the same phylogram](#5-is-ffbd-more-accurate-than-other-phylogram-based-dating-methods-ffbd-against-reltime-treepl-chronos-and-md-cat-on-the-same-phylogram)
+- [6. Is fFBD as accurate as Bayesian node dating from the DNA? fFBD from the phylogram against MCMCtree and MrBayes from the alignment](#6-is-ffbd-as-accurate-as-bayesian-node-dating-from-the-dna-ffbd-from-the-phylogram-against-mcmctree-and-mrbayes-from-the-alignment)
+- [7. Which choices change the dates most? The genes, the clock model, the sampling fraction](#7-which-choices-change-the-dates-most-the-genes-the-clock-model-the-sampling-fraction)
+- [8. Does it converge and stay fast on trees of thousands of species?](#8-does-it-converge-and-stay-fast-on-trees-of-thousands-of-species)
+- [9. Does the rate diffusion model change the dates or the fossil placements?](#9-does-the-rate-diffusion-model-change-the-dates-or-the-fossil-placements)
+- [10. Does tip dating give the ages of full total-evidence FBD? Fossils with morphological characters as tips (experimental)](#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental)
+
 ### Where the math comes from: published FBD equations, re-coded in C++
 
 fFBD does not call RevBayes, BEAST2 or MrBayes. Its likelihood is a new C++ implementation (`ffbd.cpp`), written with the help of an AI coding assistant (Claude, Anthropic), of published equations:
@@ -885,7 +900,7 @@ Two harder tests followed:
 
 **Limits of this test.** fFBD does not move fossils with characters: the ages are only as good as the placements, so check `fossil_placement.tsv` or give checked placements (`--tree`, `--release-below`). The 95% intervals are a little narrow (91% coverage on simulations). There is one published data set so far, and the RevBayes reference runs of 10b and 10d are still running; until they finish the mode stays experimental.
 
-### Summary: what these tests prove, and what they do not
+## What the tests prove, and what they do not
 
 In short: the tests show that fFBD does the FBD calculation correctly, that the phylogram shortcut costs little on simulated DNA, and that on simulated trees it beats seven other phylogram-based methods and MCMCtree run on the DNA. They do not show that the dates of any real clade are true.
 
@@ -909,7 +924,7 @@ In short: the tests show that fFBD does the FBD calculation correctly, that the 
 - **Tip dating places fossils.** fFBD keeps each fossil with characters where the given tree puts it; wrong placements give wrong ages (question 10).
 - **fFBD copes with poor fossils whatever the root.** When the fossils are much younger than their nodes and the root's minimum is too, fFBD comes out too young (test 5h).
 
-### Why fFBD may give better dates than full-DNA FBD on real data: all the genes, and the clock and rate shifts chosen by fit
+## Why fFBD may give better dates than full-DNA FBD on real data
 
 Full-DNA FBD is slow, and that forces three compromises in practice. fFBD removes all three.
 
