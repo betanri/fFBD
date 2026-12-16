@@ -45,8 +45,10 @@ their own branches, as in total-evidence FBD.
   expected length (morphological rate x time) under its own clock (`--morph-clock strict|ln|igr`, mean rate ~ Exponential(1)).
 - **The fossils move.** The regraft moves of the standard mode move each fossil with characters to new places, inside its
   constraint clades (crown, stem and daughter-stem rules as in the standard mode), and the age and sampled-ancestor moves
-  change its age and whether it is a sampled ancestor. Each move recomputes the morphology likelihood. The topology of the
-  living species never changes.
+  change its age and whether it is a sampled ancestor. A group of fossils that sit together (a clade of fossils only, for
+  example several species of one fossil genus) is also moved as a whole to a new place, because moving its fossils one by one
+  would mean breaking the group up first, which their characters resist. Each move recomputes the morphology likelihood. The
+  topology of the living species never changes.
 
 So the shortcut is the same as in the standard mode for the living species (a phylogram replaces the alignment), and there is
 no shortcut for the fossils: their characters are read as in full total-evidence FBD.
@@ -81,6 +83,15 @@ no shortcut for the fossils: their characters are read as in full total-evidence
    `--clock` is the DNA clock and `--morph-clock` (strict, ln or igr) the morphology clock. The log has `morph_rate`,
    `morph_alpha` (gamma shape) and `lnL_morph`; `--log-fossils` adds each fossil's age and sampled-ancestor state; the tree
    file has each fossil's place.
+3. Check the chains. Ages can agree between chains while fossil places do not, so check the places too:
+
+   ```
+   python3 scripts/tipdate_chain_check.py runs/td_r1.trees runs/td_r2.trees runs/td_r3.trees runs/td_r4.trees
+   ```
+
+   For each fossil it compares the branch of the living tree it attaches to in each chain, and gives the distance between
+   the chains (0 = the same places, 1 = no place in common). It exits with status 1 when a fossil's distance is above 0.2:
+   run the chains longer, or more of them, before using the results.
 
 A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). The bears are a software check only: their only DNA
 is cytb, one mitochondrial gene (saturation; no nuclear DNA), so their tree of living species is not a genomic tree. For a reference run of full total-evidence FBD
@@ -211,7 +222,9 @@ total-evidence FBD gives 98% on the same sets). A profile in which the neighbour
 - Default (moving fossils): input sections `morph_free 1` and `morph_mk` (the characters of each taxon, and the number of
   states), written by `scripts/ffbd_tipdate.py`. The tree pruned to the taxa with characters is rebuilt after each move that
   regrafts a fossil; the partial likelihoods are cached per branch. Moves: the standard regraft, fossil-age and
-  collapse-expand moves (now with the morphology term), `morph_rate`, `morph_mean`, `morph_sigma`, `morph_joint`, `morph_alpha`.
+  collapse-expand moves (now with the morphology term), `regraft_fossil_clade` (a clade of moving fossils only, drawn
+  uniformly, pruned and attached on another branch of its constraint region; Hastings ratio includes the change in the number
+  of such clades), `morph_rate`, `morph_mean`, `morph_sigma`, `morph_joint`, `morph_alpha`.
 - Placed fossils: sections `tip_dating`, `placed`, `dna_tips`, `morph_branches`, `morph_terms`, `left_se`, `morph_left_se`,
   `morph_profile`, `morph_sites` (`morph_mk` with `--morph-likelihood exact`).
 - Reference runs: `scripts/te_fbd.Rev` and `scripts/te_fbd.sh` run full total-evidence FBD in RevBayes 1.3.2 on the same
@@ -226,14 +239,17 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
 
 - **Exact check of moving fossils:** on a tree of 4 living species and one fossil, the posterior probability of each place of
   the fossil, from fFBD's MCMC, matches the exact value from numerical integration (all within 1.4 standard errors).
-- **10 simulated data sets** (known ages; the tree of the living species given, as a genomic tree would be): 96% of the true
-  ages inside fFBD's 95% intervals (RevBayes total-evidence FBD on the same sets: 96.5%), mean error 0.95 Ma (RevBayes 0.95),
-  crown of the living species inside the interval in 10 of 10. The fFBD and RevBayes medians are 0.17 Ma apart on average; the
-  probability that a fossil sits in its true place is 0.63 in fFBD and 0.64 in RevBayes.
-- **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.19 Ma from RevBayes with the same fixed tree of
-  living species, at most 0.63 Ma.
+- **Groups of fossils:** on a tree of 4 living species and 2 fossils, runs with and without the move of whole clades of fossils
+  give the same posterior (the probability that the two fossils form a clade: 0.096 and 0.096).
+- **10 simulated data sets** (known ages; the tree of the living species given, as a genomic tree would be): 96.5% of the true
+  ages inside fFBD's 95% intervals (RevBayes total-evidence FBD on the same sets: 96.5%), mean error 0.97 Ma (RevBayes 0.95),
+  crown of the living species inside the interval in 10 of 10. The fFBD and RevBayes medians are 0.12 Ma apart on average; the
+  probability that a fossil sits in its true place is 0.62 in fFBD and 0.64 in RevBayes.
+- **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.16 Ma from RevBayes with the same fixed tree of
+  living species, at most 0.66 Ma.
 
-- **Acanthuriformes** (published data, Santaquiteria et al. 2026; DNA-only tree): the 95% intervals overlap the published MrBayes
-  analysis for 79 of 80 clades; fFBD is 3.3 Ma younger on average (test 10e).
+- **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, fFBD is within
+  1.1 Ma of the published MrBayes ages on average; with the fossils moving on the DNA-only tree, 6 of 32 fossils go elsewhere
+  (all placed with 50% or less in MrBayes) and fFBD is 3.6 Ma younger on average (test 10e).
 
 Open points: the reduced Tetraodontiformes against RevBayes (running), and the Tetraodontiformes on their genomic tree.

@@ -1,81 +1,83 @@
 clade	ffbd_median	ffbd_hpd_lo	ffbd_hpd_hi	mrbayes_median	mrbayes_hpd_lo	mrbayes_hpd_hi
-crown (all living)	63.93	63.67	64.0	63.81	63.38	63.99
-81 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	61.15	59.5	62.79	62.59	61.45	63.5
-80 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	58.98	56.99	60.82	60.91	58.67	62.71
-60 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	33.76	25.89	39.32	47.31	41.09	56.04
-53 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	28.95	22.26	33.66	43.21	32.65	50.15
-45 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	15.1	12.08	18.84	23.65	17.72	32.64
-43 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	14.03	11.12	17.29	21.6	16.52	27.97
-32 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	13.1	10.2	16.09	20.1	14.48	24.99
-31 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	12.08	9.42	14.87	18.24	13.16	22.74
-20 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brachycentron_USNMAH0SV59,...	6.07	4.23	37.2	16.28	12.02	22.82
-19 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brachycentron_USNMAH0SV59,...	5.83	3.7	15.54	16.2	12.02	22.82
-19 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	10.54	8.26	13.53	15.69	11.27	20.11
-16 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brachycentron_USNMAH0SV59,...	5.33	3.54	12.34	13.63	9.39	20.3
-15 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	9.37	7.05	12.13	13.45	10.14	17.55
-12 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	7.89	5.84	10.67	11.01	7.59	14.47
-12 species: Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Acanthurus_pyroferus_USNMAG5NP30,...	7.07	5.05	9.32	12.53	9.01	16.87
-11 species: Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Acanthurus_pyroferus_USNMAG5NP30,...	6.16	4.27	8.31	10.63	7.52	14.32
-11 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_coeruleus_UPRFL0024,...	12.56	9.66	15.79	18.77	14.48	25.78
-10 species: Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Ctenochaetus_binotatus_USNMAC1VG52,...	5.27	3.57	7.24	8.79	6.22	12.22
-9 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	5.94	4.02	8.19	8.03	5.88	11.93
-8 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50,...	4.18	2.56	6.45	9.51	5.06	13.12
-8 species: Acanthuridae_Naso_brachycentron_USNMAH0SV59,Acanthuridae_Naso_lopezi_USNMAB6QS09,...	4.71	2.43	9.68	10.8	7.04	16.42
-8 species: Acanthuridae_Paracanthurus_hepatus_USNMAH0SV56,Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,...	13.13	9.47	17.32	19.28	12.57	26.33
-7 species: Acanthuridae_Naso_brachycentron_USNMAH0SV59,Acanthuridae_Naso_lopezi_USNMAB6QS09,...	3.62	1.92	5.96	6.89	4.51	10.51
-7 species: Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Acanthuridae_Prionurus_laticlavius_UPRFL1415,...	14.2	9.3	19.82	19.4	12.97	28.1
-7 species: Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,...	10.36	7.12	13.81	16.1	10.96	21.22
-7 species: Acanthuridae_Acanthurus_bariene_USNM438052,Acanthuridae_Acanthurus_blochii_STRIBFT11884,...	5.01	3.35	7.23	6.54	4.5	9.96
-7 species: Acanthuridae_Ctenochaetus_binotatus_USNMAC1VG52,Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,...	3.63	2.12	5.46	6.31	3.91	8.99
-6 species: Acanthuridae_Naso_brachycentron_USNMAH0SV59,Acanthuridae_Naso_mcdadei_CSIROIN02960,...	2.98	1.4	5.04	5.49	3.54	8.08
-6 species: Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Acanthuridae_Prionurus_laticlavius_UPRFL1415,...	9.5	5.69	13.16	14.13	9.1	20.92
-6 species: Acanthuridae_Ctenochaetus_binotatus_USNMAC1VG52,Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,...	2.69	1.37	4.3	5.07	3.0	7.56
-6 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_coeruleus_UPRFL0024,...	9.67	6.13	12.82	14.36	9.51	20.85
-5 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50,...	3.23	1.77	4.9	6.94	3.97	11.53
-5 species: Acanthuridae_Naso_mcdadei_CSIROIN02960,Acanthuridae_Naso_tonganus_USNMAH0SV11,...	2.44	1.14	4.26	4.68	2.44	6.75
-5 species: Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,...	8.48	5.32	11.82	13.01	7.34	18.07
-5 species: Acanthuridae_Acanthurus_blochii_STRIBFT11884,Acanthuridae_Acanthurus_grammoptilus_CSIROGT10790,...	4.14	2.4	6.05	5.34	3.35	8.28
-5 species: Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,Acanthuridae_Ctenochaetus_strigosus_USNMAH9BK96,...	1.92	0.73	3.2	3.57	1.88	5.28
-5 species: Acanthuridae_Acanthurus_leucopareius_USNMAG9RQ69,Acanthuridae_Acanthurus_lineatus_USNMAG5NP47,...	10.98	7.68	14.12	16.19	10.6	20.92
-4 species: Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,...	5.67	3.1	8.53	7.88	4.2	12.98
-4 species: Acanthuridae_Acanthurus_chirurgus_UPRFL0027,Acanthuridae_Acanthurus_monroviae_USNMAD9NG13,...	8.13	5.18	11.23	11.8	7.98	15.52
-4 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_nigricans_USNMAG9RS96,...	3.46	1.56	5.85	5.01	2.04	8.31
-Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50,Acanthuridae_Naso_vlamingii_USNMAG5NP05	2.3	1.01	3.87	4.77	2.22	7.46
-Acanthuridae_Naso_lituratus_USNMAG9RS64,Acanthuridae_Naso_unicornis_USNMAG9RR39,Naso_elegans	3.08	1.45	4.83	5.34	2.38	8.76
-Acanthuridae_Naso_tonganus_USNMAH0SV11,Acanthuridae_Naso_tuberosus_CSIROIN02880,Naso_fageni	2.2	0.86	3.7	4.22	1.81	6.36
-Acanthuridae_Naso_caeruleacauda_USNMAG9RE78,Acanthuridae_Naso_minor_USNMAG9RE79,Acanthuridae_Naso_thynnoides_USNMAG9RE77	3.88	1.32	8.97	10.01	5.66	16.22
-Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Prionurus_maculatus,Prionurus_scalprum	6.34	3.4	10.02	9.24	4.04	13.51
-Acanthuridae_Prionurus_laticlavius_UPRFL1415,Prionurus_biafraensis,Prionurus_laticlavius	3.81	1.41	6.52	5.77	1.89	9.47
-Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,Acanthuridae_Zebrasoma_scopas_USNMAG5NQ56	3.84	1.78	6.1	5.66	2.44	8.3
-Acanthuridae_Acanthurus_mata_USNMAG9RD41,Acanthuridae_Acanthurus_xanthopterus_USNMAG9RF52,Acanthurus_gahhm	3.07	1.37	4.8	4.01	2.05	5.93
-Acanthuridae_Acanthurus_nigricauda_STRIBFT11894,Acanthurus_auranticavus,Acanthurus_leucocheilus	6.07	3.69	8.6	8.07	4.74	12.04
-Acanthuridae_Acanthurus_olivaceus_USNMAG5NP42,Acanthuridae_Acanthurus_reversus_USNMAG7PW17,Acanthuridae_Acanthurus_tennentii_CSIROIN01572	3.32	1.35	5.71	4.6	2.24	8.01
-Acanthuridae_Acanthurus_chirurgus_UPRFL0027,Acanthuridae_Acanthurus_tractus_USNMAC3XT10,Acanthurus_bahianus	3.36	1.31	5.66	4.99	1.92	7.88
-Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Ctenochaetus_hawaiiensis_USNMAG7PV39,Ctenochaetus_tominiensis	3.98	2.22	5.92	6.5	3.71	9.98
-Acanthurus_tristis,Ctenochaetus_cyanocheilus,Ctenochaetus_truncatus	1.24	0.22	2.45	2.77	0.78	4.9
-Acanthuridae_Acanthurus_leucopareius_USNMAG9RQ69,Acanthuridae_Acanthurus_nigrofuscus_STRIBFT11922,Acanthuridae_Acanthurus_nigros_USNMAG9RS75	5.13	2.62	8.26	6.93	2.79	10.84
-Acanthuridae_Acanthurus_nigricans_USNMAG9RS96,Acanthurus_japonicus,Acanthurus_leucosternon	2.1	0.69	3.74	3.2	1.17	5.07
-Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50	1.25	0.3	2.54	2.55	1.11	4.28
-Acanthuridae_Naso_hexacanthus_USNMAG9RD90,Naso_caesius	0.2	0.0	0.85	1.43	0.52	2.96
-Acanthuridae_Naso_lituratus_USNMAG9RS64,Naso_elegans	1.19	0.17	2.54	2.05	0.83	4.9
-Acanthuridae_Naso_mcdadei_CSIROIN02960,Naso_reticulatus	0.64	0.01	1.79	1.7	0.57	3.64
-Acanthuridae_Naso_tonganus_USNMAH0SV11,Acanthuridae_Naso_tuberosus_CSIROIN02880	1.12	0.23	2.19	1.83	0.56	3.36
-Acanthuridae_Naso_caeruleacauda_USNMAG9RE78,Acanthuridae_Naso_thynnoides_USNMAG9RE77	1.3	0.03	3.61	3.09	0.72	7.2
-Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Prionurus_scalprum	1.47	0.16	3.31	2.53	0.63	5.65
-Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_scopas_USNMAG5NQ56	1.68	0.52	3.33	2.61	0.51	4.39
-Acanthuridae_Zebrasoma_velifer_USNMAG9RQ22,Zebrasoma_desjardinii	5.0	2.16	8.4	6.82	2.63	14.07
-Acanthuridae_Acanthurus_triostegus_USNMAG5NP51,Acanthurus_polyzona	7.35	3.06	12.85	11.69	5.29	19.98
-Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_maculiceps_USNMAG9RH18	3.41	1.09	5.56	4.42	1.82	8.3
-Acanthuridae_Acanthurus_bariene_USNM438052,Acanthuridae_Acanthurus_dussumieri_USNMAG9RH38	2.95	1.13	4.95	3.51	0.93	6.94
-Acanthuridae_Acanthurus_blochii_STRIBFT11884,Acanthuridae_Acanthurus_grammoptilus_CSIROGT10790	2.43	0.85	4.38	2.89	0.76	5.58
-Acanthuridae_Acanthurus_xanthopterus_USNMAG9RF52,Acanthurus_gahhm	0.95	0.04	2.14	1.77	0.64	3.46
-Acanthurus_auranticavus,Acanthurus_leucocheilus	4.03	1.69	6.54	4.99	1.82	7.79
-Acanthuridae_Acanthurus_olivaceus_USNMAG5NP42,Acanthuridae_Acanthurus_reversus_USNMAG7PW17	1.78	0.42	3.58	2.41	0.65	4.59
-Acanthuridae_Acanthurus_tractus_USNMAC3XT10,Acanthurus_bahianus	1.25	0.13	2.78	1.91	0.79	4.11
-Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Ctenochaetus_hawaiiensis_USNMAG7PV39	2.67	0.88	4.44	3.94	1.52	7.13
-Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,Acanthuridae_Ctenochaetus_strigosus_USNMAH9BK96	1.38	0.38	2.57	2.42	0.76	4.54
-Acanthuridae_Acanthurus_leucopareius_USNMAG9RQ69,Acanthuridae_Acanthurus_nigros_USNMAG9RS75	3.34	1.07	5.76	4.77	1.7	8.09
-Acanthuridae_Acanthurus_lineatus_USNMAG5NP47,Acanthurus_sohal	8.22	4.72	11.96	11.42	5.05	15.64
-Acanthuridae_Acanthurus_coeruleus_UPRFL0024,Acanthuridae_Acanthurus_guttatus_USNMAD9NN70	5.51	2.2	8.74	7.25	2.44	12.16
-Acanthuridae_Acanthurus_nigricans_USNMAG9RS96,Acanthurus_leucosternon	1.47	0.27	2.91	2.36	0.77	4.39
-root of the tree (fossils included)	63.93	63.67	64.0	63.81	63.38	63.99
+crown (all living)	63.92	63.66	64.0	63.81	63.38	63.99
+81 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	60.93	59.33	62.57	62.59	61.45	63.5
+80 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	58.29	56.54	60.29	60.91	58.67	62.71
+60 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	29.8	24.07	35.7	47.31	41.09	56.04
+53 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	26.05	20.87	31.52	43.21	32.65	50.15
+45 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	14.23	11.48	17.18	23.65	17.72	32.64
+43 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_albimento_USNMAF0YH71,...	13.22	10.7	15.83	21.6	16.52	27.97
+32 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	12.4	9.91	14.81	20.1	14.48	24.99
+31 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	11.47	9.32	13.94	18.24	13.16	22.74
+20 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brachycentron_USNMAH0SV59,...	5.94	4.37	7.67	16.28	12.02	22.82
+19 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brachycentron_USNMAH0SV59,...	5.7	4.09	7.28	16.2	12.02	22.82
+19 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	10.06	7.7	12.22	15.69	11.27	20.11
+16 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brachycentron_USNMAH0SV59,...	5.2	3.82	6.8	13.63	9.39	20.3
+15 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	9.0	6.7	11.07	13.45	10.14	17.55
+12 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	7.56	5.48	9.53	11.01	7.59	14.47
+12 species: Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Acanthurus_pyroferus_USNMAG5NP30,...	6.69	4.88	8.81	12.53	9.01	16.87
+11 species: Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Acanthurus_pyroferus_USNMAG5NP30,...	5.87	4.13	7.89	10.63	7.52	14.32
+11 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_coeruleus_UPRFL0024,...	11.9	9.31	14.63	18.77	14.48	25.78
+10 species: Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Ctenochaetus_binotatus_USNMAC1VG52,...	4.99	3.45	6.89	8.79	6.22	12.22
+9 species: Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_bariene_USNM438052,...	5.66	4.03	7.61	8.03	5.88	11.93
+8 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50,...	4.05	2.79	5.4	9.51	5.06	13.12
+8 species: Acanthuridae_Naso_brachycentron_USNMAH0SV59,Acanthuridae_Naso_lopezi_USNMAB6QS09,...	4.52	3.17	6.06	10.8	7.04	16.42
+8 species: Acanthuridae_Paracanthurus_hepatus_USNMAH0SV56,Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,...	12.37	9.21	16.34	19.28	12.57	26.33
+7 species: Acanthuridae_Naso_brachycentron_USNMAH0SV59,Acanthuridae_Naso_lopezi_USNMAB6QS09,...	3.41	2.14	4.81	6.89	4.51	10.51
+7 species: Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Acanthuridae_Prionurus_laticlavius_UPRFL1415,...	13.16	9.0	18.05	19.4	12.97	28.1
+7 species: Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,...	9.93	6.6	13.0	16.1	10.96	21.22
+7 species: Acanthuridae_Acanthurus_bariene_USNM438052,Acanthuridae_Acanthurus_blochii_STRIBFT11884,...	4.8	3.25	6.54	6.54	4.5	9.96
+7 species: Acanthuridae_Ctenochaetus_binotatus_USNMAC1VG52,Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,...	3.43	2.02	5.01	6.31	3.91	8.99
+6 species: Acanthuridae_Naso_brachycentron_USNMAH0SV59,Acanthuridae_Naso_mcdadei_CSIROIN02960,...	2.77	1.68	4.13	5.49	3.54	8.08
+6 species: Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Acanthuridae_Prionurus_laticlavius_UPRFL1415,...	8.81	5.56	12.29	14.13	9.1	20.92
+6 species: Acanthuridae_Ctenochaetus_binotatus_USNMAC1VG52,Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,...	2.56	1.42	4.05	5.07	3.0	7.56
+6 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_coeruleus_UPRFL0024,...	9.06	6.29	12.29	14.36	9.51	20.85
+5 species: Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50,...	3.09	1.87	4.37	6.94	3.97	11.53
+5 species: Acanthuridae_Naso_mcdadei_CSIROIN02960,Acanthuridae_Naso_tonganus_USNMAH0SV11,...	2.22	1.22	3.55	4.68	2.44	6.75
+5 species: Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,...	8.12	5.07	11.04	13.01	7.34	18.07
+5 species: Acanthuridae_Acanthurus_blochii_STRIBFT11884,Acanthuridae_Acanthurus_grammoptilus_CSIROGT10790,...	3.94	2.4	5.58	5.34	3.35	8.28
+5 species: Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,Acanthuridae_Ctenochaetus_strigosus_USNMAH9BK96,...	1.81	0.78	3.01	3.57	1.88	5.28
+5 species: Acanthuridae_Acanthurus_leucopareius_USNMAG9RQ69,Acanthuridae_Acanthurus_lineatus_USNMAG5NP47,...	10.45	7.54	13.2	16.19	10.6	20.92
+4 species: Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,...	5.44	3.03	8.2	7.88	4.2	12.98
+4 species: Acanthuridae_Acanthurus_chirurgus_UPRFL0027,Acanthuridae_Acanthurus_monroviae_USNMAD9NG13,...	7.74	4.84	10.36	11.8	7.98	15.52
+4 species: Acanthuridae_Acanthurus_achilles_USNMAG9RS25,Acanthuridae_Acanthurus_nigricans_USNMAG9RS96,...	3.3	1.36	5.23	5.01	2.04	8.31
+Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50,Acanthuridae_Naso_vlamingii_USNMAG5NP05	2.18	1.05	3.46	4.77	2.22	7.46
+Acanthuridae_Naso_lituratus_USNMAG9RS64,Acanthuridae_Naso_unicornis_USNMAG9RR39,Naso_elegans	2.98	1.77	4.34	5.34	2.38	8.76
+Acanthuridae_Naso_tonganus_USNMAH0SV11,Acanthuridae_Naso_tuberosus_CSIROIN02880,Naso_fageni	1.96	1.0	3.27	4.22	1.81	6.36
+Acanthuridae_Naso_caeruleacauda_USNMAG9RE78,Acanthuridae_Naso_minor_USNMAG9RE79,Acanthuridae_Naso_thynnoides_USNMAG9RE77	3.68	1.69	5.72	10.01	5.66	16.22
+Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Prionurus_maculatus,Prionurus_scalprum	5.95	2.9	9.16	9.24	4.04	13.51
+Acanthuridae_Prionurus_laticlavius_UPRFL1415,Prionurus_biafraensis,Prionurus_laticlavius	3.62	1.52	6.18	5.77	1.89	9.47
+Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_rostratum_USNMAG9RT04,Acanthuridae_Zebrasoma_scopas_USNMAG5NQ56	3.68	1.7	5.91	5.66	2.44	8.3
+Acanthuridae_Acanthurus_mata_USNMAG9RD41,Acanthuridae_Acanthurus_xanthopterus_USNMAG9RF52,Acanthurus_gahhm	2.88	1.38	4.55	4.01	2.05	5.93
+Acanthuridae_Acanthurus_nigricauda_STRIBFT11894,Acanthurus_auranticavus,Acanthurus_leucocheilus	5.77	3.61	8.26	8.07	4.74	12.04
+Acanthuridae_Acanthurus_olivaceus_USNMAG5NP42,Acanthuridae_Acanthurus_reversus_USNMAG7PW17,Acanthuridae_Acanthurus_tennentii_CSIROIN01572	3.2	1.38	5.23	4.6	2.24	8.01
+Acanthuridae_Acanthurus_chirurgus_UPRFL0027,Acanthuridae_Acanthurus_tractus_USNMAC3XT10,Acanthurus_bahianus	3.15	1.17	5.3	4.99	1.92	7.88
+Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Ctenochaetus_hawaiiensis_USNMAG7PV39,Ctenochaetus_tominiensis	3.79	2.03	5.61	6.5	3.71	9.98
+Acanthurus_tristis,Ctenochaetus_cyanocheilus,Ctenochaetus_truncatus	1.11	0.2	2.25	2.77	0.78	4.9
+Acanthuridae_Acanthurus_leucopareius_USNMAG9RQ69,Acanthuridae_Acanthurus_nigrofuscus_STRIBFT11922,Acanthuridae_Acanthurus_nigros_USNMAG9RS75	4.85	2.55	7.58	6.93	2.79	10.84
+Acanthuridae_Acanthurus_nigricans_USNMAG9RS96,Acanthurus_japonicus,Acanthurus_leucosternon	2.01	0.8	3.58	3.2	1.17	5.07
+Acanthuridae_Naso_annulatus_USNMAG5NY62,Acanthuridae_Naso_brevirostris_USNMAG9RF50	1.15	0.22	2.22	2.55	1.11	4.28
+Acanthuridae_Naso_hexacanthus_USNMAG9RD90,Naso_caesius	0.23	0.0	0.81	1.43	0.52	2.96
+Acanthuridae_Naso_lituratus_USNMAG9RS64,Naso_elegans	1.13	0.17	2.29	2.05	0.83	4.9
+Acanthuridae_Naso_mcdadei_CSIROIN02960,Naso_reticulatus	0.58	0.01	1.54	1.7	0.57	3.64
+Acanthuridae_Naso_tonganus_USNMAH0SV11,Acanthuridae_Naso_tuberosus_CSIROIN02880	1.01	0.23	2.02	1.83	0.56	3.36
+Acanthuridae_Naso_caeruleacauda_USNMAG9RE78,Acanthuridae_Naso_thynnoides_USNMAG9RE77	1.19	0.02	2.96	3.09	0.72	7.2
+Acanthuridae_Prionurus_chrysurus_CSIROIN02885,Prionurus_scalprum	1.4	0.15	3.19	2.53	0.63	5.65
+Acanthuridae_Prionurus_laticlavius_UPRFL1415,Prionurus_laticlavius	1.09	0.23	2.31			
+Acanthuridae_Zebrasoma_flavescens_USNMAH9BK78,Acanthuridae_Zebrasoma_scopas_USNMAG5NQ56	1.63	0.44	3.05	2.61	0.51	4.39
+Acanthuridae_Zebrasoma_velifer_USNMAG9RQ22,Zebrasoma_desjardinii	4.79	1.78	7.79	6.82	2.63	14.07
+Acanthuridae_Acanthurus_triostegus_USNMAG5NP51,Acanthurus_polyzona	7.02	2.74	11.94	11.69	5.29	19.98
+Acanthuridae_Acanthurus_albimento_USNMAF0YH71,Acanthuridae_Acanthurus_maculiceps_USNMAG9RH18	3.26	1.32	5.46	4.42	1.82	8.3
+Acanthuridae_Acanthurus_bariene_USNM438052,Acanthuridae_Acanthurus_dussumieri_USNMAG9RH38	2.86	1.19	4.82	3.51	0.93	6.94
+Acanthuridae_Acanthurus_blochii_STRIBFT11884,Acanthuridae_Acanthurus_grammoptilus_CSIROGT10790	2.35	0.72	3.96	2.89	0.76	5.58
+Acanthuridae_Acanthurus_xanthopterus_USNMAG9RF52,Acanthurus_gahhm	0.89	0.03	1.98	1.77	0.64	3.46
+Acanthurus_auranticavus,Acanthurus_leucocheilus	3.79	1.57	6.12	4.99	1.82	7.79
+Acanthuridae_Acanthurus_olivaceus_USNMAG5NP42,Acanthuridae_Acanthurus_reversus_USNMAG7PW17	1.73	0.37	3.37	2.41	0.65	4.59
+Acanthuridae_Acanthurus_tractus_USNMAC3XT10,Acanthurus_bahianus	1.17	0.15	2.6	1.91	0.79	4.11
+Acanthuridae_Acanthurus_nubilus_USNMAG9RS98,Acanthuridae_Ctenochaetus_hawaiiensis_USNMAG7PV39	2.55	0.88	4.35	3.94	1.52	7.13
+Acanthuridae_Ctenochaetus_flavicauda_USNMAG5NP37,Acanthuridae_Ctenochaetus_strigosus_USNMAH9BK96	1.33	0.42	2.52	2.42	0.76	4.54
+Acanthurus_tristis,Ctenochaetus_cyanocheilus	0.66	0.01	1.7			
+Acanthuridae_Acanthurus_leucopareius_USNMAG9RQ69,Acanthuridae_Acanthurus_nigros_USNMAG9RS75	3.14	1.02	5.58	4.77	1.7	8.09
+Acanthuridae_Acanthurus_lineatus_USNMAG5NP47,Acanthurus_sohal	7.82	4.54	11.33	11.42	5.05	15.64
+Acanthuridae_Acanthurus_coeruleus_UPRFL0024,Acanthuridae_Acanthurus_guttatus_USNMAD9NN70	5.2	2.34	8.28	7.25	2.44	12.16
+Acanthuridae_Acanthurus_nigricans_USNMAG9RS96,Acanthurus_leucosternon	1.41	0.36	2.72	2.36	0.77	4.39
+root of the tree (fossils included)	63.92	63.66	64.0	63.81	63.38	63.99

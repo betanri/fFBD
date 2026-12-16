@@ -19,7 +19,7 @@ for m, c, lab in ((ov, BLUE, '95%% HPDs overlap (%d clades)' % ov.sum()), (~ov, 
                fmt='o', ms=4.5, color=c, ecolor=c, elinewidth=.6, alpha=.75, mec='white', mew=.5, label=lab)
 a.plot([0, 70], [0, 70], color=GREY, ls='--', lw=1, zorder=0)
 a.set_xlim(0, 70); a.set_ylim(0, 70)
-notes = {'60 species': 'crown Acanthurinae\n(MrBayes: Caprovesposus inside)', '19 species': 'crown Naso\n(no fossil inside in either)'}
+notes = {'60 species': 'crown Acanthurinae\n(MrBayes: Caprovesposus inside)', '20 species': 'crown Naso\n(no fossil inside in either)'}
 for k, txt in notes.items():
     r = d[d.clade.str.startswith(k)]
     if len(r):
