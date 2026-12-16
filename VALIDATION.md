@@ -109,7 +109,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.030 for the best MCMCtree or MrBayes setting (rerun with corrected priors; 4 MrBayes runs still resuming) |
 | | 6b | UFBD against fFBD on the same data | Simulated DNA | All 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.69 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.23 and 3.52 |
 | 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | Interim, 14 of 26 trees: a tie (fFBD on 1,000 genes -0.07 Myr against RevBayes on 23 genes where its chains agree); exact branch lengths do no better |
-| | 7b | The same data under another clock | Phylogram | The clock matters with few fossils (vipers), hardly with many (cetaceans) |
+| | 7b | The same data under another clock | Phylogram | The clock can move the root by up to 30 Myr (vipers); on the cetaceans relaxed clocks agree, a strict clock is 11 Myr older |
 | | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; vipers: autocorrelated; cetaceans: gamma and exponential tie |
 | | 7d | Sampling fraction (rho) | Phylogram | Vipers: at most 4.5% younger at rho 1 |
 | | 7e | Few against many genes, known true ages | Phylograms from simulated DNA | 1,000 genes more accurate than 23 (63% of nodes closer); the gain nearly vanishes with partitioned branch lengths |
@@ -914,12 +914,13 @@ Numbers: [`validation/t7a_interim.txt`](validation/t7a_interim.txt).
 | Vipers, medians inside published 95% interval (of 97) | | 31 | 88 | 93 | 81 | 65 |
 | Cetaceans, crown Neoceti | 448 | 33.1 | 33.3 | **33.1** | 33.2 | 32.7 |
 | Cetaceans, origin | | 49.5 | 49.6 | 49.6 | 49.7 | 50.0 |
+| Cetaceans, crown Neoceti with a strict clock | | 44.4 (published 44) | | | | |
 | Bears, crown | 14 | 19.9 | 20.7 | 20.2 | 20.7 | 20.2 |
 | Bears, *U. americanus*-*U. thibetanus* | | 2.08 | 2.97 | 2.51 | 3.01 | 3.03 |
 
 Bold: best-fitting clock (test 7c; on the bears three clocks tie). Ages in Ma, posterior medians; the two chains agree within 0.8 to 4.4% at every node.
 
-**Answer.** The clock matters when fossils are few. On the vipers it moved the root by almost 30 Myr, and the best-fitting clock was not the one that best matched the published tree. On the cetaceans, with hundreds of fossils, the crown and the origin moved by at most 0.6 Myr. On the bears the crown hardly moved but young nodes changed by up to 46%. So choose the clock by fit (test 7c), above all when fossils are few. Numbers: `validation/clock_rho_published.txt`.
+**Answer.** The clock can move the dates a lot. On the vipers it moved the root by almost 30 Myr, and the best-fitting clock was not the one that best matched the published tree. On the cetaceans, with hundreds of fossils, the five relaxed clocks agree (crown and origin within 0.6 Myr), but a strict clock (lognormal with its spread near 0, the setting of the published analysis) makes crown Neoceti 11 Myr older, 44.4 against 33.1 Ma. On the bears the crown hardly moved but young nodes changed by up to 46%. So choose the clock by fit (test 7c), above all when fossils are few. Numbers: `validation/clock_rho_published.txt`.
 
 ### 7c. Clock models by marginal likelihood
 
