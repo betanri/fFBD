@@ -55,7 +55,10 @@ monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclud
 monitors.append( mnFile(filename=out_prefix + ".trees", printgen=treegen, fbd_tree) )
 monitors.append( mnScreen(printgen=printgen * 100, root_age_tree, num_samp_anc) )
 mymcmc = mcmc(mymodel, monitors, moves)
-mymcmc.burnin(generations=1000, tuningInterval=100)
+if (!exists("n_tune")) { n_tune <- 1000 }
+tint <- 100
+if (n_tune < 1000) { tint <- 10 }
+mymcmc.burnin(generations=n_tune, tuningInterval=tint)
 t0 <- time()
 mymcmc.run(generations=n_gen)
 print("RUN done:", n_gen, "generations, s =", (time() - t0) / 1000.0)

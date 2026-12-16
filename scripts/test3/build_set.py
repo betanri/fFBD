@@ -63,7 +63,10 @@ open(f'{OUT}/ffbd/input_fast.txt', 'w').write('\n'.join(newhead('fast') + body +
 os.makedirs(f'{OUT}/revbayes', exist_ok=True)
 with open(f'{OUT}/revbayes/taxa.tsv', 'w') as f:
     f.write('taxon\tmin_age\tmax_age\n')
-    for t in tips: f.write(f'{t[1]}\t{t[3]}\t{t[4]}\n')
+    for t in tips:     # a point age gets +-1e-4 My, as in the RevBayes point-age sets (else rounding puts the start tip outside)
+        lo, hi = float(t[3]), float(t[4])
+        if t[2] == 'F' and hi - lo < 2e-4: lo, hi = 0.5 * (lo + hi) - 1e-4, 0.5 * (lo + hi) + 1e-4
+        f.write(f'{t[1]}\t{lo:.6f}\t{hi:.6f}\n')
 for fn in ('constraints.Rev', 'backbone.nwk', 'initial.nwk', 'extant_nodes.Rev'): shutil.copy(f'{RB}/{fn}', f'{OUT}/revbayes/{fn}')
 # the RevBayes taxon windows must be the fFBD ones
 rbw = {}
@@ -71,7 +74,7 @@ for l in open(f'{RB}/fbd_taxa.tsv').read().split('\n')[1:]:
     p = l.split('\t')
     if len(p) == 3 and float(p[1]) > 0: rbw[p[0]] = (float(p[2]), float(p[1]))
 for f_ in fossils:
-    if f_ in rbw: assert abs(rbw[f_][0] - win[f_][0]) < 1e-3 and abs(rbw[f_][1] - win[f_][1]) < 1e-3, (f_, rbw[f_], win[f_])
+    if f_ in rbw: assert abs(rbw[f_][0] - win[f_][0]) < 2e-4 and abs(rbw[f_][1] - win[f_][1]) < 2e-4, (f_, rbw[f_], win[f_])
 
 if COND == 'root':
     os.makedirs(f'{OUT}/mrbayes', exist_ok=True)
