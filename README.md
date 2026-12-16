@@ -48,9 +48,9 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
     - [10. Does tip dating give the ages of full total-evidence FBD? Fossils with morphological characters as tips (experimental)](#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental)
     - [Summary: what these tests prove, and what they do not](#summary-what-these-tests-prove-and-what-they-do-not)
     - [Why fFBD may give better dates than full-DNA FBD on real data: all the genes, and the clock and rate shifts chosen by fit](#why-ffbd-may-give-better-dates-than-full-dna-fbd-on-real-data-all-the-genes-and-the-clock-and-rate-shifts-chosen-by-fit)
-    - [How to rerun each test: scripts and result files](#how-to-rerun-each-test-scripts-and-result-files)
 - [When other methods did as well or better](#when-other-methods-did-as-well-or-better)
 - [Known limits](#known-limits)
+- [How to rerun each test: scripts and result files](#how-to-rerun-each-test-scripts-and-result-files)
 - [Citation and license](#citation-and-license)
 - [References](#references)
 
@@ -932,7 +932,31 @@ Full-DNA FBD is slow, and that forces three compromises in practice. fFBD remove
 - **fFBD** fits each rate model on the phylogram of the tree being dated (no shifts, K shifts at times estimated from the data, or shifts at preset extinction events) and keeps the one the data support (`--ss-power fbd`).
 - **What test 2d shows.** On simulated trees of 30 to 120 living species, the marginal likelihood picked no shift on 29 of 30 trees simulated without a shift (30 of 30 with the new moves), and one shift on 27 of 30 simulated with one, with the true shift time inside the 95% interval on 26 of 30. It is conservative: it rarely adds a shift that is not there, and on trees this small it seldom detects a second one.
 
-### How to rerun each test: scripts and result files
+## When other methods did as well or better
+
+fFBD had the lowest mean error of the eight phylogram-based methods in every test, and the most accurate dates on most single data sets (20 to 38 of 40 per set; the runner-up, MD-Cat, on 2 to 11). Its lead was largest with many fossils. In a few corners of the tests, another method matched or slightly beat it:
+
+| Condition | What happened | Test |
+|---|---|---|
+| The root's minimum age, and the fossil minimums, far too young | fFBD followed the minimums and dated the tree too young (error 0.067 and 0.110, against 0.042 and 0.059 for RelTime); node dating was held up by the root maximum. With a sound root interval, fFBD was the most accurate even with these poor fossils. | 5h |
+| Only 10 calibrations, one fossil each, and rates in a few discrete classes or jumping at each speciation | MD-Cat slightly better (0.036 against 0.043 with discrete classes; 0.027 to 0.032 against 0.029 to 0.034 with jumps). With fossil records, fFBD led under every rate model. | 5a |
+| Sparse fossils and strongly autocorrelated rates | RelTime slightly better (0.070 against 0.083). | 5g |
+
+**In practice.** Give fFBD a sound root interval, and on real data, where the rate process is unknown, also date the tree with MD-Cat and RelTime (for example through a node-dating pipeline) and look at where the ages disagree. A separate comparison of eight methods on the same kind of simulations, with one fossil per calibration, reaches the same picture: [PhyloDatingMethodsSimsComps](https://github.com/betanri/PhyloDatingMethodsSimsComps).
+
+## Known limits
+
+What fFBD does not do, or does only with care:
+
+- The topology of living species is fixed within a run; date several trees to cover topological uncertainty.
+- Fossils must fall inside a clade constraint below the root in root-conditioned runs.
+- With rate shifts, the number of shifts is chosen by marginal likelihood across runs, not estimated within one run (no reversible jump). On large trees, estimated shift times can have several peaks; check them with two seeds, and use heated chains if the seeds disagree. There are no mass extinctions or extra sampling at the shifts. On small trees (30 to 120 living species), two shifts are rarely detected (test 2d in [VALIDATION.md](VALIDATION.md)).
+- Rate diffusion works on a fixed grid of shift times, and all lineages alive at one time share the same rates. What it can and cannot tell about the rise and fall of clades is on [its own page](RISE_AND_FALL.md).
+- The result depends on the quality of the branch lengths and their standard errors.
+- Tip dating (experimental) keeps each fossil with characters where the combined maximum-likelihood tree puts it; it does not move it as full total-evidence FBD does. Check the placements, or give checked ones (`--tree`, `--release-below`). Its 95% intervals are a little narrow (91% coverage on simulations).
+- With few, wide calibrations the default moves can stay near the starting ages for billions of proposals. Use `--timescale-move` there, and start chains from different root ages. In such data sets the time scale comes mostly from the priors, and the answer can be far from the truth even when the chains agree (test 8f): run with `--no-data` too, and if the dates barely move from the prior, the fossils and phylogram are not setting them.
+
+## How to rerun each test: scripts and result files
 
 Each test can be rerun with the script named here, and its numbers checked against the result file named here. The scripts of tests 5 and 6 are the exception: they belong to a separate simulation pipeline.
 
@@ -975,30 +999,6 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 9c | `diffusion_study.py`, then `ffbd --ss K --ss-power fbd` on each fit | `rate_diffusion_model_choice.tsv` |
 | 10a to 10d | `ffbd_tipdate.py` (builds the input), `te_fbd.Rev`, `te_fbd.sh` (RevBayes total-evidence FBD), `compare_tipdate.py`, `sim_te.py` (simulated data sets), `tipdate_figure.py` | `tipdate_bears_ages.tsv`, `tipdate_bears_fossils.tsv`, `tipdate_bears_ffbd_vs_revbayes.png`, `tipdate_sim_ffbd_vs_truth.tsv`, `tipdate_sim_clade_ages.tsv`, `tipdate_tetraodontiformes_vs_troyer.tsv`, `tipdate_validation.png`; 10d [pending] |
 | Figures | `validation_figures.py` | `validation/*.png` |
-
-## When other methods did as well or better
-
-fFBD had the lowest mean error of the eight phylogram-based methods in every test, and the most accurate dates on most single data sets (20 to 38 of 40 per set; the runner-up, MD-Cat, on 2 to 11). Its lead was largest with many fossils. In a few corners of the tests, another method matched or slightly beat it:
-
-| Condition | What happened | Test |
-|---|---|---|
-| The root's minimum age, and the fossil minimums, far too young | fFBD followed the minimums and dated the tree too young (error 0.067 and 0.110, against 0.042 and 0.059 for RelTime); node dating was held up by the root maximum. With a sound root interval, fFBD was the most accurate even with these poor fossils. | 5h |
-| Only 10 calibrations, one fossil each, and rates in a few discrete classes or jumping at each speciation | MD-Cat slightly better (0.036 against 0.043 with discrete classes; 0.027 to 0.032 against 0.029 to 0.034 with jumps). With fossil records, fFBD led under every rate model. | 5a |
-| Sparse fossils and strongly autocorrelated rates | RelTime slightly better (0.070 against 0.083). | 5g |
-
-**In practice.** Give fFBD a sound root interval, and on real data, where the rate process is unknown, also date the tree with MD-Cat and RelTime (for example through a node-dating pipeline) and look at where the ages disagree. A separate comparison of eight methods on the same kind of simulations, with one fossil per calibration, reaches the same picture: [PhyloDatingMethodsSimsComps](https://github.com/betanri/PhyloDatingMethodsSimsComps).
-
-## Known limits
-
-What fFBD does not do, or does only with care:
-
-- The topology of living species is fixed within a run; date several trees to cover topological uncertainty.
-- Fossils must fall inside a clade constraint below the root in root-conditioned runs.
-- With rate shifts, the number of shifts is chosen by marginal likelihood across runs, not estimated within one run (no reversible jump). On large trees, estimated shift times can have several peaks; check them with two seeds, and use heated chains if the seeds disagree. There are no mass extinctions or extra sampling at the shifts. On small trees (30 to 120 living species), two shifts are rarely detected (test 2d in [VALIDATION.md](VALIDATION.md)).
-- Rate diffusion works on a fixed grid of shift times, and all lineages alive at one time share the same rates. What it can and cannot tell about the rise and fall of clades is on [its own page](RISE_AND_FALL.md).
-- The result depends on the quality of the branch lengths and their standard errors.
-- Tip dating (experimental) keeps each fossil with characters where the combined maximum-likelihood tree puts it; it does not move it as full total-evidence FBD does. Check the placements, or give checked ones (`--tree`, `--release-below`). Its 95% intervals are a little narrow (91% coverage on simulations).
-- With few, wide calibrations the default moves can stay near the starting ages for billions of proposals. Use `--timescale-move` there, and start chains from different root ages. In such data sets the time scale comes mostly from the priors, and the answer can be far from the truth even when the chains agree (test 8f): run with `--no-data` too, and if the dates barely move from the prior, the fossils and phylogram are not setting them.
 
 ## Citation and license
 
