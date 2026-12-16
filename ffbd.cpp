@@ -171,12 +171,12 @@ struct Tune {
 
 enum MoveType { M_NODE, M_COUPLED, M_FOSAGE, M_REGRAFT_L, M_REGRAFT_G, M_COLLEXP, M_ROOT, M_ROOTC, M_ORIGIN,
                 M_RATE, M_RATESCALE_JOINT, M_RATESCALE_ALL, M_MEAN, M_SIGMA, M_LAMBDA, M_MU, M_PSI, M_UPDOWN, M_SHIFT, M_SHIFTD, M_RELOC, M_UNIT, M_DIFFH, M_DIFFV, M_TSCALE, M_CSCALE,
-                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, N_MOVES };
+                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, M_FCLADE, N_MOVES };
 static const int N_MOVES_CKP = 18; // moves whose counts the checkpoint stores in its main block (the shift-time move is stored with the shift times)
 static const char *MOVE_NAMES[] = {"node_slide", "node_slide_coupled", "fossil_age", "regraft_local", "regraft_global",
     "collapse_expand", "root_slide", "root_slide_coupled", "origin_slide", "rate_scale", "rates_mean_joint_scale",
     "rates_vector_scale", "mean_rate_scale", "ucln_sigma_scale", "lambda_scale", "mu_scale", "psi_scale", "lambda_mu_updown", "shift_time", "shift_data", "shift_relocate", "regraft_clade", "diffusion_hyper", "diffusion_path_scale", "timescale_tree", "timescale_clade",
-    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha"};
+    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha", "regraft_fossil_clade"};
 
 struct Options {
     string input, prefix = "ffbd_run";
@@ -560,7 +560,7 @@ public:
     // moves
     bool moveNode(); bool moveCoupled(); bool moveFossilAge(); bool moveRegraft(bool local); bool moveCollapseExpand();
     bool moveRoot(bool coupled); bool moveOrigin(); bool moveRate(); bool moveJoint(); bool moveVector(); bool moveMean(); bool moveSigma();
-    bool moveFBDScale(int which); bool moveUpDown(); bool moveShift(); bool moveShiftData(); bool moveRelocate(); bool moveUnit(); bool moveDiffHyper(); bool moveDiffPath();
+    bool moveFBDScale(int which); bool moveUpDown(); bool moveShift(); bool moveShiftData(); bool moveRelocate(); bool moveUnit(); bool moveFossilClade(); int fossilCladeList(vector<int> &out) const; bool moveDiffHyper(); bool moveDiffPath();
     bool moveTimeScale(); bool moveCladeScale(); bool scaleAges(int top_, double c, vector<pair<int, double>> &saved);
     vector<int> unitCons; vector<vector<int>> unitFossils;   // constraints with fossils only (moved as one clade by regraft_clade), and their fossils
     // data-guided shift proposals (moves shift_data, shift_relocate): exposure (lineage time) and fossil counts of the sampled tree
@@ -1184,6 +1184,67 @@ bool Chain::moveUnit() {
         return true;
     }
     attach(p, u, s, oldAgeP);
+    return false;
+}
+
+// morph_free: the clades made of free fossils only (no living species, no placed fossil, no fossil with DNA), all of one home
+// constraint C, none of whose nodes is a constraint node. A group of fossils that share characters sits together; regraft_global
+// moves one fossil at a time, so the group can only move by breaking up, which the characters resist. regraft_fossil_clade moves
+// the whole group (TIP_DATING.md).
+int Chain::fossilCladeList(vector<int> &out) const {
+    out.clear();
+    vector<char> isX(nNodes, 0); for (int k = 1; k <= nCons; k++) if (x[k] >= 0) isX[x[k]] = 1;
+    vector<int> st(nNodes, -1), order, stk{root}; order.reserve(nNodes);
+    while (!stk.empty()) { int v = stk.back(); stk.pop_back(); order.push_back(v); if (v >= N) { stk.push_back(c0[v]); stk.push_back(c1[v]); } }
+    for (auto it = order.rbegin(); it != order.rend(); ++it) {
+        int v = *it;
+        if (v < N) st[v] = (v >= n && !placed[v] && !dnaTip[v]) ? homeC[v] : -1;
+        else { int a = st[c0[v]], b = st[c1[v]]; st[v] = (a >= 0 && a == b && label[v] == a && !isX[v] && v != root) ? a : -1; if (st[v] >= 0) out.push_back(v); }
+    }
+    return (int)out.size();
+}
+
+bool Chain::moveFossilClade() {
+    // regraft_fossil_clade: a clade of free fossils only (fossilCladeList), drawn uniformly, is pruned with the node above it and
+    // attached on another edge of its home constraint's region, as regraft_clade does for a constraint of fossils. Inside the clade
+    // nothing changes. The number of such clades can change with the move (Hastings term log K_before - log K_after).
+    vector<int> Lst; int K0 = fossilCladeList(Lst); if (K0 == 0) return false;
+    int u = Lst[rng.below(K0)];
+    int p = par[u]; if (p < 0) return false;
+    int s = (c0[p] == u) ? c1[p] : c0[p], g = par[p];
+    if (p == root && !useOrigin) return false;
+    if (s < N && sa[s]) return false;
+    vector<int> fos, stk{u}; while (!stk.empty()) { int v = stk.back(); stk.pop_back(); if (v < N) fos.push_back(v); else { stk.push_back(c0[v]); stk.push_back(c1[v]); } }
+    int C = homeC[fos[0]]; double ageU = age[u], oldAgeP = age[p];
+    int A = (C == 0) ? -1 : (x[C] == p ? s : x[C]);
+    int c = pickRegion(C, p, u); if (c < 0) return false;
+    prune(p, s, g);
+    if (belowNode(c, u)) { attach(p, u, s, oldAgeP); return false; }   // an edge inside the clade itself
+    for (int f : fos) {
+        if ((crownOf[f] >= 0 && !belowNode(c, crownOf[f])) || (stemOf[f] >= 0 && belowNode(c, stemOf[f])) ||
+            (dsOf[f] >= 0 && (belowNode(c, dsA[f]) || belowNode(c, dsB[f])))) { attach(p, u, s, oldAgeP); return false; }
+    }
+    double topC = par[c] == -1 ? origin : age[par[c]];
+    double lo = max(age[c], ageU), hi = topC;
+    if (hi <= lo) { attach(p, u, s, oldAgeP); return false; }
+    double newA = lo + rng.u() * (hi - lo);
+    double rangeOld = (par[s] == -1 ? origin : age[par[s]]) - max(age[s], ageU);
+    double dF = P.lnD(newA) - P.lnD(oldAgeP);
+    if (nShift) dF += P.lnLam(newA) - P.lnLam(oldAgeP);
+    bool mu_ = false; for (int f : fos) if (mTip[f]) mu_ = true;
+    int oldLabelP = label[p];
+    attach(p, u, c, newA);
+    int xOld = C != 0 ? x[C] : -1;
+    if (C != 0) { int xNew = (c == A) ? p : A; x[C] = xNew; setLabel(p, xNew == p ? parentCons[C] : C); setLabel(A, xNew == A ? parentCons[C] : C); }
+    int K1 = fossilCladeList(Lst);
+    double dM = 0; if (mu_) { rebuildMorphTree(); dM = dMorph(); }
+    if (log(rng.u()) < betaF * dF + log(hi - lo) - log(rangeOld) + log((double)K0) - log((double)K1) + dM) {
+        lnFBD += dF; if (mu_) commitMorph(); return true;
+    }
+    if (C != 0) { int Aold = A; x[C] = xOld; setLabel(Aold, xOld == Aold ? parentCons[C] : C); }
+    if (mu_) mk.clearPending();
+    prune(p, c, par[p]); attach(p, u, s, oldAgeP); setLabel(p, oldLabelP);
+    if (mu_) rebuildMorphTree(true);
     return false;
 }
 
@@ -1834,6 +1895,7 @@ void Chain::setupMoves() {
         double nfr = (double)freeF.size(); weights[M_REGRAFT_L] = nfr; weights[M_REGRAFT_G] = 2.0 * nfr;
         weights[M_MMEAN] = 5; if (mclk) { weights[M_MRATE] = mFree ? (double)mk.post.size() : KM; weights[M_MSIGMA] = 5; weights[M_MJOINT] = 3; }
         if (mk.on) weights[M_MALPHA] = 3;
+        if (mFree) weights[M_FCLADE] = nfr;   // groups of free fossils moved as one (regraft_fossil_clade)
     }
     if (opt.tsTree && !opt.fixFbd) weights[M_TSCALE] = 5;                       // off by default (--timescale-move); --fix-fbd fixes the root
     if (opt.tsClade && extNode.size() > 1) weights[M_CSCALE] = 5;
@@ -2037,6 +2099,7 @@ void Chain::saveCheckpoint(const string &path) const {
             for (const Tune *t : {&tTS, &tCS}) o << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
         if (tipOn) { o << "TIP " << mM << ' ' << mS; for (double r : mRates) o << ' ' << r; for (int i = M_MRATE; i <= M_MJOINT; i++) o << ' ' << att[i] << ' ' << acc[i]; o << '\n';
             for (const Tune *t : {&tMRate, &tMMean, &tMSigma, &tMJoint}) o << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
+        if (tipOn && mFree) o << "FCL " << att[M_FCLADE] << ' ' << acc[M_FCLADE] << '\n';
         if (tipOn && mk.on) o << "MKA " << mA << ' ' << att[M_MALPHA] << ' ' << acc[M_MALPHA] << ' ' << tMAlpha.val << ' ' << tMAlpha.att << ' ' << tMAlpha.acc << ' ' << tMAlpha.totalAtt << ' ' << tMAlpha.totalAcc << ' ' << tMAlpha.cycles << '\n';
         o << "END\n";
     }
@@ -2081,6 +2144,7 @@ void Chain::loadCheckpoint(const string &path) {
         in >> mM >> mS; for (double &r : mRates) in >> r; for (int i = M_MRATE; i <= M_MJOINT; i++) in >> att[i] >> acc[i];
         for (Tune *t : {&tMRate, &tMMean, &tMSigma, &tMJoint}) in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles; in >> e;
     } else if (tipOn) die("checkpoint has no tip-dating block");
+    if (e == "FCL") { in >> att[M_FCLADE] >> acc[M_FCLADE] >> e; }
     if (e == "MKA") { if (!mk.on) die("checkpoint was written with the exact morphology likelihood"); in >> mA >> att[M_MALPHA] >> acc[M_MALPHA] >> tMAlpha.val >> tMAlpha.att >> tMAlpha.acc >> tMAlpha.totalAtt >> tMAlpha.totalAcc >> tMAlpha.cycles; in >> e; }
     else if (mk.on) die("checkpoint has no exact-morphology block");
     if (e != "END") die("truncated checkpoint");
@@ -2151,7 +2215,7 @@ void Chain::run() {
                 case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
                 case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
                 case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break;
+                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break;
             }
             att[mv]++; if (ok) acc[mv]++;
             tuneHit(mv, ok);
@@ -2175,7 +2239,7 @@ void Chain::run() {
             case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
             case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
             case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break;
+                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break;
         }
         att[mv]++; if (ok) acc[mv]++;
         if (opt.checkPerStep || (opt.check && it % 1000 == 0)) validate();
@@ -2211,7 +2275,7 @@ bool Chain::step(int mv) {
         case M_ROOT: return moveRoot(false); case M_ROOTC: return moveRoot(true); case M_ORIGIN: return moveOrigin();
         case M_RATE: return moveRate(); case M_RATESCALE_JOINT: return moveJoint(); case M_RATESCALE_ALL: return moveVector(); case M_MEAN: return moveMean(); case M_SIGMA: return moveSigma();
         case M_LAMBDA: return moveFBDScale(0); case M_MU: return moveFBDScale(1); case M_PSI: return moveFBDScale(2); case M_UPDOWN: return moveUpDown(); case M_SHIFT: return moveShift(); case M_SHIFTD: return moveShiftData(); case M_RELOC: return moveRelocate(); case M_UNIT: return moveUnit(); case M_DIFFH: return moveDiffHyper(); case M_DIFFV: return moveDiffPath(); case M_TSCALE: return moveTimeScale(); case M_CSCALE: return moveCladeScale();
-        case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint(); case M_MALPHA: return moveMorphAlpha();
+        case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint(); case M_MALPHA: return moveMorphAlpha(); case M_FCLADE: return moveFossilClade();
     }
     return false;
 }
