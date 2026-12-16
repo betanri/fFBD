@@ -38,7 +38,8 @@ ap.add_argument("--cond", default="origin"); ap.add_argument("--origin-prior", n
 ap.add_argument("--rho", type=float, default=1.0); ap.add_argument("--reps", type=int, default=100); ap.add_argument("--threads", type=int, default=4)
 ap.add_argument("--iqtree", default="iqtree3"); ap.add_argument("--seed", type=int, default=1); ap.add_argument("--same-length", action="store_true")
 ap.add_argument("--no-left-se", action="store_true", help="no left_se sections (Normal terms only; for comparison)")
-ap.add_argument("--morph-likelihood", choices=["normal", "profile"], default="profile",
+ap.add_argument("--morph-states", type=int, default=0, help="number of states of the Mk model (exact likelihood; default: highest state + 1)")
+ap.add_argument("--morph-likelihood", choices=["normal", "profile", "exact"], default="profile",
                 help="morphology terms: normal = Normal with bootstrap error; profile (default) = exact log-likelihood of each edge on a grid of lengths, other edges fixed (TIP_DATING.md)")
 ap.add_argument("--init-lambda", type=float, default=0.1); ap.add_argument("--init-mu", type=float, default=0.05); ap.add_argument("--init-psi", type=float, default=0.05)
 a = ap.parse_args()
@@ -316,6 +317,9 @@ def edge_lengths(path, ref, allb):
     return d
 
 
+MORPH_VAR = []
+
+
 def block(name, seqs, taxa_b, charsets, model, morph):
     """ML branch lengths and bootstrap errors of one block on the placed topology pruned to taxa_b"""
     bd = W / name; (bd / "boot").mkdir(parents=True, exist_ok=True)
@@ -328,7 +332,7 @@ def block(name, seqs, taxa_b, charsets, model, morph):
     if morph:   # only characters variable among the block's taxa (ascertainment-bias correction)
         L0 = len(seqs[names[0]])
         var = [j for j in range(L0) if len({seqs[k][j] for k in names} - MISSING) > 1]
-        sq = {k: "".join(seqs[k][j] for j in var) for k in names}; charsets = [("morph", list(range(len(var))))]
+        sq = {k: "".join(seqs[k][j] for j in var) for k in names}; charsets = [("morph", list(range(len(var))))]; MORPH_VAR[:] = var
         if {c for v in sq.values() for c in v if c not in MISSING} <= set("01"): model = model.replace("MK", "JC2")   # binary characters: Mk = JC2 in IQ-TREE
         writer = write_morph_nexus; ext = "nex"; extra = ["-st", "MORPH", "-m", model]
     else:
@@ -532,6 +536,34 @@ def data_branches(tb):
     return br
 
 
+def leaf_names(tb):
+    """taxon at the lower end of each branch of a block (same order as data_branches), None for internal branches"""
+    return [(x.name if not x.ch else None) for x in nodes_post(tb) if x.par is not None]
+
+
+def raw_morph_cells(p):
+    """morphological matrix as cells: one state, '?' (missing or gap), or the states of an ambiguous cell such as (01) or {01}"""
+    txt = open(p).read(); d = {}
+    m = re.search(r"matrix(.*?);", txt, re.I | re.S); body = m.group(1) if m and txt.lstrip().upper().startswith("#NEXUS") else None
+    lines = body.splitlines() if body is not None else []
+    if body is None:
+        raise SystemExit("--morph-likelihood exact needs the morphological matrix in NEXUS format")
+    for ln in lines:
+        ln = ln.strip()
+        if not ln or ln.startswith("["): continue
+        parts = ln.split(None, 1)
+        if len(parts) < 2: continue
+        nm = parts[0].strip("'\""); d[nm] = d.get(nm, "") + re.sub(r"\s", "", parts[1])
+    out = {}
+    for nm, v in d.items():
+        c = []; i = 0
+        while i < len(v):
+            if v[i] in "({": j = i + 1; k = v.index(")" if v[i] == "(" else "}", j); c.append(v[j:k].replace(",", "").replace(" ", "") or "?"); i = k + 1
+            else: c.append("?" if v[i] in MISSING else v[i]); i += 1
+        out[nm] = c
+    return out
+
+
 def terms(br, ml, se, left):
     keys = sorted(ml, key=lambda q: (len(q), sorted(q)))
     out = []
@@ -603,11 +635,18 @@ with open(a.out, "w") as f:
     for sec, tl in (("left_se", dterms), ("morph_left_se", mterms)):
         brs = dbr if sec == "left_se" else mbr   # only a fossil's own branch (one branch, ending at the fossil): the edges a sampled ancestor sets to 0
         lv_ = [(j, q[3]) for j, q in enumerate(tl) if q[3] is not None and len(q[2]) == 1 and brs[q[2][0]][1] in ftips]
-        if sec == "morph_left_se" and profm: lv_ = []   # the profile already gives the likelihood at length 0
+        if sec == "morph_left_se" and (profm or a.morph_likelihood == "exact"): lv_ = []   # the profile already gives the likelihood at length 0
         if lv_ and not a.no_left_se: w(f"{sec} {len(lv_)}\n" + "".join(f"{j} {v:.10g}\n" for j, v in lv_))
     if profm:
         w(f"morph_profile {len(mkeys)}\n")
         for j, kk in enumerate(mkeys): w(f"{j} {len(profm[kk])} " + " ".join(f"{x:.6g} {y:.6g}" for x, y in profm[kk]) + "\n")
+    if a.morph_likelihood == "exact":   # the characters themselves (variable among the block's taxa), one row per tip branch; ambiguous cells kept
+        cells = raw_morph_cells(a.morph)
+        kst = a.morph_states or 1 + max(int(c, 36) for v in cells.values() for x in v for c in x if c.isalnum())
+        lv_names = leaf_names(tbm)
+        rows = [(i, nm) for i, nm in enumerate(lv_names) if nm is not None]
+        w(f"morph_mk {kst} 4 variable {len(rows)} {len(MORPH_VAR)}\n")
+        for i, nm in rows: w(f"{i} " + "".join(cells[nm][j] if len(cells[nm][j]) == 1 else "(" + cells[nm][j] + ")" for j in MORPH_VAR) + "\n")
     w(f"morph_sites {Lm}\ninit_morph_rate {init_mrate:.10g}\n")
 (W / "full_start.nwk").write_text(nwk(full) + ";\n")
 for x in post:   # dated starting tree (time units) and the topology of the living species, for full total-evidence FBD in RevBayes

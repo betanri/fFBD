@@ -171,12 +171,12 @@ struct Tune {
 
 enum MoveType { M_NODE, M_COUPLED, M_FOSAGE, M_REGRAFT_L, M_REGRAFT_G, M_COLLEXP, M_ROOT, M_ROOTC, M_ORIGIN,
                 M_RATE, M_RATESCALE_JOINT, M_RATESCALE_ALL, M_MEAN, M_SIGMA, M_LAMBDA, M_MU, M_PSI, M_UPDOWN, M_SHIFT, M_SHIFTD, M_RELOC, M_UNIT, M_DIFFH, M_DIFFV, M_TSCALE, M_CSCALE,
-                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, N_MOVES };
+                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, N_MOVES };
 static const int N_MOVES_CKP = 18; // moves whose counts the checkpoint stores in its main block (the shift-time move is stored with the shift times)
 static const char *MOVE_NAMES[] = {"node_slide", "node_slide_coupled", "fossil_age", "regraft_local", "regraft_global",
     "collapse_expand", "root_slide", "root_slide_coupled", "origin_slide", "rate_scale", "rates_mean_joint_scale",
     "rates_vector_scale", "mean_rate_scale", "ucln_sigma_scale", "lambda_scale", "mu_scale", "psi_scale", "lambda_mu_updown", "shift_time", "shift_data", "shift_relocate", "regraft_clade", "diffusion_hyper", "diffusion_path_scale", "timescale_tree", "timescale_clade",
-    "morph_rate", "morph_mean", "morph_sigma", "morph_joint"};
+    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha"};
 
 struct Options {
     string input, prefix = "ffbd_run";
@@ -194,6 +194,160 @@ struct Options {
     int heated = 1, threads = 0; double hottest = 0.3; string heatOn = "fbd"; long swapEvery = 1000; // Metropolis-coupled MCMC (--heated K)
     bool tsTree = false, tsClade = false;                                          // --timescale-move [tree|clade|both] (off by default)
     string morphClock = ""; double morphRatePrior = -1, morphHyperRate = -1;        // tip dating: --morph-clock strict|ln|igr, --morph-rate-prior R (mean rate ~ Exp(R)), --morph-hyper-rate
+};
+
+// ---- exact likelihood of the morphological characters (tip dating with a morph_mk section; TIP_DATING.md) ----
+// Mk model (Lewis 2001: Jukes-Cantor with K states) with discrete gamma rates across characters (C categories, the mean of each
+// category, as RevBayes fnDiscretizeGamma), on the morphology block's rooted branches (morph_branches). Only variable characters
+// (Mkv): each character's likelihood is divided by the probability that it is variable given which taxa were scored for it, the
+// correction of RevBayes dnPhyloCTMC(coding="variable"). Branch length = morphological rate x time, in expected changes per
+// character. Caching: each branch keeps the message it sends to its parent (two buffers); a proposal recomputes only the branches
+// whose length changed and the branches above them, and commit() keeps the new buffers.
+static double gammaP(double a, double x) {           // regularized lower incomplete gamma P(a, x)
+    if (x <= 0) return 0.0;
+    double gln = lgamma(a);
+    if (x < a + 1.0) { double ap = a, del = 1.0 / a, s = del; for (int i = 0; i < 100000; i++) { ap += 1; del *= x / ap; s += del; if (fabs(del) < fabs(s) * 1e-15) break; } return s * exp(-x + a * log(x) - gln); }
+    double b = x + 1.0 - a, c = 1.0 / 1e-300, d = 1.0 / b, h = d;
+    for (int i = 1; i < 100000; i++) { double an = -i * (i - a); b += 2.0; d = an * d + b; if (fabs(d) < 1e-300) d = 1e-300; c = b + an / c; if (fabs(c) < 1e-300) c = 1e-300; d = 1.0 / d; double del = d * c; h *= del; if (fabs(del - 1.0) < 1e-15) break; }
+    return 1.0 - exp(-x + a * log(x) - gln) * h;
+}
+static double gammaQuantile(double a, double p) {    // x with P(a, x) = p (shape a, rate 1), by bisection on log x
+    double lo = -800, hi = log(a) + 5; while (gammaP(a, exp(hi)) < p) hi += 2;
+    for (int i = 0; i < 200; i++) { double mid = 0.5 * (lo + hi); if (gammaP(a, exp(mid)) < p) lo = mid; else hi = mid; }
+    return exp(0.5 * (lo + hi));
+}
+static vector<double> discreteGamma(double alpha, int C) {   // mean rate of each of C equal-probability categories, Gamma(alpha, alpha)
+    if (C == 1) return {1.0};
+    vector<double> cut(C + 1, 0.0), r(C); cut[C] = INFINITY;
+    for (int i = 1; i < C; i++) cut[i] = gammaQuantile(alpha, (double)i / C);   // in units of the rate-1 gamma; rate alpha divides by alpha
+    for (int i = 0; i < C; i++) { double hi = isinf(cut[i + 1]) ? 1.0 : gammaP(alpha + 1, cut[i + 1]), lo = gammaP(alpha + 1, cut[i]); r[i] = C * (hi - lo); }
+    return r;
+}
+struct MkLik {
+    // Patterns: identical characters merged. Mk is symmetric in the states, so in each pattern the states that no taxon shows are
+    // interchangeable: they are pooled into one slot with multiplicity K - m (m = states seen). A pattern then needs w = m + 1 slots
+    // (m if all K states are seen), not K. Patterns are grouped by width. Constant patterns for the correction: one per missing-data
+    // mask (state 0, times K).
+    bool on = false, variable = true; int K = 2, C = 4, NB = 0, NR = 0, NP = 0, NM = 0, Wmax = 2; size_t TOT = 0;
+    vector<vector<int>> kids; vector<int> rootKids, post, leafRow;      // children of each branch, branches at the root, post-order, leaf row of a branch (-1 internal)
+    vector<vector<uint32_t>> leaf;                                      // [leaf row][pattern] allowed slots (bitmask)
+    vector<int> wid; vector<size_t> off;                                // width of each pattern and its offset in a branch block (doubles)
+    vector<double> mult;                                                // [off[p] / C + slot] number of states in the slot
+    vector<array<int, 3>> groups;                                       // width, first pattern, end
+    vector<char> isReal; vector<double> w; vector<int> maskOf, dummyOf; // real pattern flag, weight, mask; pattern of each mask's constant pattern
+    vector<double> rc, rcP, lenC, lenP; double alphaC = -1, alphaP = -1, lnC = 0, lnP = 0;
+    vector<double> msg[2], scl[2];                                      // [buffer][branch * TOT + off[p] + c * w + slot], [buffer][branch * NP + p]
+    vector<char> act, dirty; vector<int> dl; bool pend = false, init = false;
+    vector<double> pa, pd, lp, corr, lenS;                              // scratch
+    void setup(const vector<vector<uint32_t>> &rows, int nChar) {
+        uint32_t all = K >= 32 ? 0xffffffffu : ((1u << K) - 1);
+        int nl = (int)rows.size(); map<vector<uint32_t>, int> pat; vector<vector<uint32_t>> cols; vector<double> cw; vector<int> cm; map<vector<char>, int> mk;
+        vector<vector<char>> masks;
+        for (int i = 0; i < nChar; i++) {
+            vector<uint32_t> col(nl); for (int r = 0; r < nl; r++) col[r] = rows[r][i] & all;
+            auto it = pat.find(col);
+            if (it == pat.end()) { pat[col] = (int)cols.size(); cols.push_back(col); cw.push_back(1.0);
+                vector<char> m(nl); for (int r = 0; r < nl; r++) m[r] = col[r] == all;
+                auto im = mk.find(m); if (im == mk.end()) { mk[m] = (int)masks.size(); masks.push_back(m); }
+                cm.push_back(mk[m]); }
+            else cw[it->second] += 1.0;
+        }
+        NR = (int)cols.size(); NM = variable ? (int)masks.size() : 0; NP = NR + NM;
+        // every pattern (real, then constant): its seen states and its leaf column
+        struct Pt { vector<int> seen; vector<uint32_t> col; bool real; double w; int mask; };
+        vector<Pt> P(NP);
+        for (int p = 0; p < NR; p++) { uint32_t u = 0; for (int r = 0; r < nl; r++) if (cols[p][r] != all) u |= cols[p][r];
+            for (int s = 0; s < K; s++) if ((u >> s) & 1u) P[p].seen.push_back(s);
+            P[p].col = cols[p]; P[p].real = true; P[p].w = cw[p]; P[p].mask = cm[p]; }
+        for (int q = 0; q < NM; q++) { Pt &t = P[NR + q]; t.seen = {0}; t.col.resize(nl); for (int r = 0; r < nl; r++) t.col[r] = masks[q][r] ? all : 1u; t.real = false; t.w = 0; t.mask = q; }
+        auto width = [&](const Pt &t) { int m = (int)t.seen.size(); return max(1, m + (m < K ? 1 : 0)); };
+        vector<int> ord(NP); iota(ord.begin(), ord.end(), 0); stable_sort(ord.begin(), ord.end(), [&](int a, int b) { return width(P[a]) < width(P[b]); });
+        wid.assign(NP, 0); off.assign(NP, 0); isReal.assign(NP, 0); w.assign(NP, 0.0); maskOf.assign(NP, -1); dummyOf.assign(NM, -1);
+        leaf.assign(nl, vector<uint32_t>(NP)); vector<double> mu; size_t o = 0; groups.clear(); Wmax = 1;
+        for (int i = 0; i < NP; i++) {
+            const Pt &t = P[ord[i]]; int wd = width(t), m = (int)t.seen.size(); wid[i] = wd; off[i] = o; o += (size_t)C * wd; Wmax = max(Wmax, wd);
+            isReal[i] = t.real; w[i] = t.w; maskOf[i] = t.mask; if (!t.real) dummyOf[t.mask] = i;
+            for (int s = 0; s < wd; s++) mu.push_back(s < m ? 1.0 : (double)(K - m));
+            uint32_t allW = (1u << wd) - 1;
+            for (int r = 0; r < nl; r++) { uint32_t c = t.col[r], mm = 0; if (c == all) mm = allW; else for (int k = 0; k < m; k++) if ((c >> t.seen[k]) & 1u) mm |= 1u << k; leaf[r][i] = mm; }
+            if (groups.empty() || groups.back()[0] != wd) groups.push_back({wd, i, i + 1}); else groups.back()[2] = i + 1;
+        }
+        TOT = o; mult = mu;
+        for (int b = 0; b < 2; b++) { msg[b].assign((size_t)NB * TOT, 0.0); scl[b].assign((size_t)NB * NP, 0.0); }
+        act.assign(NB, 0); dirty.assign(NB, 0); lenC.assign(NB, -1.0); lenP.assign(NB, 0.0);
+    }
+    // message of branch b into buffer o for patterns p0..p1 of width WT: M[c][s] = pd[c] tot + (pa[c] - pd[c]) B[c][s],
+    // tot = sum over slots of mult x B; scaled per pattern when far from 1
+    template <int WT, int CT> void branchMsgT(int b, int o, int p0, int p1, int Wr) {
+        const int Wd = WT > 0 ? WT : Wr, Cd = CT > 0 ? CT : C;
+        double *M = &msg[o][(size_t)b * TOT]; double *S = &scl[o][(size_t)b * NP];
+        const bool isLeaf = leafRow[b] >= 0; const uint32_t *lm = isLeaf ? leaf[leafRow[b]].data() : nullptr;
+        const int nk = (int)kids[b].size(); const double *Mk[8]; const double *Sk[8];
+        if (!isLeaf) for (int i = 0; i < nk; i++) { int k = kids[b][i], kb = dirty[k] ? 1 - act[k] : act[k]; Mk[i] = &msg[kb][(size_t)k * TOT]; Sk[i] = &scl[kb][(size_t)k * NP]; }
+        double Bv[64];
+        for (int p = p0; p < p1; p++) {
+            double sc = 0; const size_t of = off[p]; const double *mu = &mult[of / Cd];
+            if (isLeaf) { uint32_t m = lm[p]; for (int c = 0; c < Cd; c++) for (int s = 0; s < Wd; s++) Bv[c * Wd + s] = (m >> s) & 1u ? 1.0 : 0.0; }
+            else {
+                for (int i = 0; i < Cd * Wd; i++) Bv[i] = Mk[0][of + i];
+                sc = Sk[0][p];
+                for (int k = 1; k < nk; k++) { for (int i = 0; i < Cd * Wd; i++) Bv[i] *= Mk[k][of + i]; sc += Sk[k][p]; }
+            }
+            double *Mp = M + of, mx = 0;
+            for (int c = 0; c < Cd; c++) { double tot = 0; for (int s = 0; s < Wd; s++) tot += mu[s] * Bv[c * Wd + s];
+                const double a = pa[c] - pd[c], d = pd[c] * tot;
+                for (int s = 0; s < Wd; s++) { double v = d + a * Bv[c * Wd + s]; Mp[c * Wd + s] = v; if (v > mx) mx = v; } }
+            if (mx > 0 && (mx < 1e-50 || mx > 1e50)) { for (int i = 0; i < Cd * Wd; i++) Mp[i] /= mx; sc += log(mx); }
+            S[p] = sc;
+        }
+    }
+    void branchMsg(int b, double len, const vector<double> &rr, int o) {
+        pa.resize(C); pd.resize(C); double kk = (double)K;
+        for (int c = 0; c < C; c++) { double e = exp(-kk / (kk - 1.0) * len * rr[c]); pa[c] = (1.0 + (kk - 1.0) * e) / kk; pd[c] = (1.0 - e) / kk; }
+        for (auto &g : groups) {
+            int wd = g[0], p0 = g[1], p1 = g[2];
+            if (C == 4) { switch (wd) { case 1: branchMsgT<1, 4>(b, o, p0, p1, wd); continue; case 2: branchMsgT<2, 4>(b, o, p0, p1, wd); continue; case 3: branchMsgT<3, 4>(b, o, p0, p1, wd); continue;
+                case 4: branchMsgT<4, 4>(b, o, p0, p1, wd); continue; case 5: branchMsgT<5, 4>(b, o, p0, p1, wd); continue; case 6: branchMsgT<6, 4>(b, o, p0, p1, wd); continue; } }
+            if (C == 1) { switch (wd) { case 2: branchMsgT<2, 1>(b, o, p0, p1, wd); continue; case 3: branchMsgT<3, 1>(b, o, p0, p1, wd); continue; } }
+            branchMsgT<0, 0>(b, o, p0, p1, wd);
+        }
+    }
+    double rootLL() {   // from the messages of the root branches (pending buffers for dirty branches)
+        lp.resize(NP); double R[64]; const double *Mr[8]; const double *Sr[8]; int nr = (int)rootKids.size();
+        for (int i = 0; i < nr; i++) { int k = rootKids[i], ob = dirty[k] ? 1 - act[k] : act[k]; Mr[i] = &msg[ob][(size_t)k * TOT]; Sr[i] = &scl[ob][(size_t)k * NP]; }
+        for (int p = 0; p < NP; p++) {
+            const int n = C * wid[p]; const size_t of = off[p]; double sc = 0;
+            for (int i = 0; i < n; i++) R[i] = 1.0;
+            for (int k = 0; k < nr; k++) { for (int i = 0; i < n; i++) R[i] *= Mr[k][of + i]; sc += Sr[k][p]; }
+            double t = 0; const double *mu = &mult[of / C];
+            for (int c = 0; c < C; c++) for (int s = 0; s < wid[p]; s++) t += mu[s] * R[c * wid[p] + s];
+            lp[p] = t > 0 ? log(t / (C * K)) + sc : -INFINITY;
+        }
+        double s = 0;
+        corr.assign(NM, 0.0);
+        for (int q = 0; q < NM; q++) { double pc = K * exp(lp[dummyOf[q]]); corr[q] = pc < 1.0 ? log1p(-pc) : -INFINITY; }
+        for (int p = 0; p < NP; p++) if (isReal[p]) s += w[p] * (lp[p] - (variable ? corr[maskOf[p]] : 0.0));
+        return isfinite(s) ? s : -1e300;
+    }
+    // log-likelihood for branch lengths len and gamma shape alpha; force: recompute every branch (check, start)
+    double eval(const vector<double> &len, double alpha, bool force = false) {
+        bool ar = force || !init || alpha != alphaC;
+        if (ar) rcP = discreteGamma(alpha, C); else rcP = rc;
+        dl.clear(); bool any = false;
+        for (int b : post) { bool d = ar || len[b] != lenC[b]; for (int k : kids[b]) if (dirty[k]) d = true; dirty[b] = d; if (d) { dl.push_back(b); any = true; } }
+        alphaP = alpha; for (int b : dl) lenP[b] = len[b];
+        if (!any) { pend = false; return lnC; }
+        for (int b : dl) branchMsg(b, len[b], rcP, 1 - act[b]);
+        lnP = rootLL(); pend = true;
+        if (!init) commit();
+        return lnP;
+    }
+    void commit() {
+        if (!pend) return;
+        for (int b : dl) { act[b] ^= 1; dirty[b] = 0; lenC[b] = lenP[b]; }
+        alphaC = alphaP; rc = rcP; lnC = lnP; pend = false; init = true; dl.clear();
+    }
+    void clearPending() { for (int b : dl) dirty[b] = 0; dl.clear(); pend = false; }
 };
 
 class Chain {
@@ -220,14 +374,21 @@ public:
     // with measured length mobs and bootstrap error mse; expected length = sum over the branches of the term of rate x time.
     // Morphological clock mclk: 0 strict (one rate mM), 1 ln (uncorrelated lognormal, mean mM, sd of log rate mS), 2 igr
     // (independent gamma rates, shape t/v, rate t/(v mM), v = mS). mM ~ Exp(mRateP); mS ~ Exp(mHypP).
-    bool tipOn = false; vector<char> placed, dnaTip, mNode; vector<int> freeF;
+    bool tipOn = false; vector<char> placed, dnaTip, mNode; vector<int> freeF; vector<vector<uint32_t>> mkRows; vector<int> mkBranch; int mkL = 0;
     int KM = 0, JM = 0, LM = 0, mclk = 0, nLeftSe = 0; vector<int> mbpar, mbch; vector<vector<int>> mtb; vector<double> mobs, mse, mlnSe, mseL, mRates; vector<vector<double>> mpX, mpY;   // morph_profile: exact log-likelihood of a morphology edge on a grid of lengths
     double mM = 0.1, mS = 0.3, mRateP = 1.0, mHypP = 3.0, lnMorph = 0.0, lnMorphP = 0.0;
     Tune tMRate, tMMean, tMSigma, tMJoint;
+    // exact morphology likelihood (section morph_mk): mk replaces the morph_terms; mA = gamma shape of the rates across characters ~ Exp(1)
+    mutable MkLik mk; double mA = 1.0; Tune tMAlpha;
+    double mkLL(const vector<double> &rs, double mm, double alpha, bool force = false) const {
+        vector<double> &len = mk.lenS; len.resize(KM); for (int b = 0; b < KM; b++) len[b] = (mclk == 0 ? mm : rs[b]) * mbTime(b);
+        return mk.eval(len, alpha, force);
+    }
     inline double mbTime(int i) const { double pa = age[mbpar[i]], ca = mbch[i] < 0 ? 0.0 : age[mbch[i]]; return fabs(pa - ca); }
     inline double mRate(int i) const { return mclk == 0 ? mM : mRates[i]; }
     double morphLLGiven(const vector<double> &rs, double mm) const {
         double s = 0; if (!useData) return 0.0;
+        if (mk.on) return mkLL(rs, mm, mA);
         for (int j = 0; j < JM; j++) { double e = 0; for (int b : mtb[j]) e += (mclk == 0 ? mm : rs[b]) * mbTime(b); e = fabs(e);
             if (!mpX.empty() && !mpX[j].empty()) s += profLL(j, e);
             else s += -0.5 * LN2PI - mlnSe[j] - 0.5 * sq((mobs[j] - e) / (e < mobs[j] ? mseL[j] : mse[j])); }
@@ -243,6 +404,7 @@ public:
     }
     double morphPriorGiven(const vector<double> &rs, double mm, double ss) const {
         double s = log(mRateP) - mRateP * mm;
+        if (mk.on) s -= mA;   // gamma shape ~ Exp(1)
         if (mclk == 0) return s;
         s += log(mHypP) - mHypP * ss;
         if (mclk == 1) { double mu_ = log(mm) - 0.5 * ss * ss; for (int b = 0; b < KM; b++) s += lnLognorm(rs[b], mu_, ss); }
@@ -252,12 +414,12 @@ public:
     // change of the morphology terms (times the data power) and of the morphological clock prior after ages changed; commitMorph keeps them
     double nMorph = 0, nMorphP = 0;
     double dMorph() { if (!tipOn) return 0.0; nMorph = morphLLGiven(mRates, mM); nMorphP = morphPriorGiven(mRates, mM, mS); return beta * (nMorph - lnMorph) + (nMorphP - lnMorphP); }
-    void commitMorph() { if (tipOn) { lnMorph = nMorph; lnMorphP = nMorphP; } }
+    void commitMorph() { if (tipOn) { lnMorph = nMorph; lnMorphP = nMorphP; mk.commit(); } }
     // tip dating: full recomputation of the DNA terms and DNA rate prior (moves that change the time of a branch ending at a fossil tip)
     vector<double> nvAll; double nRP = 0;
     double dDNAFull() { double d = 0; nvAll.resize(J); for (int j = 0; j < J; j++) { nvAll[j] = useData ? termLL(j) : 0.0; d += nvAll[j] - tll[j]; } nRP = hasClock ? rateLnPrior() : 0.0; return beta * d + (nRP - lnRatePrior); }
     void commitDNAFull() { double d = 0; for (int j = 0; j < J; j++) { d += nvAll[j] - tll[j]; tll[j] = nvAll[j]; } lnData += d; lnRatePrior = nRP; }
-    bool moveMorphRate(); bool moveMorphMean(); bool moveMorphSigma(); bool moveMorphJoint();
+    bool moveMorphRate(); bool moveMorphMean(); bool moveMorphSigma(); bool moveMorphJoint(); bool moveMorphAlpha();
 
     // constraints
     int nCons = 0; vector<vector<int>> consMembers; vector<int> parentCons; vector<int> x; vector<int> homeC; vector<vector<int>> region; vector<int> label, pos;
@@ -505,6 +667,18 @@ void Chain::read(const string &path) {
             for (int i = 0; i < c; i++) { int id, np; in >> id >> np; if (id < 0 || id >= JM || np < 2) die("morph_profile: id or points"); mpX[id].resize(np); mpY[id].resize(np);
                 for (int q = 0; q < np; q++) { in >> mpX[id][q] >> mpY[id][q]; if (q > 0 && !(mpX[id][q] > mpX[id][q - 1])) die("morph_profile: lengths must increase"); }
                 if (mpX[id][0] != 0.0) die("morph_profile: the first length must be 0"); } }
+        // morph_mk K C coding NL L, then NL lines "branch characters": exact Mk likelihood (states 0-9 A-Z, ? and - missing, (01) or {01} ambiguous)
+        else if (key == "morph_mk") { string cod; int nl, L; in >> mk.K >> mk.C >> cod >> nl >> L; mk.on = true;
+            if (mk.K < 2 || mk.K > 32 || mk.C < 1 || (cod != "variable" && cod != "all") || L < 1) die("morph_mk: K C variable|all NL L"); mk.variable = cod == "variable";
+            mkRows.assign(nl, {}); mkBranch.assign(nl, -1); uint32_t all = mk.K >= 32 ? 0xffffffffu : ((1u << mk.K) - 1);
+            for (int r = 0; r < nl; r++) { string str; in >> mkBranch[r] >> str; vector<uint32_t> row; size_t i = 0;
+                auto st = [&](char c) -> int { int v = isdigit((unsigned char)c) ? c - '0' : (c >= 'A' && c <= 'Z') ? c - 'A' + 10 : -1; if (v < 0 || v >= mk.K) die(string("morph_mk: state ") + c); return v; };
+                while (i < str.size()) { char c = str[i];
+                    if (c == '?' || c == '-') { row.push_back(all); i++; }
+                    else if (c == '(' || c == '{') { uint32_t m = 0; i++; while (i < str.size() && str[i] != ')' && str[i] != '}') { m |= 1u << st(str[i]); i++; } i++; row.push_back(m); }
+                    else { row.push_back(1u << st(c)); i++; } }
+                if ((int)row.size() != L) die("morph_mk: row of branch " + to_string(mkBranch[r]) + " has " + to_string(row.size()) + " characters, not " + to_string(L));
+                mkRows[r] = row; } mkL = L; }
         else if (key == "morph_sites") in >> LM;
         else if (key == "init_morph_rate") in >> mM;
         else die("unknown section after terms: " + key);
@@ -592,6 +766,19 @@ void Chain::init() {
         for (int b = 0; b < KM; b++) { if (mbpar[b] < N || mbpar[b] >= nNodes || mbch[b] >= nNodes) die("morph_branches: node out of range"); mNode[mbpar[b]] = 1; if (mbch[b] >= 0) mNode[mbch[b]] = 1; }
         for (int b = 0; b < KM; b++) { int c = mbch[b]; if (c >= 0 && c < N && c >= n && !placed[c]) die("morphology branch ends at fossil " + names[c] + ", which is not placed"); }
         tMRate.val = 0.5; tMMean.val = 0.3; tMSigma.val = 0.3; tMJoint.val = 0.1;
+        if (mk.on) {   // rooted morphology tree from morph_branches: children of a branch are the branches leaving its lower node
+            mk.NB = KM; mk.kids.assign(KM, {}); mk.leafRow.assign(KM, -1); mk.rootKids.clear(); tMAlpha.val = 0.5;
+            map<int, vector<int>> from; set<int> lowers; for (int b = 0; b < KM; b++) { from[mbpar[b]].push_back(b); if (mbch[b] >= N) lowers.insert(mbch[b]); }
+            for (int b = 0; b < KM; b++) if (mbch[b] >= N) { auto it = from.find(mbch[b]); if (it == from.end()) die("morph_mk: internal branch with no branch below"); mk.kids[b] = it->second; }
+            for (auto &q : from) if (!lowers.count(q.first)) { if (!mk.rootKids.empty()) die("morph_mk: morphology branches have more than one root"); mk.rootKids = q.second; }
+            for (int r = 0; r < (int)mkBranch.size(); r++) { int b = mkBranch[r]; if (b < 0 || b >= KM || mbch[b] >= N || mk.leafRow[b] >= 0) die("morph_mk: branch " + to_string(b) + " is not a free tip branch"); mk.leafRow[b] = r; }
+            for (int b = 0; b < KM; b++) if (mbch[b] < N && mk.leafRow[b] < 0) die("morph_mk: tip branch " + to_string(b) + " has no characters");
+            function<void(int)> po = [&](int b) { for (int k : mk.kids[b]) po(k); mk.post.push_back(b); };
+            mk.post.clear(); for (int b : mk.rootKids) po(b); if ((int)mk.post.size() != KM) die("morph_mk: morphology branches are not one tree");
+            mk.setup(mkRows, mkL); if (LM <= 0) LM = mkL;
+            if (mk.C * mk.Wmax > 64) die("morph_mk: too many states seen in one character for C gamma categories (C x slots must be at most 64)");
+            for (int b = 0; b < KM; b++) if (mk.kids[b].size() > 8) die("morph_mk: a morphology node with more than 8 branches below it");
+        }
     }
     // fossil windows: constant window density (Rev: 1/(max-min+2e-4)), hard bounds in the model
     lnWin = lnCalConst; for (int f = n; f < N; f++) lnWin -= log(winMax[f] - winMin[f] + 2e-4);
@@ -709,7 +896,7 @@ void Chain::recomputeAll() {
     sumRates = accumulate(rates.begin(), rates.end(), 0.0);
     lnRatePrior = hasClock ? rateLnPrior() : 0.0;
     lnData = 0; for (int j = 0; j < J; j++) { tll[j] = useData ? termLL(j) : 0.0; lnData += tll[j]; }
-    if (tipOn) { lnMorph = morphLLGiven(mRates, mM); lnMorphP = morphPriorGiven(mRates, mM, mS); }
+    if (tipOn) { if (mk.on) { mk.init = false; lnMorph = useData ? mkLL(mRates, mM, mA, true) : 0.0; mk.commit(); } else lnMorph = morphLLGiven(mRates, mM); lnMorphP = morphPriorGiven(mRates, mM, mS); }
 }
 
 void Chain::prune(int p, int s, int g) {
@@ -1110,7 +1297,7 @@ bool Chain::moveMorphRate() {        // one branch rate (relaxed clocks)
     int b = rng.below(KM); double c = exp(tMRate.val * (rng.u() - 0.5)), oldR = mRates[b]; mRates[b] = oldR * c;
     if (!rateIn(mRates[b])) { mRates[b] = oldR; return false; }
     double nL = morphLLGiven(mRates, mM), nP = morphPriorGiven(mRates, mM, mS);
-    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + log(c)) { lnMorph = nL; lnMorphP = nP; return true; }
+    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + log(c)) { lnMorph = nL; lnMorphP = nP; mk.commit(); return true; }
     mRates[b] = oldR; return false;
 }
 bool Chain::moveMorphMean() {        // the strict rate, or the mean of the relaxed clock with the branch rates fixed
@@ -1118,7 +1305,7 @@ bool Chain::moveMorphMean() {        // the strict rate, or the mean of the rela
     double c = exp(tMMean.val * (rng.u() - 0.5)), oldM = mM; mM = oldM * c;
     if (!rateIn(mM)) { mM = oldM; return false; }
     double nL = mclk == 0 ? morphLLGiven(mRates, mM) : lnMorph, nP = morphPriorGiven(mRates, mM, mS);
-    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + log(c)) { lnMorph = nL; lnMorphP = nP; return true; }
+    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + log(c)) { lnMorph = nL; lnMorphP = nP; if (mclk == 0) mk.commit(); return true; }
     mM = oldM; return false;
 }
 bool Chain::moveMorphSigma() {       // the variance parameter of the relaxed clock
@@ -1135,8 +1322,16 @@ bool Chain::moveMorphJoint() {       // the mean and every branch rate of the re
     bool bad = !rateIn(mM); for (double r : mRates) if (!rateIn(r)) bad = true;
     if (bad) { mM = oldM; mRates = old; return false; }
     double nL = morphLLGiven(mRates, mM), nP = morphPriorGiven(mRates, mM, mS);
-    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + (KM + 1) * log(c)) { lnMorph = nL; lnMorphP = nP; return true; }
+    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + (KM + 1) * log(c)) { lnMorph = nL; lnMorphP = nP; mk.commit(); return true; }
     mM = oldM; mRates = old; return false;
+}
+bool Chain::moveMorphAlpha() {       // gamma shape of the rates across morphological characters (exact likelihood only)
+    if (!tipOn || !mk.on) return false;
+    double c = exp(tMAlpha.val * (rng.u() - 0.5)), oldA = mA; mA = oldA * c;
+    if (mA < 1e-3 || mA > 1e3) { mA = oldA; return false; }
+    double nL = useData ? mkLL(mRates, mM, mA) : 0.0, nP = morphPriorGiven(mRates, mM, mS);
+    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + log(c)) { lnMorph = nL; lnMorphP = nP; mk.commit(); return true; }
+    mA = oldA; return false;
 }
 
 bool Chain::moveFBDScale(int which) {
@@ -1583,6 +1778,7 @@ void Chain::setupMoves() {
     if (tipOn) {   // tip dating: only fossils that are not placed are regrafted; moves of the morphological clock
         double nfr = (double)freeF.size(); weights[M_REGRAFT_L] = nfr; weights[M_REGRAFT_G] = 2.0 * nfr;
         weights[M_MMEAN] = 5; if (mclk) { weights[M_MRATE] = KM; weights[M_MSIGMA] = 5; weights[M_MJOINT] = 3; }
+        if (mk.on) weights[M_MALPHA] = 3;
     }
     if (opt.tsTree && !opt.fixFbd) weights[M_TSCALE] = 5;                       // off by default (--timescale-move); --fix-fbd fixes the root
     if (opt.tsClade && extNode.size() > 1) weights[M_CSCALE] = 5;
@@ -1664,7 +1860,8 @@ void Chain::validate() {
     if (tipOn) {   // morphology block: every branch runs from an ancestor down to a descendant; placed fossils never left their place
         for (int b = 0; b < KM; b++) if (mbch[b] >= 0 && !belowNode(mbch[b], mbpar[b])) die("morphology branch no longer a path");
         for (int b = 0; b < K; b++) if (bch[b] >= 0 && !belowNode(bch[b], bpar[b])) die("DNA branch no longer a path");
-        if (fabs(morphLLGiven(mRates, mM) - lnMorph) > 1e-6) die("morphology data cache");
+        if (mk.on) { double x = useData ? mkLL(mRates, mM, mA, true) : 0.0; mk.clearPending(); if (fabs(x - lnMorph) > 1e-6 * max(1.0, fabs(x))) die("morphology data cache (exact likelihood)"); }
+        else if (fabs(morphLLGiven(mRates, mM) - lnMorph) > 1e-6) die("morphology data cache");
         if (fabs(morphPriorGiven(mRates, mM, mS) - lnMorphP) > 1e-6) die("morphological clock prior cache");
     }
 }
@@ -1696,7 +1893,7 @@ void Chain::writeHeader(FILE *lf, FILE *tf) {
     if (useOrigin) fprintf(lf, "\torigin_time");
     for (auto &nm : extName) fprintf(lf, "\tage_%s", nm.c_str());
     if (hasClock) { fprintf(lf, "\tbranch_rates_mean\tmean_rt\tmean_rate"); if (clk > 0) { const char *hn[] = {"", "ucln_sigma", "gam_k", "igr_v", "acln_s"}; fprintf(lf, "\t%s", hn[clk]); } if (opt.logRates) for (int b = 0; b < K; b++) fprintf(lf, "\tbranch_rates[%d]", b + 1); }
-    if (tipOn) { fprintf(lf, "\tlnL_morph\tmorph_rate"); if (mclk) fprintf(lf, "\t%s\tmorph_rates_mean", mclk == 1 ? "morph_ln_sigma" : "morph_igr_v"); }
+    if (tipOn) { fprintf(lf, "\tlnL_morph\tmorph_rate"); if (mk.on) fprintf(lf, "\tmorph_alpha"); if (mclk) fprintf(lf, "\t%s\tmorph_rates_mean", mclk == 1 ? "morph_ln_sigma" : "morph_igr_v"); }
     if (opt.logFossils) for (int f = n; f < N; f++) fprintf(lf, "\tage_%s\tsa_%s", names[f].c_str(), names[f].c_str());
     fprintf(lf, "\n");
     fprintf(tf, "Iteration\tPosterior\tLikelihood\tPrior\tfbd_tree\n");
@@ -1719,7 +1916,7 @@ void Chain::writeLog(FILE *lf) {
     if (useOrigin) fprintf(lf, "\t%.10g", origin);
     for (int v : extNode) fprintf(lf, "\t%.10g", age[v]);
     if (hasClock) { fprintf(lf, "\t%.10g\t%.10g\t%.10g", m, meanR, meanR); if (clk > 0) fprintf(lf, "\t%.10g", sigma); if (opt.logRates) for (int b = 0; b < K; b++) fprintf(lf, "\t%.10g", rates[b]); }
-    if (tipOn) { fprintf(lf, "\t%.10g\t%.10g", lnMorph, mM); if (mclk) fprintf(lf, "\t%.10g\t%.10g", mS, KM ? accumulate(mRates.begin(), mRates.end(), 0.0) / KM : 0.0); }
+    if (tipOn) { fprintf(lf, "\t%.10g\t%.10g", lnMorph, mM); if (mk.on) fprintf(lf, "\t%.10g", mA); if (mclk) fprintf(lf, "\t%.10g\t%.10g", mS, KM ? accumulate(mRates.begin(), mRates.end(), 0.0) / KM : 0.0); }
     if (opt.logFossils) for (int f = n; f < N; f++) fprintf(lf, "\t%.10g\t%d", age[f], (int)sa[f]);
     fprintf(lf, "\n");
 }
@@ -1784,6 +1981,7 @@ void Chain::saveCheckpoint(const string &path) const {
             for (const Tune *t : {&tTS, &tCS}) o << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
         if (tipOn) { o << "TIP " << mM << ' ' << mS; for (double r : mRates) o << ' ' << r; for (int i = M_MRATE; i <= M_MJOINT; i++) o << ' ' << att[i] << ' ' << acc[i]; o << '\n';
             for (const Tune *t : {&tMRate, &tMMean, &tMSigma, &tMJoint}) o << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
+        if (tipOn && mk.on) o << "MKA " << mA << ' ' << att[M_MALPHA] << ' ' << acc[M_MALPHA] << ' ' << tMAlpha.val << ' ' << tMAlpha.att << ' ' << tMAlpha.acc << ' ' << tMAlpha.totalAtt << ' ' << tMAlpha.totalAcc << ' ' << tMAlpha.cycles << '\n';
         o << "END\n";
     }
     rename(tmp.c_str(), path.c_str());
@@ -1827,6 +2025,8 @@ void Chain::loadCheckpoint(const string &path) {
         in >> mM >> mS; for (double &r : mRates) in >> r; for (int i = M_MRATE; i <= M_MJOINT; i++) in >> att[i] >> acc[i];
         for (Tune *t : {&tMRate, &tMMean, &tMSigma, &tMJoint}) in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles; in >> e;
     } else if (tipOn) die("checkpoint has no tip-dating block");
+    if (e == "MKA") { if (!mk.on) die("checkpoint was written with the exact morphology likelihood"); in >> mA >> att[M_MALPHA] >> acc[M_MALPHA] >> tMAlpha.val >> tMAlpha.att >> tMAlpha.acc >> tMAlpha.totalAtt >> tMAlpha.totalAcc >> tMAlpha.cycles; in >> e; }
+    else if (mk.on) die("checkpoint has no exact-morphology block");
     if (e != "END") die("truncated checkpoint");
     recomputeAll();
 }
@@ -1843,6 +2043,7 @@ void Chain::summary() const {
         if (i == M_DIFFV) { printf("  tune (lambda, mu) %.4g %.4g", tDiff[4].val, tDiff[5].val); }
         if (i == M_TSCALE) printf("  tune=%.4g", tTS.val);
         if (i == M_CSCALE) printf("  tune=%.4g", tCS.val);
+        if (i == M_MALPHA) printf("  tune=%.4g", tMAlpha.val);
         if (i >= M_MRATE && i <= M_MJOINT) printf("  tune=%.4g", (i == M_MRATE ? tMRate : i == M_MMEAN ? tMMean : i == M_MSIGMA ? tMSigma : tMJoint).val);
         if (nShift > 0 && i >= M_LAMBDA && i <= M_UPDOWN) { int nf = i == M_UPDOWN ? nUD() : nFree(i - M_LAMBDA); if (nf > 1) { printf(" (interval 1)"); for (int q = 1; q < nf; q++) printf(" %.4g", tuneFor(i - M_LAMBDA, q).val); } }
         printf("\n");
@@ -1893,7 +2094,7 @@ void Chain::run() {
                 case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
                 case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
                 case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break;
+                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break;
             }
             att[mv]++; if (ok) acc[mv]++;
             tuneHit(mv, ok);
@@ -1917,7 +2118,7 @@ void Chain::run() {
             case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
             case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
             case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break;
+                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break;
         }
         att[mv]++; if (ok) acc[mv]++;
         if (opt.checkPerStep || (opt.check && it % 1000 == 0)) validate();
@@ -1953,7 +2154,7 @@ bool Chain::step(int mv) {
         case M_ROOT: return moveRoot(false); case M_ROOTC: return moveRoot(true); case M_ORIGIN: return moveOrigin();
         case M_RATE: return moveRate(); case M_RATESCALE_JOINT: return moveJoint(); case M_RATESCALE_ALL: return moveVector(); case M_MEAN: return moveMean(); case M_SIGMA: return moveSigma();
         case M_LAMBDA: return moveFBDScale(0); case M_MU: return moveFBDScale(1); case M_PSI: return moveFBDScale(2); case M_UPDOWN: return moveUpDown(); case M_SHIFT: return moveShift(); case M_SHIFTD: return moveShiftData(); case M_RELOC: return moveRelocate(); case M_UNIT: return moveUnit(); case M_DIFFH: return moveDiffHyper(); case M_DIFFV: return moveDiffPath(); case M_TSCALE: return moveTimeScale(); case M_CSCALE: return moveCladeScale();
-        case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint();
+        case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint(); case M_MALPHA: return moveMorphAlpha();
     }
     return false;
 }
@@ -1962,6 +2163,7 @@ void Chain::tuneHit(int mv, bool ok) {
     if (mv >= M_LAMBDA && mv <= M_UPDOWN) tm[mv] = &tuneFor(mv - M_LAMBDA, lastInt); // the interval the move just used
     if (mv == M_DIFFH || mv == M_DIFFV) { Tune &t = tDiff[lastDiff]; bool slide = lastDiff == 2 || lastDiff == 3 || lastDiff == 8 || lastDiff == 9; t.hit(ok); t.adapt(slide ? 0.44 : 0.30, 1e-6, slide ? 5.0 : 3.0); return; }
     if (mv == M_TSCALE || mv == M_CSCALE) { Tune &t = mv == M_TSCALE ? tTS : tCS; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
+    if (mv == M_MALPHA) { tMAlpha.hit(ok); tMAlpha.adapt(0.30, 1e-6, 2.0); return; }
     if (mv >= M_MRATE && mv <= M_MJOINT) { Tune &t = mv == M_MRATE ? tMRate : mv == M_MMEAN ? tMMean : mv == M_MSIGMA ? tMSigma : tMJoint; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_SHIFT) { if (lastShiftSlide && nEst > 0) { Tune &t = tSh[lastShift]; t.hit(ok); t.adapt(0.30, 1e-6, max(1e-6, shHi[lastShift] - shLo[lastShift])); } return; }
     if (tm[mv]) { bool slide = (mv == M_ROOT || mv == M_ROOTC || mv == M_ORIGIN); tm[mv]->hit(ok); tm[mv]->adapt(slide ? 0.44 : 0.30, 1e-6, slide ? 200.0 : 2.0); }
