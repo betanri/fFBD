@@ -1,0 +1,23 @@
+Speed: UFBD 0.1.7 and fFBD on the same cluster (OSCER normal nodes), 4 chains on 4 cores each, same data sets.
+UFBD stops by its rule (R-hat <= 1.01, ESS >= 400); fFBD runs a fixed length and is checked by the same numbers on its node ages.
+
+sim sparse UFBD ucln vs fFBD ln  : n 40; median minutes UFBD 40.0, fFBD 3.7; median ratio 11.7x (range 1.6 to 272); fFBD faster in 40 of 40; fFBD meets R-hat<=1.01 and ESS>=400 in 15 of 40
+sim sparse UFBD gbm  vs fFBD acln: n 40; median minutes UFBD 123.8, fFBD 4.9; median ratio 22.9x (range 4.8 to 215); fFBD faster in 40 of 40; fFBD meets R-hat<=1.01 and ESS>=400 in 1 of 40
+sim dense  UFBD ucln vs fFBD ln  : n 40; median minutes UFBD 61.1, fFBD 2.9; median ratio 21.7x (range 5.7 to 271); fFBD faster in 40 of 40; fFBD meets R-hat<=1.01 and ESS>=400 in 22 of 40
+sim dense  UFBD gbm  vs fFBD acln: n 40; median minutes UFBD 163.1, fFBD 3.6; median ratio 47.7x (range 15.4 to 518); fFBD faster in 40 of 40; fFBD meets R-hat<=1.01 and ESS>=400 in 2 of 40
+
+bears          UFBD gbm : 0.21 h                                                                 fFBD acln: 12.8 min (max R-hat 1.000, min ESS 6745)
+bears          UFBD ucln: 0.17 h                                                                 fFBD ln  : 10.8 min (max R-hat 1.000, min ESS 7208)
+cetaceans      UFBD gbm : not finished at 47.5 h (gen 3450000 max R-hat 1.7504 (exch2_3) min bulk-ESS 6 (exch2_3) min tail-ESS 8 (exch14_3)) fFBD acln: 13.7 min (max R-hat 1.554, min ESS 23)
+cetaceans      UFBD ucln: not finished at 47.5 h (gen 6300000 max R-hat 1.8249 (exch2_0) min bulk-ESS 6 (exch2_0) min tail-ESS 11 (exch14_3)) fFBD ln  : 12.5 min (max R-hat 1.001, min ESS 4102)
+vipers         UFBD gbm : not finished at 47.5 h (gen 2550000 max R-hat 1.0429 (x97) min bulk-ESS 106 (x97) min tail-ESS 286 (x97)) fFBD acln: 23.8 min (max R-hat 1.002, min ESS 1453)
+vipers         UFBD ucln: 13.53 h                                                                fFBD ln  : 16.9 min (max R-hat 1.002, min ESS 2195)
+vipers_codon   UFBD gbm : not finished at 47.5 h (gen 2500000 max R-hat 1.0903 (exch2_3) min bulk-ESS 57 (exch2_3) min tail-ESS 30 (exch2_3)) fFBD acln: 22.4 min (max R-hat 1.003, min ESS 1813)
+vipers_codon   UFBD ucln: not finished at 47.5 h (gen 3700000 max R-hat 1.0386 (exch8_1) min bulk-ESS 74 (exch8_1) min tail-ESS 48 (exch9_1)) fFBD ln  : 15.9 min (max R-hat 1.003, min ESS 2390)
+
+Scaled to UFBD's standard: fFBD time x max(1, 400 / min ESS), assuming ESS grows in proportion to chain length
+(this cannot fix chains that disagree; R-hat is reported as is).
+sim sparse UFBD ucln: fFBD median min ESS 368, median max R-hat 1.016; scaled fFBD median 4.3 min; median ratio 6.8x (range 0.72 to 89); fFBD faster in 39 of 40
+sim sparse UFBD gbm : fFBD median min ESS 59, median max R-hat 1.111; scaled fFBD median 35.6 min; median ratio 3.1x (range 0.29 to 120); fFBD faster in 34 of 40
+sim dense  UFBD ucln: fFBD median min ESS 441, median max R-hat 1.008; scaled fFBD median 3.0 min; median ratio 15.5x (range 5.62 to 153); fFBD faster in 40 of 40
+sim dense  UFBD gbm : fFBD median min ESS 161, median max R-hat 1.033; scaled fFBD median 9.1 min; median ratio 19.3x (range 1.39 to 276); fFBD faster in 40 of 40
