@@ -526,6 +526,8 @@ for f in released:
     cons.setdefault(anc, nm); free_home[f] = anc
 for nm, mem in ucons.items():
     anc = frozenset(t for t in mem if t in anchors_all)
+    if not anc:   # a clade of fossils only (no living species): not supported here; its fossils keep their other constraints
+        print(f"constraint {nm}: no living species (or placed fossils), ignored", flush=True); continue
     for f in mem:
         if (f in nodata_f or f in freec) and (free_home.get(f) is None or len(anc) < len(free_home[f])): free_home[f] = anc
     if anc: cons.setdefault(anc, nm)
