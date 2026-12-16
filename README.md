@@ -122,7 +122,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | 5 | Is fFBD more accurate than other phylogram-based dating methods (RelTime, treePL, chronos, MD-Cat)? | **Yes on average, on simulated trees, but not under every rate model.** fFBD had the lowest mean error of the eight methods in every test. Its age error was 1.5 to 1.8 times smaller than the best of the other seven with few fossils, and 2.6 to 3.5 times smaller with many. With only 10 calibrations, MD-Cat did as well or better when rates fell into a few discrete classes or jumped at each speciation. With poor fossils fFBD needs a sound root interval. |
 | 6 | Is fFBD, from a phylogram, as accurate as Bayesian node dating from the DNA (MCMCtree, MrBayes)? | **Yes, on simulated DNA.** fFBD had a lower age error than MCMCtree in all four settings tried and than MrBayes with both priors (0.032 and 0.022 with sparse and dense fossils, against 0.036 and 0.030 for the best other setting). Its 95% intervals held the true age at 86 to 89% of nodes; with sparse fossils one MCMCtree setting did as well (87%). On nodes younger than about 5 Ma, MCMCtree with a tight prior was as accurate or slightly better. With sparse fossils the lead is small. UFBD, another fast FBD program, had a higher error than fFBD on all 80 data sets (4.36 and 5.43 Myr with its lognormal clock, its better one on average, against 2.23 and 3.52; 3.69 and 4.25 when fFBD uses UFBD's looser fossil rule). |
 | | **What else changes the dates, and is it practical?** | |
-| 7 | Which choices change the dates most? | **How the branch lengths are estimated.** On simulated DNA, partitioning them improved the dates more than adding genes did. In a direct test (interim, 14 of 26 trees), fFBD on 1,000 genes and full-DNA FBD on 23 genes were equally accurate; under the exponential clock the clock, not the data, set the error. |
+| 7 | Which choices change the dates most? | **How the branch lengths are estimated.** On simulated DNA, partitioning them improved the dates more than adding genes did. In a direct test (interim, 14 of 26 trees), fFBD on 1,000 genes and full-DNA FBD on 23 genes were equally accurate; under the exponential clock the clock, not the data, set the error. On published data the clock matters when fossils are few, and the sampling fraction hardly matters. |
 | 8 | Does it converge and stay fast on trees of thousands of species? | **Yes, on simulated trees.** Two chains from different starting trees agree at 1,153 and 2,478 living species, in about half an hour each on a laptop core. Doubling the tree made each proposal only 4% slower. |
 | | **Does the rate diffusion model work for dating?** | |
 | 9 | Does the rate diffusion model change the dates or the fossil placements? | **No.** On 60 simulated trees, dates and fossil placements were as accurate as with constant rates or independent intervals, and marginal likelihood picked diffusion where speciation truly changed. Using it to test the rise and fall of clades is on [its own page](RISE_AND_FALL.md). |
@@ -665,7 +665,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
 - **4a. Same DNA, same model (restarted 10 December 2026).** *DNA vs phylogram.* RevBayes runs full-DNA FBD on the alignment of a published FBD analysis. fFBD gets the phylogram estimated from that same alignment, with the same tree, fossils, priors, clock and substitution model. Every fossil gets one age, the midpoint of its range, in both programs, because RevBayes 1.3.2 cannot sample sampled ancestors correctly when fossils have age ranges ([details](VALIDATION.md#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)). The first runs used RevBayes moves that sample wrong ages and were discarded; no result of theirs was reported here.
 - **4b. Simulated DNA, known true ages.** *Phylogram from simulated DNA.* 100 simulated trees of 30 to 120 species, with DNA simulated on them, analyzed exactly as for real data.
-- **4c. Published ages (planned).** *Phylogram.* fFBD's dates for the same data sets against the dates in the original papers. Not like for like, because those analyses used other programs, clocks and priors.
+- **4c. Published ages.** *Phylogram.* fFBD's dates for the same data sets against the dates in the original papers. Not like for like, because those analyses used other programs, clocks and priors.
 
 **Answer.**
 
@@ -691,7 +691,7 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
     UFBD on the bears, with the same data and priors but its own relaxed clocks (it has no exponential clock), dates them much older: root 26.1 Ma (ucln) and 24.4 Ma (gbm) against 20.2 Ma, median node +60% and +98%. On the vipers (one model, ucln) it is +40%, root 60.4 Ma against 42.1 ([tables](VALIDATION.md#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)). Vipers partitioned and cetaceans are running.
 
 - **4b.** The true ages fall inside the 95% interval 91% of the time with the shortcut, against 93% with exact branch lengths. Nodes under 5 Ma come out about 1 Myr too old with or without the shortcut, so that bias comes from the model and priors.
-- **4c.** [pending]
+- **4c. Close to the published ages.** Vipers, best-fitting clock: the median node 8.5% younger than the published BEAST2 tree, 65 of 97 medians inside the published 95% interval, and every interval overlapping. Cetaceans: see 4a.
 ### 5. Is fFBD more accurate than other phylogram-based dating methods? fFBD against RelTime, treePL, chronos and MD-Cat on the same phylogram
 
 **In short.** Yes, on simulated trees where the true ages are known. fFBD had the lowest mean error of the eight methods in every test, even with few fossils: with only 10 calibrations per tree, and with sparse fossil records of about 30 to 50 fossils per tree. Its lead grew with the number of fossils, because only fFBD can use them all: 1.5 to 1.8 times less error than the best other method with few fossils, 2.6 to 3.5 times less with many. It was not the best under every rate model, though; the exceptions are listed in [When other methods did as well or better](#when-other-methods-did-as-well-or-better).
@@ -803,29 +803,29 @@ Two harder tests followed:
 
 ### 7. Which choices change the dates most? The genes, the clock model, the sampling fraction
 
-**In short.** On simulated DNA, a good partition scheme for the branch lengths improves the dates more than adding genes does. Whether a 1,000-gene phylogram in fFBD beats 23 genes in full-DNA FBD is **running**. The clock and the sampling fraction will be tested on published data.
+**In short.** On simulated DNA, a good partition scheme for the branch lengths improves the dates more than adding genes does. Whether a 1,000-gene phylogram in fFBD beats 23 genes in full-DNA FBD is **running**. On published data, the clock matters when fossils are few (the root of the vipers, with 28 fossils, ranged from 42 to 71 Ma across clocks) and hardly when they are many (the cetaceans, with 448, moved by at most 0.6 Myr); the sampling fraction hardly matters (at most 4.5%).
 
 **Why it matters.** If the shortcut is not the weak link, users should know what is.
 
 **How it was tested.**
 
 - **7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, known truth (running, restarted 10 December 2026).** *Simulated DNA.* Full-DNA FBD can afford a few dozen genes; fFBD can use them all. On 26 simulated trees of 30 to 45 species, RevBayes dates the alignment of 23 genes and fFBD dates phylograms from the same 23 genes and from 1,000 genes, with the same fossils, clock and priors. The main comparison was fixed in advance: one model per gene on both sides, 1,000 genes in fFBD against 23 genes in RevBayes.
-- **7b. Which clock (planned).** The published data sets of question 4, dated under different clocks, to see how far the clock moves the dates.
+- **7b. Which clock.** *Phylogram.* The bears, vipers and cetaceans of question 4, each dated under all five clocks, two chains each.
 - **7c. Which clock fits best.** Clocks are compared by marginal likelihood, which measures how well each model predicts the data while penalizing extra flexibility (stepping-stone sampling; Xie et al. 2011). Three of the clocks (gamma, IGR, autocorrelated lognormal) and the stepping-stone code are new, so they first passed the same kinds of checks as questions 1 and 2:
     - their prior densities match an independent implementation (scipy) to rounding error;
     - with no data they recover their priors exactly;
     - on a small example, the stepping-stone estimate matches a brute-force average of the likelihood over 500,000 prior draws within Monte Carlo error;
     - with the exponential clock, the program gives byte-identical output to the previous version.
-- **7d. Sampling fraction (planned).** One published data set dated at its true rho (the fraction of living species in the tree) and at larger values.
+- **7d. Sampling fraction.** *Phylogram.* The vipers dated at their rho (the fraction of living species in the tree, 0.81) and at 0.9 and 1.
 - **7e. More genes, known truth.** *Phylograms from simulated DNA.* Gene sets were simulated on the 100 trees of test 4b. The genes differ the way real genes do: each has its own rate, base composition and rate variation, and a few are fast, mitochondrial-like genes. There are two sets: 23 genes (about 18,000 sites), and 1,000 genes (about 500,000 sites) that include the 23. Each set was concatenated and analyzed under one model, with ML branch lengths on the true tree.
 - **7f. Partitioned branch lengths, known truth.** *Phylograms from simulated DNA.* The same trees, with genes that also differ by codon position. Branch lengths were fitted with one model for all sites, by gene, by codon position, by gene x codon position, and with a ModelFinder-merged scheme.
 
 **Answer.**
 
 - **7a. Interim, 14 of 26 trees: a tie.** fFBD on 1,000 genes and RevBayes on 23 genes, both by gene, date the nodes equally well (4.89 and 4.75 Myr mean error; paired difference -0.07 Myr where the RevBayes chains agree). Exact branch lengths do no better (4.94), so under the exponential clock the error comes from the clock, not the data. fFBD takes under a minute per chain; RevBayes chains ran 48 hours and disagreed on 3 of 14 trees. Numbers: [`validation/t7a_interim.txt`](validation/t7a_interim.txt).
-- **7b.** [pending]
-- **7c. The clock can be chosen from the phylogram.** On the simulated data of question 5, fFBD chose its autocorrelated clock in 111 of 120 data sets with autocorrelated rates, and an uncorrelated clock in 239 of 240 with uncorrelated or discrete rates. On the bears, three clocks tie (IGR, autocorrelated lognormal, lognormal) and beat gamma by about 2.5 and exponential by about 3.5 log units. Published data sets: [pending].
-- **7d.** [pending]
+- **7b. The clock matters when fossils are few.** Vipers (28 fossils): the root ranged from 41.8 Ma (exponential) to 70.5 Ma (IGR); the best-fitting clock, autocorrelated lognormal, gave 50.4 Ma, against 57.5 Ma in the published BEAST2 tree. Cetaceans (448 fossil occurrences): crown Neoceti 32.7 to 33.3 Ma and the origin 49.5 to 50.0 Ma under all five clocks. Bears (14 fossils): the crown moved by less than 1 Myr (19.9 to 20.7 Ma), but young nodes by up to 46%. Numbers: [`validation/clock_rho_published.txt`](validation/clock_rho_published.txt).
+- **7c. The clock can be chosen from the phylogram.** On the simulated data of question 5, fFBD chose its autocorrelated clock in 111 of 120 data sets with autocorrelated rates, and an uncorrelated clock in 239 of 240 with uncorrelated or discrete rates. On the bears, three clocks tie (IGR, autocorrelated lognormal, lognormal) and beat gamma by about 2.5 and exponential by about 3.5 log units. On the vipers the autocorrelated clock wins clearly (by 12 log units); on the cetaceans gamma and exponential tie and beat the others by 8 or more.
+- **7d. The sampling fraction hardly matters.** Raising the vipers' rho from 0.81 to 0.9 and 1 made every node slightly younger, by 1.4% and 3.2% at the median node (at most 4.5%).
 - **7e. More genes are more accurate, modestly.** With one model for all genes, 1,000 genes bring node ages closer to the truth on 63% of nodes. The median error drops from 3.55 to 3.39 Myr (3.13 with perfect branch lengths), and 95% coverage rises from 89.5 to 90.7% (93.1% with perfect branch lengths). The gain is largest on nodes under 5 Ma. With one model per gene (50 of the trees), the gain nearly vanishes: 3.35 Myr with 23 genes and 3.31 with 1,000. Both sides of this test are phylograms; test 7a adds full-DNA FBD.
 - **7f. Partition the branch lengths.** One model for all sites makes short branches too long, so young nodes come out too old: under 5 Ma, coverage 0.79 and +106% bias. Partitioning by gene x codon position, or the ModelFinder scheme, gives 0.90 and +67%, close to perfect branch lengths (0.93 and +60%). By codon alone or by gene alone helps much less. Older nodes hardly change.
 
@@ -939,7 +939,7 @@ Full-DNA FBD is slow, and that forces three compromises in practice. fFBD remove
 
 - **Full-DNA FBD in practice.** RevBayes and MrBayes offer several clocks and stepping-stone sampling, but each clock needs dozens of runs on the DNA, so fitting them is practical only for small clades. Studies pick one clock and rarely test it.
 - **fFBD** runs the whole pipeline on the phylogram of the tree actually being dated, one core per clock: it fits five clocks by marginal likelihood, keeps the best, and dates with it.
-- **What test 5d shows.** On simulated data the fit picks the right kind of clock almost every time (350 of 360 data sets with autocorrelated, uncorrelated or discrete rates). Tests 7b and 7c will show how much the choice matters on published data: [pending].
+- **What test 5d shows.** On simulated data the fit picks the right kind of clock almost every time (350 of 360 data sets with autocorrelated, uncorrelated or discrete rates). On published data the choice matters when fossils are few (test 7b: the root of the vipers from 42 to 71 Ma across clocks) and hardly when they are many (the cetaceans).
 
 **3. Rate shifts chosen by fit, not by habit.**
 
@@ -993,15 +993,15 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 3c | To be added with the runs | [pending] |
 | 4a | `dna_fbd.Rev`, `dna_fbd.sh` (full-DNA FBD in RevBayes), `compare_dna_ffbd.py`, `branch_scatter.py` | `cetaceans_published.txt`, `ffbd_vs_dna_fbd_published.png`, `ffbd_vs_dna_fbd_published.tsv` (bears, vipers), `ufbd_bears_published.tsv`, `ufbd_vipers_published.tsv` |
 | 4b | `sim_study.py simulate`, `sim_study_summary.py` | `sim_study_100reps.txt`, `simulation_coverage_by_age.png` |
-| 4c | `compare_published.py` | [pending] |
+| 4c | `compare_published.py` | `clock_rho_published.txt` |
 | 5a to 5f | Not in this repository (a separate simulation pipeline) | `ffbd_vs_node_dating_by_set.csv`, `ffbd_vs_node_dating_same_nodes.csv`, `ffbd_vs_node_dating_same_nodes_per_dataset.csv`, `ffbd_vs_node_dating_ffbd_runs.csv` |
 | 5g, 5h | Not in this repository (the same simulation pipeline) | `ffbd_vs_node_dating_extended.csv`, `ffbd_vs_node_dating_extended_per_dataset.csv`, `ffbd_vs_node_dating_extended.png` |
 | 6a | Not in this repository (the same simulation pipeline) | `ffbd_vs_dna_node_dating.csv`, `ffbd_vs_dna_node_dating_per_dataset.csv`, `ffbd_vs_dna_node_dating.png`, `ffbd_vs_dna_true_vs_estimated.png`, `ffbd_vs_dna_error_by_age.png`, `ffbd_vs_dna_error_by_age.csv` |
 | 6b | To be added with the runs | `ufbd_vs_ffbd.txt` (80 data sets) |
 | 7a | `make_genes.sh`, `sim_genes.py`, `fish_fast.py`, `dna_fbd.Rev`, `ffbd_arms_pt.sh`, `score_7a.py` | `t7a_interim.txt` (14 of 26 trees) |
-| 7b | To be added with the runs | [pending] |
-| 7c | `ffbd --clock C --ss K`; `clock_density_check.py` | `clock_checks.txt` |
-| 7d | To be added with the runs | [pending] |
+| 7b | `ffbd --clock C`, `compare_published.py` | `clock_rho_published.txt` |
+| 7c | `ffbd --clock C --ss K`; `clock_density_check.py` | `clock_checks.txt`, `clock_rho_published.txt` |
+| 7d | `ffbd` with `rho` changed in the input, `compare_published.py` | `clock_rho_published.txt` |
 | 7e | `sim_genes.py`, `sim_genes_summary.py` | `sim_genes_100reps.txt` |
 | 7f | `sim_codons.py`, `young_fix_summary.py`, `codon_test_summary.py` | `young_fix_50reps.txt`, `codon_test_50reps.txt` |
 | 8a, 8c, 8d | `large_trees.py`, `ffbd_convert.py --auto-start`, `plot_large_trees.py` | `large_trees.txt`, `large_trees.png` |
