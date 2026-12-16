@@ -72,6 +72,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [9b. Dates and fossil placement on 60 simulated trees (no change)](#9b-dates-and-fossil-placement-on-60-simulated-trees-no-change)
     - [9c. Choosing diffusion by marginal likelihood](#9c-choosing-diffusion-by-marginal-likelihood)
 - [10. Tip dating against full total-evidence FBD (experimental)](#10-tip-dating-against-full-total-evidence-fbd-experimental)
+    - [10.0. The default: fossils move on the fixed tree of living species](#100-the-default-fossils-move-on-the-fixed-tree-of-living-species)
     - [10a. Bears: fFBD against RevBayes on the same matrix and model](#10a-bears-ffbd-against-revbayes-on-the-same-matrix-and-model)
     - [10b. Simulated data sets with known true ages](#10b-simulated-data-sets-with-known-true-ages)
     - [10c. Tetraodontiformes: published data against published ages (interim)](#10c-tetraodontiformes-published-data-against-published-ages-interim)
@@ -1294,9 +1295,46 @@ The three rate models were compared on each of the 60 trees by stepping-stone sa
 
 ## 10. Tip dating against full total-evidence FBD (experimental)
 
-*Data: a combined matrix (DNA of living species, morphology of fossils and some living species). fFBD gets two phylograms built
-from it by `scripts/ffbd_tipdate.py`; the reference gets the matrix.* Design and options: [TIP_DATING.md](TIP_DATING.md).
-All runs use the exact morphology likelihood (the default) unless said otherwise.
+*Data (default since 16 December 2026): the tree of the living species from genomic data (a phylogram with bootstrap errors,
+fixed) and a morphological matrix; not a total-evidence matrix. fFBD reads the characters (exact Mk likelihood) and moves the
+fossils on the fixed tree. The reference, RevBayes total-evidence FBD, gets the alignment and the matrix, with the same fixed
+tree of living species.* Design and options: [TIP_DATING.md](TIP_DATING.md).
+
+### 10.0. The default: fossils move on the fixed tree of living species
+
+**The morphology likelihood.** At the same tree and parameters fFBD's log-likelihood of the characters equals RevBayes'
+(`dnPhyloCTMC`, Mk + G4, `coding="variable"`): bears -458.20063 in both; the reduced Tetraodontiformes matrix of 10d (9 states,
+ambiguous cells) -3844.9258 and -3844.926. A run that recomputes everything after every step (`--check-every-step`) agrees with
+the cached values for all 9 combinations of DNA and morphology clocks, with heated chains and after a resume (`tests/run_tests.sh`).
+
+**Exact check of moving fossils** (`validation/tipdate_free_exact/`). A tree of 4 living species and one fossil with
+characters, fixed living topology; the posterior probability of each place of the fossil (each branch, as a tip or a sampled
+ancestor) by numerical integration over all ages and branch lengths, against fFBD's MCMC (2e7 steps). Two fossil ages: every
+place within 1.4 standard errors of the exact value (for example sampled ancestor on branch D: 0.602 exact, 0.603 fFBD; on the
+AB branch at a second age: 0.631 and 0.632).
+
+**10 simulated data sets** (the sets of 10b). Both programs get the true tree of the living species, fixed, as a genomic tree
+would be, and move the fossils; fFBD 2 chains of 1e8 steps, RevBayes 2 to 4 chains (sets 4, 6, 9 and 10 still running, interim).
+Scored on the 288 clades of living species (`validation/tipdate_sim_free_clade_ages.tsv`, `validation/tipdate_sim_free_fossils.tsv`):
+
+| | Coverage of 95% HPD | Mean error | Crown: in HPD | Crown: bias | HPD width |
+|---|---|---|---|---|---|
+| fFBD, fossils move (default) | 96.2% | 0.95 Ma | 10 of 10 | -0.6 Ma | 5.1 Ma |
+| RevBayes total-evidence FBD | 96.5% | 0.95 Ma | 10 of 10 | -0.9 Ma | 5.0 Ma |
+| fFBD, fossils placed, exact likelihood | 97.6% | 0.77 Ma | 10 of 10 | -0.2 Ma | 4.3 Ma |
+| fFBD, fossils placed, profile curves (first default) | 91.3% | 1.01 Ma | 9 of 10 | +1.4 Ma | 4.4 Ma |
+
+The placed rows get the true fossil places, which no real analysis has; they show the cost of not knowing them. The fFBD and
+RevBayes medians are 0.17 Ma apart on average (median 0.05 Ma), and every RevBayes median is inside fFBD's 95% interval. Over the
+147 fossils, the probability of the true place is 0.63 in fFBD and 0.64 in RevBayes (mean absolute difference 0.04), and the
+probability of being a sampled ancestor differs by 0.02 on average.
+
+**Bears** (software check only: their only DNA is cytb, one mitochondrial gene, so their tree of living species is not a
+genomic tree). RevBayes with the same fixed
+tree of living species and the Ursinae constraint (`rb_bb` columns of `validation/tipdate_bears_ages.tsv`): the 7 clades of living
+bears are 0.19 Ma apart on average, at most 0.63 Ma, and every RevBayes median is inside fFBD's interval. fFBD 5e6 steps, 30 s.
+
+The tests below (10a to 10d) were run on the first design, with fossils placed.
 
 ### 10a. Bears: fFBD against RevBayes on the same matrix and model
 
@@ -1386,16 +1424,17 @@ species, all 37 fossils, 744 bp, 210 characters. fFBD on the same matrix is done
 
 ![fFBD tip dating, test 10](validation/tipdate_validation.png)
 
-*Test 10* (`scripts/tipdate_figure.py`). A: bears (10a) against RevBayes. B: simulations against the true ages (10b;
-`validation/tipdate_sim_clade_ages.tsv`, clade by clade, both morphology terms). C: Tetraodontiformes against Troyer et al.
-(2022), with three sources of fossil placements (10c).
+*Test 10* (`scripts/tipdate_figure.py`). A: bears against RevBayes, fossils moving and placed (10.0). B: simulations, fFBD
+(fossils moving) and RevBayes against the true ages (10.0). C: Tetraodontiformes against Troyer et al. (2022), first design,
+three sources of fossil placements (10c).
 
 ### Limits of test 10
 
-- fFBD keeps each fossil with characters where the given topology puts it; full total-evidence FBD moves it. The ages are only
-  as good as the placements (10c).
-- The 95% intervals are a little narrow: 91% coverage on the simulations.
-- One published data set so far, and the RevBayes reference runs on the simulations (10b) and the reduced matrix (10d) are
-  still running. Until they finish, tip dating stays experimental.
+- The default moves the fossils but not the living species: their tree must come from genomic data. The simulations give the
+  true tree of the living species.
+- The first design (`--fossils placed`) keeps each fossil where the given topology puts it; the ages are only as good as the
+  placements (10c).
+- The RevBayes reference runs on 4 of the 10 simulated sets and on the reduced matrix (10d) are still running, and the
+  published data sets are being dated on their genomic trees. Until they finish, tip dating stays experimental.
 
-**Status: bears done; simulations done in fFBD (RevBayes 6 of 10 sets); Tetraodontiformes interim; 10d running.**
+**Status: default checked against exact values, RevBayes and simulations (RevBayes 6 of 10 sets final); 10d running.**

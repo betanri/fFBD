@@ -9,7 +9,8 @@
 # 7. Rate diffusion through time (--rate-diffusion, on a grid of fixed shift times): cache check after every proposal, with sigma estimated or fixed, with heated chains; FBD-power stepping-stone runs.
 # 8. Time-scale moves (--timescale-move): cache check after every proposal, every clock, root and origin conditioning, control mode, fixed FBD rates, rate shifts, heated chains; resume from a checkpoint.
 # 9. Tip dating (examples/bears_tipdate_*.txt, TIP_DATING.md): cache check after every proposal, every morphological clock with several DNA clocks,
-#    released fossils, exact morphology likelihood curves, time-scale moves, heated chains; resume from a checkpoint.
+#    released fossils, exact morphology likelihood curves, exact morphology likelihood (morph_mk; start value = RevBayes),
+#    fossils with characters moving (morph_free), time-scale moves, heated chains; resume from a checkpoint.
 set -u
 B=./ffbd; T=$(mktemp -d); fail=0
 [ -x "$B" ] || { echo "build ffbd first (make)"; exit 1; }
@@ -65,7 +66,7 @@ $B run examples/example_input.txt --prefix "$T/tsa" --clock acln --seed 13 --gen
 $B run examples/example_input.txt --prefix "$T/tsb" --clock acln --seed 13 --gens 20000 --burnin 5000 --timescale-move --checkpoint 20000 >/dev/null 2>&1
 $B run examples/example_input.txt --prefix "$T/tsb" --clock acln --seed 13 --gens 40000 --timescale-move --resume >/dev/null 2>&1
 if [ -s "$T/tsa.log" ] && cmp -s "$T/tsa.log" "$T/tsb.log"; then echo "ok    time-scale moves  resume gives the same output"; else echo "FAIL  time-scale moves  resume"; fail=1; fi
-for ex in examples/bears_tipdate_input.txt examples/bears_tipdate_release70.txt examples/bears_tipdate_profile.txt; do
+for ex in examples/bears_tipdate_input.txt examples/bears_tipdate_release70.txt examples/bears_tipdate_profile.txt examples/bears_tipdate_exact.txt examples/bears_tipdate_free.txt; do
   for mc in strict ln igr; do
     for c in exp igr acln; do
       out=$($B run "$ex" --prefix "$T/td" --clock $c --morph-clock $mc --seed 11 --gens 20000 --print 5000 --burnin 5000 --timescale-move both --check-every-step 2>&1)
@@ -79,6 +80,22 @@ $B run examples/bears_tipdate_input.txt --prefix "$T/tda" --clock acln --morph-c
 $B run examples/bears_tipdate_input.txt --prefix "$T/tdb" --clock acln --morph-clock igr --seed 13 --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
 $B run examples/bears_tipdate_input.txt --prefix "$T/tdb" --clock acln --morph-clock igr --seed 13 --gens 40000 --resume >/dev/null 2>&1
 if [ -s "$T/tda.log" ] && cmp -s "$T/tda.log" "$T/tdb.log"; then echo "ok    tip dating  resume gives the same output"; else echo "FAIL  tip dating  resume"; fail=1; fi
+# exact morphology likelihood (morph_mk): start value against RevBayes dnPhyloCTMC(coding="variable") on the same tree (-458.20063), heated chains, resume
+out=$($B run examples/bears_tipdate_exact.txt --prefix "$T/tx0" --clock exp --morph-clock strict --seed 1 --gens 1000 2>&1)
+if echo "$out" | grep -q "lnMorph -458.2006"; then echo "ok    tip dating  exact morphology likelihood = RevBayes"; else echo "FAIL  tip dating  exact morphology likelihood value"; fail=1; fi
+out=$($B run examples/bears_tipdate_exact.txt --prefix "$T/txh" --clock exp --morph-clock igr --seed 13 --gens 20000 --burnin 5000 --heated 3 --heat-on all --swap-every 100 --check-every-step 2>&1)
+if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  tip dating  exact likelihood, heated chains"; fail=1; else echo "ok    tip dating  exact likelihood, heated chains"; fi
+$B run examples/bears_tipdate_exact.txt --prefix "$T/txa" --clock acln --morph-clock ln --seed 13 --gens 40000 --burnin 5000 >/dev/null 2>&1
+$B run examples/bears_tipdate_exact.txt --prefix "$T/txb" --clock acln --morph-clock ln --seed 13 --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
+$B run examples/bears_tipdate_exact.txt --prefix "$T/txb" --clock acln --morph-clock ln --seed 13 --gens 40000 --resume >/dev/null 2>&1
+if [ -s "$T/txa.log" ] && cmp -s "$T/txa.log" "$T/txb.log"; then echo "ok    tip dating  exact likelihood, resume gives the same output"; else echo "FAIL  tip dating  exact likelihood, resume"; fail=1; fi
+# fossils with characters move (morph_free, the default): heated chains, resume
+out=$($B run examples/bears_tipdate_free.txt --prefix "$T/tfh" --clock exp --morph-clock igr --seed 13 --gens 20000 --burnin 5000 --heated 3 --heat-on all --swap-every 100 --check-every-step 2>&1)
+if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  tip dating  moving fossils, heated chains"; fail=1; else echo "ok    tip dating  moving fossils, heated chains"; fi
+$B run examples/bears_tipdate_free.txt --prefix "$T/tfa" --clock acln --morph-clock ln --seed 13 --gens 40000 --burnin 5000 >/dev/null 2>&1
+$B run examples/bears_tipdate_free.txt --prefix "$T/tfb" --clock acln --morph-clock ln --seed 13 --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
+$B run examples/bears_tipdate_free.txt --prefix "$T/tfb" --clock acln --morph-clock ln --seed 13 --gens 40000 --resume >/dev/null 2>&1
+if [ -s "$T/tfa.log" ] && cmp -s "$T/tfa.log" "$T/tfb.log" && cmp -s "$T/tfa.trees" "$T/tfb.trees"; then echo "ok    tip dating  moving fossils, resume gives the same output"; else echo "FAIL  tip dating  moving fossils, resume"; fail=1; fi
 if command -v python3 >/dev/null 2>&1; then
   $B run examples/bears_input.txt --prefix "$T/sum" --clock igr --seed 5 --gens 2000000 --tree-print 20000 --burnin 100000 >/dev/null 2>&1
   out=$(python3 scripts/ffbd_summary.py "$T/sum.trees" --out "$T/sum" --no-plot 2>&1)

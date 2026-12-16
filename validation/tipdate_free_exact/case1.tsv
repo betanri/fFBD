@@ -1,0 +1,10 @@
+place	exact	fFBD	diff_in_SE
+D SA	0.6017	0.6027	+0.2
+C SA	0.3498	0.3481	-0.3
+D tip	0.0252	0.0243	-0.5
+C tip	0.0188	0.0193	+0.4
+CD tip	0.0029	0.0034	+1.0
+AB tip	0.0009	0.0013	+1.2
+root tip	0.0007	0.0009	+0.6
+AB SA	0.0000	0.0000	-0.5
+9951 samples (not independent: the SE assumes they are, so differences of a few SE are expected)

@@ -1,9 +1,9 @@
-clade	ffbd_normal_median	ffbd_normal_hpd_lo	ffbd_normal_hpd_hi	ffbd_profile_median	ffbd_profile_hpd_lo	ffbd_profile_hpd_hi	rb_free_median	rb_free_hpd_lo	rb_free_hpd_hi	rb_bb_median	rb_bb_hpd_lo	rb_bb_hpd_hi
-crown (all living)	15.784	12.988	19.912	15.298	13.359	17.686	17.737	11.556	33.787	17.909	10.950	32.724
-7 species: Helarctos_malayanus,Melursus_ursinus,...	8.867	3.933	14.610	8.433	6.053	11.093	8.473	4.713	14.436	8.591	4.583	14.218
-6 species: Helarctos_malayanus,Melursus_ursinus,...	4.735	1.384	8.444	5.491	3.594	7.725	5.348	2.770	9.047	5.429	2.711	9.037
-5 species: Helarctos_malayanus,Ursus_americanus,...	3.903	1.266	7.115	3.935	2.506	5.518	3.577	1.792	5.820	3.617	1.716	5.670
-Helarctos_malayanus,Ursus_americanus,Ursus_thibetanus	2.892	0.809	5.435	3.577	2.137	5.022	2.904	1.334	4.798	2.920	1.460	4.905
-Ursus_americanus,Ursus_thibetanus	1.954	0.464	4.099	3.072	1.787	4.536	2.171	0.942	3.812	2.165	1.017	3.870
-Ursus_arctos,Ursus_maritimus	0.711	0.067	2.278	1.522	0.513	2.684	1.157	0.365	2.297	1.153	0.363	2.279
-root of the tree (fossils included)	35.614	35.550	41.108	35.890	35.550	40.977	35.550	35.550	40.403	35.550	35.550	40.467
+clade	ffbd_normal_median	ffbd_normal_hpd_lo	ffbd_normal_hpd_hi	ffbd_profile_median	ffbd_profile_hpd_lo	ffbd_profile_hpd_hi	rb_free_median	rb_free_hpd_lo	rb_free_hpd_hi	rb_bb_median	rb_bb_hpd_lo	rb_bb_hpd_hi	ffbd_free_median	ffbd_free_hpd_lo	ffbd_free_hpd_hi
+crown (all living)	15.784	12.988	19.912	15.298	13.359	17.686	17.737	11.556	33.787	17.909	10.95	32.724	18.143	12.75	37.119
+7 species: Helarctos_malayanus,Melursus_ursinus,...	8.867	3.933	14.61	8.433	6.053	11.093	8.473	4.713	14.436	8.591	4.583	14.218	7.957	4.189	12.915
+6 species: Helarctos_malayanus,Melursus_ursinus,...	4.735	1.384	8.444	5.491	3.594	7.725	5.348	2.77	9.047	5.429	2.711	9.037	5.451	3.149	9.276
+5 species: Helarctos_malayanus,Ursus_americanus,...	3.903	1.266	7.115	3.935	2.506	5.518	3.577	1.792	5.82	3.617	1.716	5.67	3.345	1.74	5.676
+Helarctos_malayanus,Ursus_americanus,Ursus_thibetanus	2.892	0.809	5.435	3.577	2.137	5.022	2.904	1.334	4.798	2.92	1.46	4.905	2.761	1.31	4.795
+Ursus_americanus,Ursus_thibetanus	1.954	0.464	4.099	3.072	1.787	4.536	2.171	0.942	3.812	2.165	1.017	3.87	2.177	1.016	4.028
+Ursus_arctos,Ursus_maritimus	0.711	0.067	2.278	1.522	0.513	2.684	1.157	0.365	2.297	1.153	0.363	2.279	1.165	0.444	2.335
+root of the tree (fossils included)	35.614	35.55	41.108	35.89	35.55	40.977	35.55	35.55	40.403	35.55	35.55	40.467	35.55	35.55	40.336
