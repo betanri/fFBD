@@ -245,7 +245,7 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   ages inside fFBD's 95% intervals (RevBayes total-evidence FBD on the same sets: 96.5%), mean error 0.97 Ma (RevBayes 0.95),
   crown of the living species inside the interval in 10 of 10. The fFBD and RevBayes medians are 0.12 Ma apart on average; the
   probability that a fossil sits in its true place is 0.62 in fFBD and 0.64 in RevBayes.
-- **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.16 Ma from RevBayes with the same fixed tree of
+- **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.20 Ma from RevBayes with the same fixed tree of
   living species, at most 0.66 Ma.
 
 - **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, fFBD is within
