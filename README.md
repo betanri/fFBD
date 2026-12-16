@@ -597,7 +597,7 @@ fFBD does not call RevBayes, BEAST2 or MrBayes. Its likelihood is a new C++ impl
     - Exact numerical integration over estimated shift times (test 1c).
     - A 50-digit evaluation of the cases where fFBD and RevBayes disagree, when a shift time equals a node age; it agrees with fFBD (test 1b).
 3. **Sampling, by simulation-based calibration.** The data were simulated by a separate program, `ffbd_sim`, on trees of 2 to 8,056 living species, with and without shifts (tests 2a, 2b, 2d, 2e).
-4. **Against MrBayes,** an independent program, on the same prior (test 3a, planned).
+4. **Against MrBayes,** an independent program, on the same prior (test 3a: done on the bears, vipers running).
 
 **Not yet done:** a line-by-line review of the code against each equation, by someone who did not write it. Exact agreement with RevBayes over more than 750 states makes an error in the math unlikely. It cannot rule out an error that fFBD shares with RevBayes's formulation; the exact checks in point 2 rule that out only for the cases they cover.
 
@@ -642,18 +642,20 @@ The real data are the 8 living and 14 fossil bears of the RevBayes tutorial, and
 
 ### 3. Do MrBayes and RevBayes give the same ages as fFBD? Same tree, same fossils, no DNA
 
-**In short.** This test is planned on the bears and on published data sets. In seven small cases with an exact answer, fFBD gives that answer, and so does RevBayes 1.3.2 once its move `mvNNI` is left out. On 26 larger simulated trees without DNA, the two programs then agree (951 node ages, mean difference -0.01%).
+**In short.** Yes for MrBayes, once one of its moves is switched off. On the bears, fFBD and MrBayes 3.2.7 give the same node ages, fossil ages and sampled ancestors when MrBayes's tree move `ExtSprClock` is off, and both match the exact answer in small cases. MrBayes with its default moves and RevBayes 1.3.2 with fossil age ranges are both biased, in opposite directions. With one age per fossil and without its move `mvNNI`, RevBayes matches the exact answer too, and on 26 larger simulated trees it agrees with fFBD (951 node ages, mean difference -0.01%). The vipers and cetaceans are running.
 
 **Why it matters.** Two programs written from the same equations can still share a mistake in the way they move through tree space. Agreement between independent code is strong evidence.
 
 **How it will be tested.** *No data.* fFBD, MrBayes 3.2.7 and RevBayes 1.3.2 get the same fixed tree of living species, the same fossils with age windows, and the same fixed speciation, extinction, fossil sampling and root age (test 3a). With no data, all three should give the same node ages and the same number of sampled ancestors, meaning fossils that sit directly on a branch rather than on a side branch. Test 3b reruns both programs with one age per fossil, and test 3c repeats both with `--timescale-move`.
 
-| Data set | fFBD against MrBayes | fFBD against RevBayes, age ranges | fFBD against RevBayes, one age per fossil |
+| Data set | fFBD against MrBayes, `ExtSprClock` off | fFBD against RevBayes, age ranges | fFBD against RevBayes, one age per fossil |
 |---|---|---|---|
-| Bears | [planned] | [planned] | [planned] |
-| Published data sets | [planned] | [planned] | [planned] |
+| Small cases with an exact answer | Both match it | RevBayes off by up to 1.3 Myr | Both match it |
+| Bears, crown age (fFBD 23.37 Ma) | Same: 23.38 | RevBayes 26.35 | [running] |
+| Vipers | [running] | [running] | [running] |
+| Cetaceans | Not possible (MrBayes has no origin) | Not run | [running] |
 
-**Answer so far.** On the bears, with a phylogram, the node ages of RevBayes and fFBD differ by 9% at the median, far more than two RevBayes chains differ from each other (1.2%). The probabilities are identical (question 1), and fFBD recovers known values (question 2). Two RevBayes moves explain differences of this kind. `mvCollapseExpandFossilBranch` is not reversible when fossils have age ranges (test 3a). `mvNNI` samples node ages that are too old when there are sampled ancestors: in seven small cases with an exact answer, fFBD matched it every time, and RevBayes matched it with four or more fossils only without this move ([test 3b](VALIDATION.md#3b-ffbd-and-revbayes-with-one-age-per-fossil)). The RevBayes developers have not yet confirmed either. BEAST2 is not used, because it cannot hold the tree of living species fixed while fossils move.
+**Answer so far.** On the bears, with a phylogram, the node ages of RevBayes and fFBD differ by 9% at the median, far more than two RevBayes chains differ from each other (1.2%). The probabilities are identical (question 1), fFBD recovers known values (question 2), and MrBayes, written independently, agrees with fFBD on the same prior ([test 3a](VALIDATION.md#3a-ffbd-mrbayes-and-revbayes-on-the-same-prior)). MrBayes agrees only with its move `ExtSprClock` switched off: with it on, the bear nodes come out up to 2.4 Myr too young, and in small cases the error reaches 1.5 Myr. Two RevBayes moves explain the RevBayes differences. `mvCollapseExpandFossilBranch` is not reversible when fossils have age ranges (test 3a). `mvNNI` samples node ages that are too old when there are sampled ancestors: in seven small cases with an exact answer, fFBD matched it every time, and RevBayes matched it with four or more fossils only without this move ([test 3b](VALIDATION.md#3b-ffbd-and-revbayes-with-one-age-per-fossil)). Neither the RevBayes nor the MrBayes developers have yet confirmed these faults. BEAST2 is not used, because it cannot hold the tree of living species fixed while fossils move.
 
 ### 4. Does replacing the DNA with a phylogram change the dates? fFBD against full-DNA FBD on the same genes
 
@@ -906,7 +908,7 @@ In short: the tests show that fFBD does the FBD calculation correctly, that the 
 
 **It shows that:**
 
-- fFBD computes and samples the FBD model correctly (questions 1 and 2).
+- fFBD computes and samples the FBD model correctly (questions 1 and 2), and MrBayes, written independently, gives the same ages from the same tree and fossils without DNA once its move `ExtSprClock` is off (question 3, bears).
 - On simulated DNA, the 95% intervals hold the true ages nearly as often with a phylogram as with exact branch lengths (question 4).
 - On simulated trees, fFBD gives more accurate dates on average than seven other phylogram-based methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and the gain grows with the number of fossils (question 5). Further tests add much harder rate models and poor fossils with a sound root interval; fFBD stays ahead in both.
 - On simulated DNA, fFBD from the phylogram gives more accurate dates than MCMCtree from the alignment, with better 95% intervals (question 6).
@@ -915,7 +917,7 @@ In short: the tests show that fFBD does the FBD calculation correctly, that the 
 
 **It does not show that:**
 
-- **fFBD matches full-DNA FBD or MrBayes on real data.** Those comparisons are running or planned on published data sets (questions 3 and 4).
+- **fFBD matches full-DNA FBD on real data in general.** It does on the bears and vipers; further published data sets, and the MrBayes comparison on the vipers, are running (questions 3 and 4).
 - **The dates are true.** The true ages of real clades are unknown. More genes and better models reduce error, but model error remains.
 - **The clock is right.** The clock and the branch lengths can move the dates (question 7), so they deserve the same care as fossil choice.
 - **Very young nodes are accurate.** Nodes under about 5 Ma tend to come out about 1 Myr too old. Part of this comes from the model and priors, so it is not specific to the phylogram; the rest comes from unpartitioned branch lengths and mostly goes away with partitioning (test 7f).
@@ -988,9 +990,9 @@ Scripts are in `scripts/` and result files in `validation/`.
 | 2d | `sbc_sky.py --shifts free:K:lo:hi`, `sim_study.py simulate --shifts` | `skyline_estimated_checks.txt`, `shift_moves_heated_checks.txt` |
 | 2e | `sbc_sky.py --ffbd-extra "--heated 3 ..."` | `shift_moves_heated_checks.txt` |
 | 2f | `sbc.py --ffbd-extra "--clock C --timescale-move"`, `analytic_check.py`, `default_unchanged.sh` | `timescale_sbc.txt`, `timescale_analytic_check.txt`, `timescale_default_unchanged.txt` |
-| 3a | To be added with the runs | `bears_ffbd_vs_revbayes.txt` (bears, estimated rates) |
-| 3b | `revbayes_moves/run.sh`, `compare_runs.py` | `revbayes_moves_exact.txt`; published data sets [pending] |
-| 3c | To be added with the runs | [pending] |
+| 3a | `test3/build_inputs.py` (bears), `test3/build_set.py` (published sets), `test3/fixed3a.Rev`, `test3/fixed_set.Rev`, `test3/mb_one.sh`, `test3/tree_table.py`, `test3/compare.py`, `test3/exact_win.cpp`, `test3/mb_checks_compare.py` | `test3a_bears.txt`, `test3a_mrbayes_exact_cases.txt`, `test3a_windows_four.txt`, `test3a_windows_six.txt`, `bears_ffbd_vs_revbayes.txt` (bears, estimated rates); vipers [running] |
+| 3b | `revbayes_moves/run.sh`, `test3/build_set.py`, `test3/compare.py` | `revbayes_moves_exact.txt`; vipers and cetaceans [running] |
+| 3c | `test3/run_3c_exact.sh`, `test3/compare_3c_exact.py`, `test3/run_ffbd_sets.sh` | `test3c_exact_cases.txt`; vipers and cetaceans [running] |
 | 4a | `dna_fbd.Rev`, `dna_fbd.sh` (full-DNA FBD in RevBayes), `compare_dna_ffbd.py`, `branch_scatter.py` | `cetaceans_published.txt`, `ffbd_vs_dna_fbd_published.png`, `ffbd_vs_dna_fbd_published.tsv` (bears, vipers), `ufbd_bears_published.tsv`, `ufbd_vipers_published.tsv` |
 | 4b | `sim_study.py simulate`, `sim_study_summary.py` | `sim_study_100reps.txt`, `simulation_coverage_by_age.png` |
 | 4c | `compare_published.py` | `clock_rho_published.txt` |

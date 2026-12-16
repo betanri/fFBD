@@ -1,0 +1,38 @@
+Test 3a, tiny/four_win: no data, fixed FBD rates and root age, fossil age windows. Burn-in 10% of each chain.
+Chains: fFBD 2, MrBayes 2, RevBayes 2, MB-noext 0. Columns: mean (Monte Carlo SE) [pooled ESS]; z between programs; zc = z between the two chains of each program. MrBayes = its default moves; MB-noext = MrBayes with ExtSprClock off.
+
+quantity                                                fFBD                     MrBayes                    RevBayes                    MB-noext                       exact fFBD-MrBa RevB-MrBa fFBD-RevB fFBD-MB-n fFBD-exac MrBa-exac RevB-exac MB-n-exac  zc fFBD  zc MB  zc RB zc MBnx
+age_AB                              6.1342 (0.0108) [ 159768]    5.1544 (0.0223) [  33273]    7.2291 (0.0105) [ 185199]                           -    6.1343 (0.0016)               39.50     84.12    -72.92       nan     -0.00    -43.76    103.61       nan   -1.22    0.34   -1.26     nan
+age_ABC                            12.8878 (0.0118) [ 139571]   12.1062 (0.0258) [  32095]   14.1807 (0.0095) [ 155518]                           -   12.8805 (0.0015)               27.54     75.41    -85.35       nan      0.61    -29.95    135.17       nan   -0.39    1.09   -1.93     nan
+age_DE                              6.2342 (0.0116) [ 180002]    4.5720 (0.1016) [   1489]    6.2201 (0.0084) [ 348399]                           -    6.2150 (0.0017)               16.25     16.16      0.99       nan      1.64    -16.17      0.60       nan   -0.63    0.59   -0.31     nan
+num_samp_anc                        2.7033 (0.0022) [ 173523]    2.7289 (0.0048) [  35578]    3.0307 (0.0015) [ 299043]                           -    2.7038 (0.0003)               -4.89     60.56   -125.47       nan     -0.22      5.25    215.65       nan   -1.31   -0.81    0.25     nan
+age_F1                              4.9218 (0.0027) [ 178545]    5.1182 (0.0065) [  31300]    4.9663 (0.0019) [ 350927]                           -    4.9235 (0.0004)              -27.95    -22.48    -13.29       nan     -0.59     30.00     21.51       nan    0.50   -0.87    0.29     nan
+age_F2                              6.8965 (0.0027) [ 179929]    7.0615 (0.0063) [  33454]    6.9357 (0.0020) [ 346310]                           -    6.8966 (0.0004)              -24.08    -19.11    -11.67       nan     -0.02     26.16     19.44       nan   -1.00   -1.11    1.38     nan
+age_F3                             11.8667 (0.0027) [ 176575]   11.8232 (0.0064) [  32382]   11.8417 (0.0020) [ 326450]                           -   11.8648 (0.0004)                6.27      2.77      7.35       nan      0.70     -6.51    -11.21       nan   -0.71   -0.65   -0.05     nan
+age_F4                              2.9369 (0.0027) [ 176472]    3.1148 (0.0068) [  28625]    2.9872 (0.0020) [ 350490]                           -    2.9418 (0.0005)              -24.24    -18.03    -14.91       nan     -1.75     25.36     22.61       nan    0.33   -0.64    0.21     nan
+sa_F1                               0.6373 (0.0011) [ 175872]    0.6410 (0.0025) [  36002]    0.7157 (0.0024) [  36002]                           -                           -     -1.34     21.51    -29.70       nan       nan       nan       nan       nan   -1.60    0.02   -1.71     nan
+sa_F2                               0.7008 (0.0011) [ 178791]    0.6971 (0.0024) [  36002]    0.7925 (0.0021) [  36002]                           -                           -      1.40     29.54    -38.28       nan       nan       nan       nan       nan    0.23    0.97    0.23     nan
+sa_F3                               0.7952 (0.0010) [ 180002]    0.7990 (0.0021) [  35312]    0.8965 (0.0017) [  34081]                           -                           -     -1.64     36.15    -53.17       nan       nan       nan       nan       nan    0.55   -1.13   -0.45     nan
+sa_F4                               0.5701 (0.0012) [ 180002]    0.5918 (0.0026) [  34910]    0.6285 (0.0025) [  35992]                           -                           -     -7.55     10.04    -20.87       nan       nan       nan       nan       nan   -1.51   -1.46   -1.65     nan
+
+node ages                                    fFBD vs MrBayes: RMS z 29.34, max |z| 39.50 over 3
+node ages                                    RevBayes vs MrBayes: RMS z 65.89, max |z| 84.12 over 3
+node ages                                    fFBD vs RevBayes: RMS z 64.82, max |z| 85.35 over 3
+node ages                                    fFBD vs exact: RMS z 1.01, max |z| 1.64 over 3
+node ages                                    MrBayes vs exact: RMS z 32.00, max |z| 43.76 over 3
+node ages                                    RevBayes vs exact: RMS z 98.33, max |z| 135.17 over 3
+fossil ages                                  fFBD vs MrBayes: RMS z 22.29, max |z| 27.95 over 4
+fossil ages                                  RevBayes vs MrBayes: RMS z 17.34, max |z| 22.48 over 4
+fossil ages                                  fFBD vs RevBayes: RMS z 12.13, max |z| 14.91 over 4
+fossil ages                                  fFBD vs exact: RMS z 0.99, max |z| 1.75 over 4
+fossil ages                                  MrBayes vs exact: RMS z 23.82, max |z| 30.00 over 4
+fossil ages                                  RevBayes vs exact: RMS z 19.22, max |z| 22.61 over 4
+sampled ancestors (number and each fossil)   fFBD vs MrBayes: RMS z 4.18, max |z| 7.55 over 5
+sampled ancestors (number and each fossil)   RevBayes vs MrBayes: RMS z 35.81, max |z| 60.56 over 5
+sampled ancestors (number and each fossil)   fFBD vs RevBayes: RMS z 65.35, max |z| 125.47 over 5
+sampled ancestors (number and each fossil)   fFBD vs exact: RMS z 0.22, max |z| 0.22 over 1
+sampled ancestors (number and each fossil)   MrBayes vs exact: RMS z 5.25, max |z| 5.25 over 1
+sampled ancestors (number and each fossil)   RevBayes vs exact: RMS z 215.65, max |z| 215.65 over 1
+fFBD: smallest pooled ESS of a node age 139571
+MrBayes: smallest pooled ESS of a node age 1489
+RevBayes: smallest pooled ESS of a node age 155518

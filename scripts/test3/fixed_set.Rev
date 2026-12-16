@@ -1,0 +1,63 @@
+# Test 3a in RevBayes 1.3.2: no data, fixed FBD rates and root age, fixed tree of living species, clade constraints,
+# uniform fossil age windows. Settings come from a small file that sets: data_dir, out_prefix, seed_val, n_gen, printgen,
+# treegen, lam, mu, psi, rho, root_age; then sources this script. cond ("root", default, or "origin"): with "origin", root_age is
+# the fixed origin age and the root moves (mvRootTimeSlideUniform). Used for the bears (fixed3a.Rev, 12 Dec) and the published sets.
+# Moves: no mvNNI (wrong Hastings ratio with sampled ancestors, test 3b) and no mvUpDownScale on the tree (same fault, test 4a).
+# mvCollapseExpandFossilBranch is kept: without it the set of sampled ancestors never changes (test 4a). It is the move
+# that VALIDATION.md (test 3a) expects to be non-reversible with age windows: these runs test that.
+# mvFossilTimeSlideUniform moves the fossil ages inside their windows (the taxon min_age and max_age of taxa.tsv).
+
+seed(seed_val)
+taxa <- readTaxonData(data_dir + "/taxa.tsv")
+n_taxa <- taxa.size()
+moves = VectorMoves()
+monitors = VectorMonitors()
+
+if (!exists("cond")) { cond <- "root" }
+if (cond == "origin") {
+    fbd_dist = dnBDSTP(originAge=root_age, lambda=lam, mu=mu, psi=psi, rho=rho, r=0, taxa=taxa)
+} else {
+    fbd_dist = dnBDSTP(rootAge=root_age, lambda=lam, mu=mu, psi=psi, rho=rho, r=0, taxa=taxa)
+}
+source(data_dir + "/constraints.Rev")
+backbone_tree <- readTrees(data_dir + "/backbone.nwk", treetype="clock")[1]
+initial_tree <- readTrees(data_dir + "/initial.nwk", treetype="clock")[1]
+fbd_tree ~ dnConstrainedTopology(fbd_dist, constraints=constraints, backbone=backbone_tree, initialTree=initial_tree)
+
+# uniform age window of each fossil (as in the RevBayes FBD tutorial): density 1/(max - min) inside the window
+nf <- 0
+for (i in 1:n_taxa) {
+    if (taxa[i].getMaxAge() > 0.0) {
+        nf <- nf + 1
+        fossil_age[nf] := tmrca(fbd_tree, clade(taxa[i]))
+        win_lo[nf] <- taxa[i].getMinAge()
+        win_hi[nf] <- taxa[i].getMaxAge()
+        fossil_win[nf] ~ dnUniform(fossil_age[nf] - win_hi[nf], fossil_age[nf] - win_lo[nf])
+        fossil_win[nf].clamp(0.0)
+    }
+}
+print("START fossils", nf)
+
+moves.append( mvFossilTimeSlideUniform(fbd_tree, root_age, weight=1.0 * nf) )
+moves.append( mvCollapseExpandFossilBranch(fbd_tree, root_age, weight=2.0 * nf) )
+moves.append( mvNodeTimeSlideUniform(fbd_tree, weight=n_taxa / 2.0) )
+moves.append( mvNarrow(fbd_tree, weight=2.0 * nf) )
+moves.append( mvFNPR(fbd_tree, weight=5.0 + 1.0 * nf) )
+if (cond == "origin") { moves.append( mvRootTimeSlideUniform(fbd_tree, root_age, weight=5.0) ) }
+
+source(data_dir + "/extant_nodes.Rev")
+num_samp_anc := fbd_tree.numSampledAncestors()
+root_age_tree := fbd_tree.rootAge()
+
+mymodel = model(fbd_tree)
+print("START lnProb fbd_tree", fbd_tree.lnProbability(), "root", root_age_tree, "SA", num_samp_anc)
+monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["fossil_win"]) )
+monitors.append( mnFile(filename=out_prefix + ".trees", printgen=treegen, fbd_tree) )
+monitors.append( mnScreen(printgen=printgen * 100, root_age_tree, num_samp_anc) )
+mymcmc = mcmc(mymodel, monitors, moves)
+mymcmc.burnin(generations=1000, tuningInterval=100)
+t0 <- time()
+mymcmc.run(generations=n_gen)
+print("RUN done:", n_gen, "generations, s =", (time() - t0) / 1000.0)
+mymcmc.operatorSummary()
+q()
