@@ -803,7 +803,7 @@ Two harder tests followed:
 
 ### 7. Which choices change the dates most? The genes, the clock model, the sampling fraction
 
-**In short.** On simulated DNA, a good partition scheme for the branch lengths improves the dates more than adding genes does. Whether a 1,000-gene phylogram in fFBD beats 23 genes in full-DNA FBD is **running**. On published data, the clock matters when fossils are few (the root of the vipers, with 28 fossils, ranged from 42 to 71 Ma across clocks) and hardly when they are many (the cetaceans, with 448, moved by at most 0.6 Myr); the sampling fraction hardly matters (at most 4.5%).
+**In short.** On simulated DNA, a good partition scheme for the branch lengths improves the dates more than adding genes does. Whether a 1,000-gene phylogram in fFBD beats 23 genes in full-DNA FBD is **running**. On published data, the clock matters when fossils are few (the root of the vipers, with 28 fossils, ranged from 42 to 71 Ma across clocks) and hardly when they are many (the crown and origin of the cetaceans, with 448, moved by at most 0.6 Myr); the sampling fraction hardly matters (at most 4.5%).
 
 **Why it matters.** If the shortcut is not the weak link, users should know what is.
 
