@@ -43,8 +43,19 @@ ap.add_argument("--morph-likelihood", choices=["exact", "profile", "normal"], de
                 help="exact (default since 16 December 2026): fFBD reads the characters (Mk + gamma, variable characters, as RevBayes); "
                      "profile = exact log-likelihood of each edge on a grid of lengths, other edges fixed; normal = Normal term with bootstrap error. "
                      "profile and normal are approximations, faster on large matrices: use them only when run time is the bottleneck (TIP_DATING.md)")
+ap.add_argument("--fossils", choices=["free", "placed"], default="free",
+                help="free (default since 16 December 2026): fossils with characters move during the run, placed by their characters and the FBD "
+                     "prior on the fixed tree of living species, within the clades of --constraints (morph_free); placed: fixed where the "
+                     "total-evidence tree puts them (exact likelihood only with --morph-likelihood exact; profile and normal need placed)")
+ap.add_argument("--living-tree", help="phylogram of the living species (e.g. from genomic data), used instead of --dna for the DNA block; "
+                     "needs --living-boot and, unless it is rooted, --outgroup")
+ap.add_argument("--living-boot", help="bootstrap trees of --living-tree (one newick per line, same taxa): the error of each edge is the SD of its length")
 ap.add_argument("--init-lambda", type=float, default=0.1); ap.add_argument("--init-mu", type=float, default=0.05); ap.add_argument("--init-psi", type=float, default=0.05)
 a = ap.parse_args()
+FREE = a.fossils == "free"
+if FREE and a.morph_likelihood != "exact": sys.exit("--fossils free needs --morph-likelihood exact (use --fossils placed for profile or normal)")
+if a.living_tree and a.dna: sys.exit("give --living-tree or --dna, not both")
+if a.living_tree and not (a.living_boot and FREE): sys.exit("--living-tree needs --living-boot and --fossils free")
 W = pathlib.Path(a.work); W.mkdir(parents=True, exist_ok=True)
 MISSING = set("?-NnXx")
 
@@ -235,6 +246,10 @@ for d, nm in ((dna, "DNA"), (mor, "morphology")):
     extra = set(d) - set(taxa)
     if extra: sys.exit(f"{nm} taxa not in --taxa: {sorted(extra)[:5]}")
 dna_t = {k for k, v in dna.items() if has_data(v)}
+LT = None
+if a.living_tree:   # the phylogram of the living species stands for their DNA
+    LT = parse_nwk(open(a.living_tree).read()); dna_t = set(tips(LT))
+    if dna_t - set(living): sys.exit("--living-tree has taxa that are not living species in --taxa: " + ",".join(sorted(dna_t - set(living))[:5]))
 mor_t = {k for k, v in mor.items() if has_data(v)}
 data_t = dna_t | mor_t
 nodata_f = [f for f in fossils if f not in data_t]
@@ -249,6 +264,25 @@ parts = read_charsets(a.dna_parts, Ld) if dna else []
 if a.tree:
     master = parse_nwk(open(a.tree).read())
     if len(master.ch) != 2: sys.exit("--tree must be rooted (two children at the root)")
+elif LT is not None:
+    # start tree: each fossil where the characters put it by maximum likelihood (IQ-TREE, morphology only), the tree of the living
+    # species fixed (-g); fossils then move during the run
+    if not a.outgroup and len(LT.ch) != 2: sys.exit("--living-tree is unrooted: give --outgroup")
+    names = sorted(data_t)
+    mseq = {k: (mor[k] if k in mor else "?" * len(next(iter(mor.values())))) for k in names}
+    L0 = len(next(iter(mseq.values()))); var = [j for j in range(L0) if len({mseq[k][j] for k in names} - MISSING) > 1]
+    mseq = {k: "".join(v[j] for j in var) for k, v in mseq.items()}
+    write_morph_nexus(W / "start_morph.nex", mseq, names)
+    def un(n): return n.name if not n.ch else "(" + ",".join(un(c) for c in n.ch) + ")"
+    (W / "start_backbone.nwk").write_text(un(LT) + ";\n")
+    mm = a.morph_model.replace("+ASC", "")
+    if {c for v in mseq.values() for c in v if c not in MISSING} <= set("01"): mm = mm.replace("MK", "JC2")
+    og = (a.outgroup or sorted(tips(LT.ch[0]))[0]).split(",")[0]
+    print("start tree: fossils placed by their characters (IQ-TREE, tree of living species fixed) ...", flush=True)
+    iq(["-s", str(W / "start_morph.nex"), "-st", "MORPH", "-m", mm, "-g", str(W / "start_backbone.nwk"), "-pre", str(W / "start"), "-seed", str(a.seed),
+        "-nt", str(a.threads), "-redo", "-quiet", "-fast"], W / "start.err")
+    master = root_on(parse_nwk(open(W / "start.treefile").read()), (a.outgroup.split(",") if a.outgroup else sorted(tips(LT.ch[0]))))
+    (W / "start_rooted.nwk").write_text(nwk(master) + ";\n")
 else:
     if not a.outgroup: sys.exit("give --tree or --outgroup")
     names = sorted(data_t)
@@ -284,10 +318,14 @@ def sup(x):
 released, home = [], {}
 place_rows = ["fossil\tstatus\tsister\tsupport_clade\tsupport_sister\thome_constraint"]
 tipnode = {x.name: x for x in nodes_post(master) if not x.ch}
+freec = [f for f in fossils if f in mt and f in mor_t] if FREE else []   # free fossils with characters (they move during the run)
+if FREE and any(f in dna_t for f in freec): sys.exit("--fossils free: fossils with DNA are not supported (use --fossils placed)")
 for f in fossils:
     if f not in mt: continue
     x = tipnode[f]; p = x.par; s = [c for c in p.ch if c is not x][0]
     sp, ss = sup(p), sup(s)
+    if FREE:
+        place_rows.append(f"{f}\tfree\t{','.join(sorted(tips(s)))}\t{sp:g}\t{ss:g}\t"); continue
     st = "placed"
     if a.release_below > 0 and (sp < a.release_below or ss < a.release_below) and f not in dna_t:
         st = "released"; released.append(f)
@@ -297,9 +335,9 @@ for f in fossils:
     place_rows.append(f"{f}\t{st}\t{','.join(sorted(tips(s)))}\t{sp:g}\t{ss:g}\t" + (",".join(sorted(tips(home[f]))) if f in home else ""))
 for f in nodata_f: place_rows.append(f"{f}\tno_data\t\t\t\t")
 (W / "fossil_placement.tsv").write_text("\n".join(place_rows) + "\n")
-placed_f = [f for f in fossils if f in mt and f not in released]
+placed_f = [f for f in fossils if f in mt and f not in released and f not in freec]
 anchors_all = set(living) | set(placed_f)
-print(f"fossils: {len(placed_f)} placed, {len(released)} released (support < {a.release_below:g}), {len(nodata_f)} without data")
+print(f"fossils: {len(placed_f)} placed, {len(freec)} free (placed by their characters during the run), {len(released)} released (support < {a.release_below:g}), {len(nodata_f)} without data")
 placed_tree = copy_prune(master, anchors_all)
 
 # ---------------- 3. branch lengths per block ----------------
@@ -449,11 +487,30 @@ def block(name, seqs, taxa_b, charsets, model, morph):
     print(f"block {name}: {len(names)} taxa, {L} columns, {len(ml)} edges, {a.reps} replicates; total length CV {100 * cv:.1f}%; floor 1/L on {nfl} edges", flush=True)
     return tb, ml, se, ref, allb, L, left, prof
 
+def tree_block(taxa_b):
+    """DNA block from a given phylogram and its bootstrap trees (--living-tree, --living-boot): edge lengths and their SD"""
+    tb = copy_prune(placed_tree, set(taxa_b)); names = sorted(taxa_b); allb = frozenset(names); ref = names[0]
+    (W / "dna").mkdir(exist_ok=True); (W / "dna" / "block.nwk").write_text(nwk(tb) + ";\n")
+    ml = edge_lengths(a.living_tree, ref, allb)
+    boots = []
+    for ln in open(a.living_boot):
+        if ln.strip(): (W / "dna" / "_b.nwk").write_text(ln); boots.append(edge_lengths(W / "dna" / "_b.nwk", ref, allb))
+    se = {}
+    for k in ml:
+        v = [b[k] for b in boots if k in b]
+        if len(v) < 10: sys.exit(f"--living-boot: edge {sorted(k)[:3]} in only {len(v)} bootstrap trees (the bootstrap trees must have the topology of --living-tree for most edges)")
+        se[k] = max(statistics.stdev(v), 1e-6)
+    print(f"block dna (from --living-tree): {len(names)} taxa, {len(ml)} edges, {len(boots)} bootstrap trees", flush=True)
+    return tb, ml, se, ref, allb, 0, {}, {}
+
 blocks = {}
 dna_block_t = sorted(t for t in dna_t if t in anchors_all)
 mor_block_t = sorted(t for t in mor_t if t in anchors_all)
-if dna_block_t: blocks["dna"] = block("dna", dna, dna_block_t, parts, a.dna_model, False)
-blocks["morph"] = block("morph", mor, mor_block_t, None, a.morph_model, True)
+if dna_block_t: blocks["dna"] = tree_block(dna_block_t) if LT is not None else block("dna", dna, dna_block_t, parts, a.dna_model, False)
+if FREE:   # no morphology block: fFBD reads the characters on the morphology tree it rebuilds after each move
+    mnames = sorted(t for t in mor_t if t in mt); L0 = len(next(iter(mor.values())))
+    MORPH_VAR[:] = [j for j in range(L0) if len({mor[k][j] for k in mnames} - MISSING) > 1]
+else: blocks["morph"] = block("morph", mor, mor_block_t, None, a.morph_model, True)
 
 # ---------------- 4. full tree, constraints, starting ages ----------------
 # constraints: by anchor sets (living + placed tips); a free fossil belongs to every constraint containing its home clade
@@ -470,9 +527,9 @@ for f in released:
 for nm, mem in ucons.items():
     anc = frozenset(t for t in mem if t in anchors_all)
     for f in mem:
-        if f in nodata_f and (free_home.get(f) is None or len(anc) < len(free_home[f])): free_home[f] = anc
+        if (f in nodata_f or f in freec) and (free_home.get(f) is None or len(anc) < len(free_home[f])): free_home[f] = anc
     if anc: cons.setdefault(anc, nm)
-for f in nodata_f: free_home.setdefault(f, None)
+for f in nodata_f + freec: free_home.setdefault(f, None)
 # every constraint must be a clade of the placed tree
 ptips = {frozenset(tips(x)) for x in nodes_post(placed_tree)}
 for anc, nm in cons.items():
@@ -481,7 +538,18 @@ if a.cond == "root" and any(h is None for h in free_home.values()): sys.exit("ro
 
 # full tree: the placed tree plus each free fossil on the stem of its home clade (in order of home size, smallest first)
 full = copy_prune(placed_tree, anchors_all)
-for f in sorted(free_home, key=lambda f: (len(free_home[f]) if free_home[f] else 10 ** 9, f)):
+if FREE:   # fossils with characters start where the start tree puts them, unless that breaks a constraint (then on the stem of their home clade)
+    full = copy_prune(master, anchors_all | set(freec)); moved = set()
+    while True:
+        viol = set(); ft = set(tips(full))
+        for anc, nm in cons.items():
+            memb = set(anc) | {g for g in freec if free_home.get(g) is not None and free_home[g] <= anc}
+            xa = next(x for x in nodes_post(full) if anc <= set(tips(x))); tx = set(tips(xa))
+            viol |= {g for g in tx - memb if g in freec} | {g for g in (memb & ft) - tx if g in freec}
+        if not viol: break
+        moved |= viol; full = copy_prune(full, ft - viol)
+    if moved: print(f"start tree: {len(moved)} fossils moved to the stem of their constraint clade (their start place broke a constraint)", flush=True)
+for f in sorted((g for g in free_home if g not in set(tips(full))), key=lambda f: (len(free_home[f]) if free_home[f] else 10 ** 9, f)):
     h = free_home[f]
     if h is None: tgt = full
     else:
@@ -597,10 +665,14 @@ if "dna" in blocks:
     tt = sum(btime(p, c) for p, c, _ in dbr); init_clock = sum(q[0] for q in dterms) / tt
 else:
     dbr, dterms, ext_nodes = [], [], []
-tbm, mlm, sem, refm, allbm, Lm, lftm, profm = blocks["morph"]
-mbr = data_branches(tbm); mterms = terms(mbr, mlm, sem, lftm)
-mkeys = sorted(mlm, key=lambda q: (len(q), sorted(q)))   # same order as terms()
-init_mrate = sum(q[0] for q in mterms) / sum(btime(p, c) for p, c, _ in mbr)
+if FREE:
+    mbr, mterms, mkeys, profm, Lm = [], [], [], {}, len(MORPH_VAR)
+    init_mrate = 1.0 / age[full]   # about one change per character from the root to the present; tuned during the burn-in
+else:
+    tbm, mlm, sem, refm, allbm, Lm, lftm, profm = blocks["morph"]
+    mbr = data_branches(tbm); mterms = terms(mbr, mlm, sem, lftm)
+    mkeys = sorted(mlm, key=lambda q: (len(q), sorted(q)))   # same order as terms()
+    init_mrate = sum(q[0] for q in mterms) / sum(btime(p, c) for p, c, _ in mbr)
 
 with open(a.out, "w") as f:
     w = f.write
@@ -630,10 +702,11 @@ with open(a.out, "w") as f:
     w("tip_dating 1\n"); ftips = {tid[x] for x in fossils}
     w(f"placed {len(placed_f)} " + " ".join(str(tid[x]) for x in placed_f) + "\n")
     w(f"dna_tips {len(dna_block_t)} " + " ".join(str(tid[x]) for x in dna_block_t) + "\n")
-    w(f"morph_branches {len(mbr)}\n")
-    for i, (p, c, _) in enumerate(mbr): w(f"{i} {p} {c}\n")
-    w(f"morph_terms {len(mterms)}\n")
-    for j, (o, s, ids, _) in enumerate(mterms): w(f"{j} {o:.10g} {s:.10g} {len(ids)} " + " ".join(map(str, ids)) + "\n")
+    if not FREE:
+        w(f"morph_branches {len(mbr)}\n")
+        for i, (p, c, _) in enumerate(mbr): w(f"{i} {p} {c}\n")
+        w(f"morph_terms {len(mterms)}\n")
+        for j, (o, s, ids, _) in enumerate(mterms): w(f"{j} {o:.10g} {s:.10g} {len(ids)} " + " ".join(map(str, ids)) + "\n")
     for sec, tl in (("left_se", dterms), ("morph_left_se", mterms)):
         brs = dbr if sec == "left_se" else mbr   # only a fossil's own branch (one branch, ending at the fossil): the edges a sampled ancestor sets to 0
         lv_ = [(j, q[3]) for j, q in enumerate(tl) if q[3] is not None and len(q[2]) == 1 and brs[q[2][0]][1] in ftips]
@@ -645,8 +718,11 @@ with open(a.out, "w") as f:
     if a.morph_likelihood == "exact":   # the characters themselves (variable among the block's taxa), one row per tip branch; ambiguous cells kept
         cells = raw_morph_cells(a.morph)
         kst = a.morph_states or 1 + max(int(c, 36) for v in cells.values() for x in v for c in x if c.isalnum())
-        lv_names = leaf_names(tbm)
-        rows = [(i, nm) for i, nm in enumerate(lv_names) if nm is not None]
+        if FREE:   # one row per taxon with characters, by tip id; fFBD rebuilds the morphology tree after each move
+            w("morph_free 1\n"); rows = [(tid[nm], nm) for nm in sorted(mnames, key=lambda t: tid[t])]
+        else:
+            lv_names = leaf_names(tbm)
+            rows = [(i, nm) for i, nm in enumerate(lv_names) if nm is not None]
         w(f"morph_mk {kst} 4 variable {len(rows)} {len(MORPH_VAR)}\n")
         for i, nm in rows: w(f"{i} " + "".join(cells[nm][j] if len(cells[nm][j]) == 1 else "(" + cells[nm][j] + ")" for j in MORPH_VAR) + "\n")
     w(f"morph_sites {Lm}\ninit_morph_rate {init_mrate:.10g}\n")
