@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simulate total-evidence data sets for test 4e: an FBD tree with fossils (sampled ancestors included), DNA for living species
+"""Simulate total-evidence data sets for test 10b: an FBD tree with fossils (sampled ancestors included), DNA for living species
 under an exponential relaxed clock (one gene, codon positions with their own GTR+G4 and rate), and binary morphology (Mk+G4,
 variable characters only) under a strict clock for all taxa. The model is the one of scripts/te_fbd.Rev, so fFBD and RevBayes
 can be scored against the truth.

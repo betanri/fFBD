@@ -36,7 +36,6 @@ This file holds the settings and numbers behind the [README Validation section](
     - [4a. fFBD against full-DNA FBD on published data sets (running)](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)
     - [4b. Simulation study at realistic size](#4b-simulation-study-at-realistic-size)
     - [4c. fFBD against the published ages (planned)](#4c-ffbd-against-the-published-ages-planned)
-    - [4e. Tip dating against full total-evidence FBD (first results)](#4e-tip-dating-against-full-total-evidence-fbd-first-results)
 - [5. fFBD against phylogram-based node dating](#5-ffbd-against-phylogram-based-node-dating)
     - [5a. Ten node calibrations per tree](#5a-ten-node-calibrations-per-tree)
     - [5b. Simulated fossil records](#5b-simulated-fossil-records)
@@ -72,6 +71,13 @@ This file holds the settings and numbers behind the [README Validation section](
     - [9a. Calibration and code checks (passed)](#9a-calibration-and-code-checks-passed)
     - [9b. Dates and fossil placement on 60 simulated trees (no change)](#9b-dates-and-fossil-placement-on-60-simulated-trees-no-change)
     - [9c. Choosing diffusion by marginal likelihood](#9c-choosing-diffusion-by-marginal-likelihood)
+- [10. Tip dating against full total-evidence FBD (experimental)](#10-tip-dating-against-full-total-evidence-fbd-experimental)
+    - [10a. Bears: fFBD against RevBayes on the same matrix and model](#10a-bears-ffbd-against-revbayes-on-the-same-matrix-and-model)
+    - [10b. Simulated data sets with known true ages](#10b-simulated-data-sets-with-known-true-ages)
+    - [10c. Tetraodontiformes: published data against published ages (interim)](#10c-tetraodontiformes-published-data-against-published-ages-interim)
+    - [10d. The same matrix, reduced, against RevBayes (running)](#10d-the-same-matrix-reduced-against-revbayes-running)
+    - [Test 10 in one figure](#test-10-in-one-figure)
+    - [Limits of test 10](#limits-of-test-10)
 
 ## Summary
 
@@ -92,7 +98,6 @@ This file holds the settings and numbers behind the [README Validation section](
 | 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Running |
 | | 4b | Simulation study, 100 trees of 30 to 120 tips | Phylogram from simulated DNA | Near 95% coverage |
 | | 4c | fFBD against the published ages of the same data sets | Phylogram | Planned |
-| | 4e | Tip dating: fFBD against RevBayes total-evidence FBD on the same combined matrix, and against the truth on simulations | DNA + morphology vs two phylograms | Bears: living-clade ages 0.7 Ma from RevBayes. Simulations: 91% coverage, mean error 1.0 Ma (RevBayes 98%, 0.8 Ma, interim). Tetraodontiformes running |
 | 5. Better than phylogram-based node dating | 5a | fFBD and 7 node-dating methods, 10 calibrations per tree | Simulated phylogram | fFBD lowest mean error (0.031 and 0.042, against 0.040 and 0.060) |
 | | 5b | The same, with simulated fossil records: sparse or dense fossils, 100, 50 or 25% of the species | Simulated phylogram | fFBD lowest in every set; best in 24 to 39 of 40 data sets |
 | | 5c | The six sets of 5b scored on the same nodes | Simulated phylogram | More fossils cut fFBD's error by a third to a half and do not help node dating; fFBD's lead is 1.5 to 3.5 times |
@@ -118,6 +123,10 @@ This file holds the settings and numbers behind the [README Validation section](
 | 9. Rate diffusion: dates and placement | 9a | Calibration: simulation-based calibration in 4 settings; code checks | No data and simulated phylogram | Passed |
 | | 9b | Dates and fossil placement under constant rates, independent intervals and diffusion, 60 simulated trees | Simulated phylogram | Same age error, coverage and placement accuracy for the three rate models |
 | | 9c | Choosing diffusion by marginal likelihood, 60 simulated trees | Simulated phylogram | Diffusion picked on 14 of 15 trees where speciation falls; constant rates on 12 of 15 constant-rate trees |
+| 10. Tip dating (experimental) | 10a | Bears: fFBD against RevBayes total-evidence FBD, same combined matrix and model | DNA + morphology vs two phylograms | Living-clade ages 0.7 Ma from RevBayes on average; 6 of 7 RevBayes medians inside fFBD's 95% HPD |
+| | 10b | 10 simulated data sets, known true ages | Simulated DNA + morphology vs two phylograms | fFBD: 91% coverage, mean error 1.0 Ma; RevBayes (6 sets, interim): 98%, 0.8 Ma |
+| | 10c | Tetraodontiformes (Bannikov et al. 2017 matrix) against the published ages of Troyer et al. 2022 | Published DNA + morphology vs two phylograms | Interim: crown 102 Ma against 104 with published placements; 129 Ma with the combined ML-tree placements |
+| | 10d | The same matrix, reduced, against RevBayes total-evidence FBD | DNA + morphology vs two phylograms | Running |
 
 ## 1. Right probabilities
 
@@ -499,92 +508,6 @@ Left: coverage of the 95% interval by true node age (target 0.95). Right: median
 ### 4c. fFBD against the published ages (planned)
 
 *Data: phylogram (fFBD) against the dated trees of the original papers.* The data sets of test 4a, scored with `scripts/compare_published.py`. This is not a like-for-like test: the original analyses used other programs (mostly BEAST2), clocks and priors. It shows how far fFBD's dates are from those in the literature. **Status: planned.**
-
-### 4e. Tip dating against full total-evidence FBD (first results)
-
-*Data: a combined matrix (DNA of living species, morphology of fossils and some living species). fFBD gets two phylograms built
-from it by `scripts/ffbd_tipdate.py`; the reference gets the matrix.* Design and options: [TIP_DATING.md](TIP_DATING.md).
-
-**Bears** (RevBayes total-evidence tutorial data: cytb of 8 living and 2 ancient-DNA bears, 62 binary characters of 18 taxa,
-14 fossils, 2 of them without characters). Same model in both programs: origin ~ Uniform(37, 55), speciation, extinction and
-fossilization ~ Exponential(10), rho = 1, cytb by codon position (GTR+G4 each) under an exponential relaxed clock, Mk+G4 on
-the variable characters under a strict clock with rate ~ Exponential(1), one age per fossil (the midpoint of its range,
-test 3b). The topology is the maximum-likelihood tree of the combined matrix (IQ-TREE, with the tutorial's Ursinae
-constraint), rooted on Zaragocyon.
-
-- fFBD: 2 chains of 1e8 proposals, 19 s each (`examples/bears_tipdate_input.txt`, `--clock exp --morph-clock strict`).
-- RevBayes 1.3.2 (`scripts/te_fbd.Rev`): 2 chains with the topology estimated within the constraint, and 2 with the topology
-  of the living species fixed; 200,000 generations each, about 2.5 h per chain; ESS above 600 for every logged parameter;
-  the 4 chains agree.
-
-Results (`validation/tipdate_bears_ages.tsv`, `validation/tipdate_bears_fossils.tsv`, figure
-`validation/tipdate_bears_ffbd_vs_revbayes.png`):
-
-- Median ages of the 7 clades of living bears: on average 0.57 Ma from RevBayes (topology estimated), at most 1.95 Ma
-  (the giant panda split: fFBD 15.8 Ma, 95% HPD 13.0-19.9; RevBayes 17.7, 11.6-33.8). Every RevBayes median is inside fFBD's
-  95% interval. The intervals are about as wide (median width ratio 1.14), except at the giant panda split, where fFBD's is
-  narrower.
-- Age of the whole tree, fossils included: 35.6 Ma in fFBD, 35.55 in RevBayes.
-- DNA clock rate: 0.0273 in fFBD, 0.0277 in RevBayes.
-- Fixing the topology of the living species in RevBayes changes nothing (the two RevBayes settings agree to 0.2 Ma).
-
-What does not match yet:
-
-- **The morphological clock rate.** fFBD estimates 0.003 changes per character per My, RevBayes 0.038. Ten edges of the
-  morphology phylogram have a maximum-likelihood length of 0 and a bootstrap error at the floor (1/62), which makes them
-  look far more certain than they are: the exact likelihood of the Tremarctos edge falls by only 4 log units between length
-  0 and RevBayes' 0.34, where the Normal term falls by about 220. The low rate is offset by the times, so the ages still agree.
-  The exact morphology likelihood curves (`--morph-likelihood profile`, the default since 15 December 2026, TIP_DATING.md)
-  give a rate of 0.022 and ages 0.70 Ma from RevBayes on average (6 of 7 RevBayes medians inside the intervals), with
-  intervals 25% narrower; the simulations below show why they are the default.
-- **Sampled ancestors.** fFBD keeps the fossils where the combined analysis put them, while RevBayes moves them, and several
-  fossils that RevBayes often makes sampled ancestors sit elsewhere in its trees (for example Ursavus brevirhinus: a sampled
-  ancestor in 85% of RevBayes' trees, but at fFBD's position in only 25%). Fossils that stay put agree: Arctodus and Ursus
-  spelaeus (ancient DNA) are never sampled ancestors in either program, after the zero-length correction of TIP_DATING.md
-  (without it fFBD made Arctodus a sampled ancestor 25% of the time).
-
-**Simulations** (`scripts/sim_te.py`; results `validation/tipdate_sim_ffbd_vs_truth.tsv`). 10 data sets simulated under the
-model of `scripts/te_fbd.Rev`: FBD with origin 40 Ma, speciation 0.16, extinction 0.08, fossilization 0.04, every living species
-sampled (22 to 39 living species, 8 to 22 fossils with one age each, 4 to 17 of them sampled ancestors); 1,500 bp of one gene,
-GTR+G4 per codon position, exponential relaxed clock with mean rate 0.01; 80 variable binary characters for every taxon, Mk+G4,
-strict clock with rate 0.05. fFBD and RevBayes get the true topology (fixed fossil positions in fFBD; in RevBayes the topology of
-the living species is fixed and the fossils are placed by the MCMC). Scored on the 278 clades of living species against the
-true ages:
-
-| | Coverage of 95% HPD | Mean error | Crown of the living species: in HPD | Crown: bias |
-|---|---|---|---|---|
-| fFBD, Normal morphology terms | 92% | 1.24 Ma | 6 of 10 | +4.1 Ma |
-| fFBD, exact morphology likelihood (default) | 91% | 0.97 Ma | 9 of 10 | +1.4 Ma |
-| RevBayes total-evidence FBD (6 sets so far, chains running) | 98% | 0.8 Ma | 6 of 6 | -1.1 Ma |
-
-fFBD calls 84% of the true sampled ancestors and 90% of the true fossil tips right (posterior above or below 0.5), with the
-default. Each fFBD run takes about a minute; RevBayes takes 1 to 5 days per chain on these sets.
-
-**Tetraodontiformes** (Bannikov et al. 2017, J. Syst. Palaeontol. 15: 129-146, doi:10.1080/14772019.2016.1149115: 96 living species, 37 fossils, 12,936 bp of exons and 1,712 bp of 16S, 210 characters).
-Compared with the published ages of Troyer et al. (2022), with Plectocretacicus (their 500 posterior trees), and against full
-total-evidence FBD in RevBayes on a reduced version of the matrix (30 living species, all 37 fossils, 744 bp, 210 characters;
-running). Not like for like: Troyer et al. used a larger matrix. Interim results, exact morphology likelihood, IGR clocks:
-
-- **Fossils where the combined maximum-likelihood tree puts them:** crown of the living species 129 Ma (95% HPD 114-145)
-  against Troyer's 104 Ma, and Diodontidae 52 against 21 Ma, Triacanthodidae 46 against 21, Ostraciidae 63 against 41: the
-  tree nests Eocene fossils inside these crowns.
-- **Fossils at Troyer's placements** (the majority-rule placements of their 500 trees, as a constraint on the search): crown
-  102 Ma (95% HPD 93-112) against 104 Ma (92-144). The 95% intervals of all 12 groups compared overlap Troyer's, and Troyer's
-  median is inside fFBD's interval for 6 of 12. fFBD is younger for Tetraodontidae, Triacanthidae, Molidae and Balistoidei
-  (by 9 to 17 Ma) and older for Ostraciidae (52 against 41 Ma; in Troyer's own trees crown Ostraciidae contains no fossil in
-  only half of them). About 9 minutes per fFBD chain.
-- **Fossils as in Troyer's single published MCC tree** (as a constraint): crown 130 Ma and Diodontidae 53 Ma. On our taxa
-  that tree puts 5 Eocene fossils inside crown Diodontidae, which holds no fossil in 99.6% of their 500 trees; a summary
-  tree is not a safe source of placements.
-Result file: `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (12 groups; Troyer et al. and the three fFBD runs).
-
-![fFBD tip dating, test 4e](validation/tipdate_validation.png)
-
-*Test 4e in one figure* (`scripts/tipdate_figure.py`). A: bears against RevBayes. B: simulations against the true ages
-(`validation/tipdate_sim_clade_ages.tsv`, clade by clade, both morphology terms). C: Tetraodontiformes against Troyer et al.
-(2022), with three sources of fossil placements.
-
-**Status: bears and simulations done (RevBayes on the simulations still running); Tetraodontiformes interim.**
 
 ## 5. fFBD against phylogram-based node dating
 
@@ -1320,3 +1243,111 @@ The three rate models were compared on each of the 60 trees by stepping-stone sa
 - **Noise.** The two seeds picked the same model on 42 of 60 trees. The largest difference between seeds had a median of 1.3 log units on the 35 trees of up to 150 living species (largest 5.7), and of 7.9 on the 25 larger trees (largest 67). 100 powers are too few for trees of several hundred species (README, Choosing the rate model), so the picks on the large trees are weak evidence.
 
 **Limits of test 9.** The shift times are fixed; diffusion with estimated shift times is not implemented. All lineages share the rates at any one time. 15 trees per scenario, with one set of true values per scenario. The rate changes simulated here are moderate; larger changes may move dates more.
+
+## 10. Tip dating against full total-evidence FBD (experimental)
+
+*Data: a combined matrix (DNA of living species, morphology of fossils and some living species). fFBD gets two phylograms built
+from it by `scripts/ffbd_tipdate.py`; the reference gets the matrix.* Design and options: [TIP_DATING.md](TIP_DATING.md).
+All runs use the exact morphology likelihood (the default) unless said otherwise.
+
+### 10a. Bears: fFBD against RevBayes on the same matrix and model
+
+Data: RevBayes total-evidence tutorial data: cytb of 8 living and 2 ancient-DNA bears, 62 binary characters of 18 taxa,
+14 fossils, 2 of them without characters. Same model in both programs: origin ~ Uniform(37, 55), speciation, extinction and
+fossilization ~ Exponential(10), rho = 1, cytb by codon position (GTR+G4 each) under an exponential relaxed clock, Mk+G4 on
+the variable characters under a strict clock with rate ~ Exponential(1), one age per fossil (the midpoint of its range,
+test 3b). The topology is the maximum-likelihood tree of the combined matrix (IQ-TREE, with the tutorial's Ursinae
+constraint), rooted on Zaragocyon.
+
+- fFBD: 2 chains of 1e8 proposals, 19 s each (`examples/bears_tipdate_input.txt`, `--clock exp --morph-clock strict`).
+- RevBayes 1.3.2 (`scripts/te_fbd.Rev`): 2 chains with the topology estimated within the constraint, and 2 with the topology
+  of the living species fixed; 200,000 generations each, about 2.5 h per chain; ESS above 600 for every logged parameter;
+  the 4 chains agree.
+
+Results (`validation/tipdate_bears_ages.tsv`, `validation/tipdate_bears_fossils.tsv`, figure
+`validation/tipdate_bears_ffbd_vs_revbayes.png`):
+
+- Median ages of the 7 clades of living bears: on average 0.57 Ma from RevBayes (topology estimated), at most 1.95 Ma
+  (the giant panda split: fFBD 15.8 Ma, 95% HPD 13.0-19.9; RevBayes 17.7, 11.6-33.8). Every RevBayes median is inside fFBD's
+  95% interval. The intervals are about as wide (median width ratio 1.14), except at the giant panda split, where fFBD's is
+  narrower.
+- Age of the whole tree, fossils included: 35.6 Ma in fFBD, 35.55 in RevBayes.
+- DNA clock rate: 0.0273 in fFBD, 0.0277 in RevBayes.
+- Fixing the topology of the living species in RevBayes changes nothing (the two RevBayes settings agree to 0.2 Ma).
+
+What does not match yet:
+
+- **The morphological clock rate.** fFBD estimates 0.003 changes per character per My, RevBayes 0.038. Ten edges of the
+  morphology phylogram have a maximum-likelihood length of 0 and a bootstrap error at the floor (1/62), which makes them
+  look far more certain than they are: the exact likelihood of the Tremarctos edge falls by only 4 log units between length
+  0 and RevBayes' 0.34, where the Normal term falls by about 220. The low rate is offset by the times, so the ages still agree.
+  The exact morphology likelihood curves (`--morph-likelihood profile`, the default since 15 December 2026, TIP_DATING.md)
+  give a rate of 0.022 and ages 0.70 Ma from RevBayes on average (6 of 7 RevBayes medians inside the intervals), with
+  intervals 25% narrower; the simulations (10b) show why they are the default.
+- **Sampled ancestors.** fFBD keeps the fossils where the combined analysis put them, while RevBayes moves them, and several
+  fossils that RevBayes often makes sampled ancestors sit elsewhere in its trees (for example Ursavus brevirhinus: a sampled
+  ancestor in 85% of RevBayes' trees, but at fFBD's position in only 25%). Fossils that stay put agree: Arctodus and Ursus
+  spelaeus (ancient DNA) are never sampled ancestors in either program, after the zero-length correction of TIP_DATING.md
+  (without it fFBD made Arctodus a sampled ancestor 25% of the time).
+
+### 10b. Simulated data sets with known true ages
+
+Scripts and results: `scripts/sim_te.py`, `validation/tipdate_sim_ffbd_vs_truth.tsv`, `validation/tipdate_sim_clade_ages.tsv`. 10 data sets simulated under the
+model of `scripts/te_fbd.Rev`: FBD with origin 40 Ma, speciation 0.16, extinction 0.08, fossilization 0.04, every living species
+sampled (22 to 39 living species, 8 to 22 fossils with one age each, 4 to 17 of them sampled ancestors); 1,500 bp of one gene,
+GTR+G4 per codon position, exponential relaxed clock with mean rate 0.01; 80 variable binary characters for every taxon, Mk+G4,
+strict clock with rate 0.05. fFBD and RevBayes get the true topology (fixed fossil positions in fFBD; in RevBayes the topology of
+the living species is fixed and the fossils are placed by the MCMC). Scored on the 278 clades of living species against the
+true ages:
+
+| | Coverage of 95% HPD | Mean error | Crown of the living species: in HPD | Crown: bias |
+|---|---|---|---|---|
+| fFBD, Normal morphology terms | 92% | 1.24 Ma | 6 of 10 | +4.1 Ma |
+| fFBD, exact morphology likelihood (default) | 91% | 0.97 Ma | 9 of 10 | +1.4 Ma |
+| RevBayes total-evidence FBD (6 sets so far, chains running) | 98% | 0.8 Ma | 6 of 6 | -1.1 Ma |
+
+fFBD calls 84% of the true sampled ancestors and 90% of the true fossil tips right (posterior above or below 0.5), with the
+default. Each fFBD run takes about a minute; RevBayes takes 1 to 5 days per chain on these sets.
+
+### 10c. Tetraodontiformes: published data against published ages (interim)
+
+Data: Bannikov et al. 2017, J. Syst. Palaeontol. 15: 129-146, doi:10.1080/14772019.2016.1149115: 96 living species, 37 fossils, 12,936 bp of exons and 1,712 bp of 16S, 210 characters.
+Compared with the published ages of Troyer et al. (2022), with Plectocretacicus (their 500 posterior trees). Not like for like:
+Troyer et al. used a larger matrix. Interim results, IGR clocks:
+
+- **Fossils where the combined maximum-likelihood tree puts them:** crown of the living species 129 Ma (95% HPD 114-145)
+  against Troyer's 104 Ma, and Diodontidae 52 against 21 Ma, Triacanthodidae 46 against 21, Ostraciidae 63 against 41: the
+  tree nests Eocene fossils inside these crowns.
+- **Fossils at Troyer's placements** (the majority-rule placements of their 500 trees, as a constraint on the search): crown
+  102 Ma (95% HPD 93-112) against 104 Ma (92-144). The 95% intervals of all 12 groups compared overlap Troyer's, and Troyer's
+  median is inside fFBD's interval for 6 of 12. fFBD is younger for Tetraodontidae, Triacanthidae, Molidae and Balistoidei
+  (by 9 to 17 Ma) and older for Ostraciidae (52 against 41 Ma; in Troyer's own trees crown Ostraciidae contains no fossil in
+  only half of them). About 9 minutes per fFBD chain.
+- **Fossils as in Troyer's single published MCC tree** (as a constraint): crown 130 Ma and Diodontidae 53 Ma. On our taxa
+  that tree puts 5 Eocene fossils inside crown Diodontidae, which holds no fossil in 99.6% of their 500 trees; a summary
+  tree is not a safe source of placements.
+
+Result file: `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (12 groups; Troyer et al. and the three fFBD runs).
+
+### 10d. The same matrix, reduced, against RevBayes (running)
+
+Full total-evidence FBD in RevBayes (`scripts/te_fbd.Rev`) on a reduced version of the Bannikov et al. (2017) matrix: 30 living
+species, all 37 fossils, 744 bp, 210 characters. fFBD on the same matrix is done; the RevBayes chains are running. [pending]
+
+### Test 10 in one figure
+
+![fFBD tip dating, test 10](validation/tipdate_validation.png)
+
+*Test 10* (`scripts/tipdate_figure.py`). A: bears (10a) against RevBayes. B: simulations against the true ages (10b;
+`validation/tipdate_sim_clade_ages.tsv`, clade by clade, both morphology terms). C: Tetraodontiformes against Troyer et al.
+(2022), with three sources of fossil placements (10c).
+
+### Limits of test 10
+
+- fFBD keeps each fossil with characters where the given topology puts it; full total-evidence FBD moves it. The ages are only
+  as good as the placements (10c).
+- The 95% intervals are a little narrow: 91% coverage on the simulations.
+- One published data set so far, and the RevBayes reference runs on the simulations (10b) and the reduced matrix (10d) are
+  still running. Until they finish, tip dating stays experimental.
+
+**Status: bears done; simulations done in fFBD (RevBayes 6 of 10 sets); Tetraodontiformes interim; 10d running.**

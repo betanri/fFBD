@@ -1,7 +1,7 @@
 # Tip dating in fFBD: design note
 
 Status: **experimental (December 2026)**: tested on the bears (against RevBayes total-evidence FBD) and on 10 simulated data
-sets with known ages (VALIDATION.md, test 4e); Tetraodontiformes (published data) interim. Figure: [Validation](#validation).
+sets with known ages; Tetraodontiformes (published data) interim. Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental).
 
 Before dating, check where the combined maximum-likelihood tree puts each fossil (`fossil_placement.tsv` in the work folder).
 fFBD keeps placed fossils where that tree has them, and a fossil wrongly nested inside a living genus makes that genus as old as
@@ -142,14 +142,14 @@ On the bears this shows up in the morphological clock rate, not in the ages. Ten
 maximum-likelihood length of 0, and their bootstrap error is the floor, 1/62. The Normal term then treats those edges as
 almost surely zero, while the exact likelihood is nearly flat: for the Tremarctos edge it falls by 4 log units between 0 and
 0.34, the Normal term by about 220. With the Normal term, fFBD's morphological rate is therefore about ten times lower than RevBayes' (0.003 against
-0.038 changes per character per My), and the times make up for it: the ages still agree (VALIDATION.md, test 4e).
+0.038 changes per character per My), and the times make up for it: the ages still agree (VALIDATION.md, test 10a).
 
 **Default since 15 December 2026: exact morphology likelihood curves.** `ffbd_tipdate.py` (`--morph-likelihood profile`, the
 default) replaces each morphology term by the exact log-likelihood of that edge on a grid of about 20 lengths (IQ-TREE, the
 other edges at their maximum-likelihood lengths and the gamma shape at its estimate; section `morph_profile`; piecewise linear
 between grid points). `--morph-likelihood normal` gives the Normal term of the first version.
 
-Why the default changed: on 10 simulated data sets (VALIDATION.md, test 4e) the Normal term underestimated the morphological
+Why the default changed: on 10 simulated data sets (VALIDATION.md, test 10b) the Normal term underestimated the morphological
 rate in every set (0.015 to 0.043, true 0.05) and made the deepest nodes too old: the crown of the living species was 4.1 Ma too
 old on average and inside the 95% interval in only 6 of 10 sets. With the exact curves the rate is right (about 0.05), the crown
 is 1.4 Ma too old on average and inside the interval in 9 of 10, and the mean error over all 278 clades falls from 1.24 to
@@ -174,9 +174,7 @@ total-evidence FBD gives 98% on the same sets). A profile in which the neighbour
 
 ## Validation
 
-See VALIDATION.md, test 4e.
-
-![fFBD tip dating, test 4e](validation/tipdate_validation.png)
+Plain-language summary and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental). Settings and numbers: [VALIDATION.md, test 10](VALIDATION.md#10-tip-dating-against-full-total-evidence-fbd-experimental).
 
 - **Bears** (same matrix, same model as RevBayes total-evidence FBD): the median ages of the 7 clades of living bears are on
   average 0.7 Ma from RevBayes with the exact curves (0.6 Ma with the Normal term), and fFBD takes under a minute against
