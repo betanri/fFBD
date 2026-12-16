@@ -47,15 +47,17 @@ ap.add_argument("--fossils", choices=["free", "placed"], default="free",
                 help="free (default since 16 December 2026): fossils with characters move during the run, placed by their characters and the FBD "
                      "prior on the fixed tree of living species, within the clades of --constraints (morph_free); placed: fixed where the "
                      "total-evidence tree puts them (exact likelihood only with --morph-likelihood exact; profile and normal need placed)")
-ap.add_argument("--living-tree", help="phylogram of the living species (e.g. from genomic data), used instead of --dna for the DNA block; "
-                     "needs --living-boot and, unless it is rooted, --outgroup")
+ap.add_argument("--living-tree", help="tree of the living species from genomic data (--fossils free). With --living-boot it is the phylogram itself "
+                     "(lengths and their errors from the bootstrap trees; no alignment needed); with --dna only its topology is used and the "
+                     "lengths come from the alignment. Unless it is rooted, give --outgroup")
 ap.add_argument("--living-boot", help="bootstrap trees of --living-tree (one newick per line, same taxa): the error of each edge is the SD of its length")
 ap.add_argument("--init-lambda", type=float, default=0.1); ap.add_argument("--init-mu", type=float, default=0.05); ap.add_argument("--init-psi", type=float, default=0.05)
 a = ap.parse_args()
 FREE = a.fossils == "free"
 if FREE and a.morph_likelihood != "exact": sys.exit("--fossils free needs --morph-likelihood exact (use --fossils placed for profile or normal)")
-if a.living_tree and a.dna: sys.exit("give --living-tree or --dna, not both")
-if a.living_tree and not (a.living_boot and FREE): sys.exit("--living-tree needs --living-boot and --fossils free")
+if a.living_tree and not FREE: sys.exit("--living-tree needs --fossils free")
+if a.living_tree and not (a.living_boot or a.dna): sys.exit("--living-tree needs --living-boot (the phylogram and its bootstrap trees) or --dna")
+if a.living_tree and a.living_boot and a.dna: sys.exit("--living-tree with --living-boot needs no --dna")
 W = pathlib.Path(a.work); W.mkdir(parents=True, exist_ok=True)
 MISSING = set("?-NnXx")
 
@@ -247,9 +249,10 @@ for d, nm in ((dna, "DNA"), (mor, "morphology")):
     if extra: sys.exit(f"{nm} taxa not in --taxa: {sorted(extra)[:5]}")
 dna_t = {k for k, v in dna.items() if has_data(v)}
 LT = None
-if a.living_tree:   # the phylogram of the living species stands for their DNA
-    LT = parse_nwk(open(a.living_tree).read()); dna_t = set(tips(LT))
-    if dna_t - set(living): sys.exit("--living-tree has taxa that are not living species in --taxa: " + ",".join(sorted(dna_t - set(living))[:5]))
+if a.living_tree:   # the tree of the living species from genomic data
+    LT = parse_nwk(open(a.living_tree).read())
+    if set(tips(LT)) - set(living): sys.exit("--living-tree has taxa that are not living species in --taxa: " + ",".join(sorted(set(tips(LT)) - set(living))[:5]))
+    if a.living_boot: dna_t = set(tips(LT))   # the phylogram stands for their DNA
 mor_t = {k for k, v in mor.items() if has_data(v)}
 data_t = dna_t | mor_t
 nodata_f = [f for f in fossils if f not in data_t]
@@ -261,27 +264,58 @@ Ld = len(next(iter(dna.values()))) if dna else 0
 parts = read_charsets(a.dna_parts, Ld) if dna else []
 
 # ---------------- 1. topology ----------------
+if FREE and not a.tree and LT is None:
+    # the tree of the living species from their DNA alone (never from a combined DNA + morphology matrix): IQ-TREE, partitioned
+    if not a.dna or not a.outgroup: sys.exit("--fossils free without --tree or --living-tree: give --dna and --outgroup (the living species' tree is estimated from the DNA alone)")
+    lv_dna = sorted(dna_t)   # living species and fossils with (ancient) DNA
+    write_phylip(W / "living_dna.phy", {k: dna[k] for k in lv_dna}, lv_dna)
+    with open(W / "living_parts.nex", "w") as f:
+        f.write("#nexus\nbegin sets;\n" + "".join(f"  charset {nm} = " + ranges(cols) + ";\n" for nm, cols in parts)
+                + "  charpartition all = " + ", ".join(f"{a.dna_model}: {nm}" for nm, _ in parts) + ";\nend;\n")
+    print("tree of the living species from the DNA alone (IQ-TREE, partitioned) ...", flush=True)
+    iq(["-s", str(W / "living_dna.phy"), "-p", str(W / "living_parts.nex"), "-pre", str(W / "living_dna"), "-seed", str(a.seed), "-nt", str(a.threads),
+        "-redo", "-quiet"], W / "living_dna.err")
+    LT = parse_nwk(open(W / "living_dna.treefile").read())
+    og = [t for t in a.outgroup.split(",") if t in set(tips(LT))]
+    if not og: sys.exit("--outgroup: none of these living species has DNA")
+    LT = root_on(LT, og); (W / "living_dna_rooted.nwk").write_text(nwk(LT, True) + ";\n")
+    if set(living) - set(tips(LT)): sys.exit("--fossils free: living species without DNA are not in the genomic tree: " + ",".join(sorted(set(living) - set(tips(LT)))[:5]))
 if a.tree:
     master = parse_nwk(open(a.tree).read())
     if len(master.ch) != 2: sys.exit("--tree must be rooted (two children at the root)")
+    if FREE: print("--tree: the start tree; the tree of the living species is taken from it and stays fixed, so it must come from genomic data "
+                   "(use --living-tree, or --dna alone, otherwise)", flush=True)
 elif LT is not None:
-    # start tree: each fossil where the characters put it by maximum likelihood (IQ-TREE, morphology only), the tree of the living
-    # species fixed (-g); fossils then move during the run
+    # start tree: the genomic tree (fixed during the run) plus each fossil with characters where a morphology-only ML tree puts it
+    # (IQ-TREE on the taxa with characters, their living species constrained to the genomic tree); fossils then move during the run
     if not a.outgroup and len(LT.ch) != 2: sys.exit("--living-tree is unrooted: give --outgroup")
-    names = sorted(data_t)
-    mseq = {k: (mor[k] if k in mor else "?" * len(next(iter(mor.values())))) for k in names}
-    L0 = len(next(iter(mseq.values()))); var = [j for j in range(L0) if len({mseq[k][j] for k in names} - MISSING) > 1]
-    mseq = {k: "".join(v[j] for j in var) for k, v in mseq.items()}
-    write_morph_nexus(W / "start_morph.nex", mseq, names)
+    if a.outgroup and len(LT.ch) != 2: LT = root_on(LT, [t for t in a.outgroup.split(",") if t in set(tips(LT))])
+    mt_ = sorted(t for t in mor_t if t in taxa); Lm0 = len(next(iter(mor.values())))
+    var = [j for j in range(Lm0) if len({mor[k][j] for k in mt_} - MISSING) > 1]
+    mseq = {k: "".join(mor[k][j] for j in var) for k in mt_}
+    write_morph_nexus(W / "start_morph.nex", mseq, mt_)
+    lvm = [t for t in tips(LT) if t in set(mt_)]
     def un(n): return n.name if not n.ch else "(" + ",".join(un(c) for c in n.ch) + ")"
-    (W / "start_backbone.nwk").write_text(un(LT) + ";\n")
+    bb = copy_prune(LT, set(lvm)); gopt = []
+    if bb is not None and len(lvm) >= 4: (W / "start_backbone.nwk").write_text(un(bb) + ";\n"); gopt = ["-g", str(W / "start_backbone.nwk")]
     mm = a.morph_model.replace("+ASC", "")
     if {c for v in mseq.values() for c in v if c not in MISSING} <= set("01"): mm = mm.replace("MK", "JC2")
-    og = (a.outgroup or sorted(tips(LT.ch[0]))[0]).split(",")[0]
-    print("start tree: fossils placed by their characters (IQ-TREE, tree of living species fixed) ...", flush=True)
-    iq(["-s", str(W / "start_morph.nex"), "-st", "MORPH", "-m", mm, "-g", str(W / "start_backbone.nwk"), "-pre", str(W / "start"), "-seed", str(a.seed),
-        "-nt", str(a.threads), "-redo", "-quiet", "-fast"], W / "start.err")
-    master = root_on(parse_nwk(open(W / "start.treefile").read()), (a.outgroup.split(",") if a.outgroup else sorted(tips(LT.ch[0]))))
+    print("start tree: fossils placed by their characters (IQ-TREE, morphology only, living species on the genomic tree) ...", flush=True)
+    iq(["-s", str(W / "start_morph.nex"), "-st", "MORPH", "-m", mm, "-pre", str(W / "start"), "-seed", str(a.seed),
+        "-nt", str(a.threads), "-redo", "-quiet", "-fast"] + gopt, W / "start.err")
+    mtree = parse_nwk(open(W / "start.treefile").read())
+    side = min((set(tips(c)) for c in LT.ch), key=len) & set(lvm)
+    if side and side != set(lvm): mtree = root_on(mtree, sorted(side))
+    master = copy_prune(LT, set(tips(LT)))
+    for x in nodes_post(mtree):
+        if x.ch or x.name in set(tips(LT)) or x.name not in fossils: continue
+        u = x
+        while u.par is not None and not (set(tips(u.par)) - set(tips(u))) & set(lvm): u = u.par
+        S = ((set(tips(u.par)) - set(tips(u))) & set(lvm)) if u.par is not None else set(lvm)
+        tgt = next(y for y in nodes_post(master) if S <= set(tips(y)))
+        p = Node(); g = Node(x.name); g.par = p
+        if tgt.par is None: p.ch = [tgt, g]; tgt.par = p; master = p
+        else: q = tgt.par; q.ch[q.ch.index(tgt)] = p; p.par = q; p.ch = [tgt, g]; tgt.par = p
     (W / "start_rooted.nwk").write_text(nwk(master) + ";\n")
 else:
     if not a.outgroup: sys.exit("give --tree or --outgroup")
@@ -506,7 +540,7 @@ def tree_block(taxa_b):
 blocks = {}
 dna_block_t = sorted(t for t in dna_t if t in anchors_all)
 mor_block_t = sorted(t for t in mor_t if t in anchors_all)
-if dna_block_t: blocks["dna"] = tree_block(dna_block_t) if LT is not None else block("dna", dna, dna_block_t, parts, a.dna_model, False)
+if dna_block_t: blocks["dna"] = tree_block(dna_block_t) if a.living_boot else block("dna", dna, dna_block_t, parts, a.dna_model, False)
 if FREE:   # no morphology block: fFBD reads the characters on the morphology tree it rebuilds after each move
     mnames = sorted(t for t in mor_t if t in mt); L0 = len(next(iter(mor.values())))
     MORPH_VAR[:] = [j for j in range(L0) if len({mor[k][j] for k in mnames} - MISSING) > 1]
