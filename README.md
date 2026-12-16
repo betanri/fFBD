@@ -2,7 +2,7 @@
 
 A fast Bayesian program that dates phylogenies with fossils, using the **fossilized birth-death (FBD)** process. It is built for trees of hundreds to thousands of species, where standard FBD programs are too slow. Like ASTRAL for species trees and like fast node-dating methods, it works in two steps: the DNA is summarized once as a phylogram, and the dates come from that summary, here under a Bayesian FBD model ([The idea](#the-idea)).
 
-> **Status: research software, not yet published.** The math and the sampling have passed strict tests. On simulated DNA, dates from a phylogram held the true ages nearly as often as dates from exact branch lengths; the comparison with full-DNA FBD on published data sets is running. On simulated trees fFBD dated nodes more accurately than seven other phylogram-based dating methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and more accurately than MCMCtree and MrBayes run on the DNA. In a few conditions another method did as well or slightly better ([details](#when-other-methods-did-as-well-or-better)). An experimental tip-dating mode dates fossils that have morphological characters as tips, from one phylogram for the DNA and one for the morphology ([Tip dating](#tip-dating-experimental-fossils-with-morphological-characters)). See [Does it work? Short answers](#does-it-work-short-answers) and [Validation](#validation-how-ffbd-was-tested) before using results.
+> **Status: research software, not yet published.** The math and the sampling have passed strict tests. On simulated DNA, dates from a phylogram held the true ages nearly as often as dates from exact branch lengths; the comparison with full-DNA FBD on published data sets is running. On simulated trees fFBD dated nodes more accurately than seven other phylogram-based dating methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and more accurately than MCMCtree and MrBayes run on the DNA. In a few conditions another method did as well or slightly better ([details](#when-other-methods-did-as-well-or-better)). An experimental tip-dating mode dates fossils that have morphological characters as tips: you give the genomic tree of the living species and a morphological matrix (not a total-evidence matrix), and fFBD reads the characters and moves the fossils on the fixed tree ([Tip dating](#tip-dating-experimental-fossils-with-morphological-characters)). See [Does it work? Short answers](#does-it-work-short-answers) and [Validation](#validation-how-ffbd-was-tested) before using results.
 
 ## Contents
 
@@ -127,7 +127,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | | **Does the rate diffusion model work for dating?** | |
 | 9 | Does the rate diffusion model change the dates or the fossil placements? | **No.** On 60 simulated trees, dates and fossil placements were as accurate as with constant rates or independent intervals, and marginal likelihood picked diffusion where speciation truly changed. Using it to test the rise and fall of clades is on [its own page](RISE_AND_FALL.md). |
 | | **Tip dating (experimental): can fossils with characters be dated as tips?** | |
-| 10 | Does tip dating from two phylograms give the ages of full total-evidence FBD? | **Yes on the bears and on simulations, when the fossils are placed right.** Bears: living-clade ages 0.7 Ma from RevBayes on average. 10 simulated data sets: the true ages fall inside the 95% intervals 91% of the time, mean error 1.0 Ma (RevBayes on the same sets, interim: 98%, 0.8 Ma). Tetraodontiformes (interim): crown 102 Ma against the published 104 Ma with published fossil placements, 129 Ma with those of the combined tree. fFBD keeps each fossil where the given tree puts it, so check the placements first. |
+| 10 | Does tip dating give the ages of full total-evidence FBD? | **Yes on simulations and on the bears.** fFBD reads the characters and moves the fossils on the fixed tree of the living species. 10 simulated data sets: the true ages fall inside the 95% intervals 96% of the time, mean error 0.95 Ma, as RevBayes total-evidence FBD on the same sets (96.5%, 0.95 Ma); the two programs' ages are 0.17 Ma apart on average, and they put the fossils in the same places. Bears (software check): 0.19 Ma from RevBayes. Published data sets on their genomic trees: running. |
 
 [Validation](#validation-how-ffbd-was-tested), below, takes the questions one at a time, with the plots. It also lists what the validation does **not** show: that the dates of real clades are true, that the clock is right, or that the topology is right.
 
@@ -364,7 +364,7 @@ Options go on the command line after `ffbd run INPUT`. A normal dating run needs
 | `--rate-diffusion lambda,mu` | Speciation and/or extinction change smoothly from one interval to the next, with a diffusion parameter estimated from the data (Rate diffusion through time, below) |
 | `--heated K` | Run K heated copies of the chain and log the cold one, for posteriors with several peaks (Heated chains, below) |
 | `--timescale-move` | Off by default. Adds two moves that stretch or shrink the time scale of the whole tree, or of one clade, with the rates changed the other way. Use it on trees with few, wide calibrations, where chains otherwise stay near their starting ages (Time-scale moves, below) |
-| `--morph-clock strict\|ln\|igr` | **Tip dating (experimental).** The clock of the morphological characters (default `strict`). The input comes from `scripts/ffbd_tipdate.py` ([Tip dating](TIP_DATING.md)). Check where the combined tree puts each fossil before dating: fFBD keeps placed fossils where that tree has them |
+| `--morph-clock strict\|ln\|igr` | **Tip dating (experimental).** The clock of the morphological characters (default `strict`). The input comes from `scripts/ffbd_tipdate.py` ([Tip dating](TIP_DATING.md)) |
 | `--check` | Check internal consistency while running (slow) |
 | `--rb-sa-move` | **Testing only; never use for dating.** Imitates the RevBayes sampled-ancestor move `mvCollapseExpandFossilBranch` (validation test 3b). That move is not reversible when fossils have age ranges: it can accept a collapse whose reverse expansion is impossible, so it samples the wrong posterior. The default move is exact |
 
@@ -411,27 +411,34 @@ A proposal is rejected if it would cross a fossil age, a node bound or the root 
 
 ## Tip dating (experimental): fossils with morphological characters
 
-In the standard mode a fossil has an age but no characters, and a clade constraint says where it sits. In tip-dating mode fossils scored for morphological characters come in as tips with their own branch lengths, as in total-evidence ("tip-dated") FBD. fFBD still replaces the data with phylograms: one for the DNA (living species, and fossils with ancient DNA) and one for the morphology (fossils and the living species that were scored), each with bootstrap standard errors. The two blocks have their own clocks, and fossils can be sampled ancestors. Design, model and limits: [TIP_DATING.md](TIP_DATING.md).
+In the standard mode a fossil has an age but no characters, and a clade constraint says where it sits. In tip-dating mode fossils scored for morphological characters come in as tips with their own branches, as in total-evidence ("tip-dated") FBD. Design, model and limits: [TIP_DATING.md](TIP_DATING.md).
 
-**Run it.** `scripts/ffbd_tipdate.py` builds the input from the combined matrix (it runs IQ-TREE for the topology, the branch lengths and the bootstraps); `ffbd run` dates it:
+**What you give.** Unlike other tip-dating programs, fFBD does not take a total-evidence matrix. You give two separate inputs:
+
+- **the tree of the living species from genomic data**: a phylogram with bootstrap trees, or a topology plus the alignment, or the alignment alone (fFBD's script then estimates the tree from the DNA only). It stays fixed during the run;
+- **a morphological matrix**: the fossils and some living species.
+
+fFBD reads the characters at every step (the exact Mk likelihood, as RevBayes) and moves each fossil on the fixed tree: where a fossil sits comes from its characters and the FBD prior together. Clade constraints (optional) keep unstable fossils, for example those with much missing data, inside a clade. Date several genomic trees to include the uncertainty of the living species' topology.
+
+**Run it.** `scripts/ffbd_tipdate.py` builds the input; `ffbd run` dates it:
 
 ```
-python3 scripts/ffbd_tipdate.py --taxa taxa.tsv --dna dna.fasta --dna-parts dna_parts.nex --morph morph.nex \
-        --outgroup OUT1,OUT2 --cond origin --origin-prior 37 55 --rho 1 --reps 100 --out input.txt --work work
-./ffbd run input.txt --prefix runs/td_r1 --clock exp --morph-clock strict --seed 1 --log-fossils
+python3 scripts/ffbd_tipdate.py --taxa taxa.tsv --morph morph.nex --living-tree genomic.nwk --living-boot boot.nwk \
+        --outgroup OUT1 --constraints clades.tsv --cond root --root-prior uniform 55.8 64 --rho 0.9 --out input.txt --work work
+./ffbd run input.txt --prefix runs/td_r1 --clock igr --morph-clock igr --seed 1 --log-fossils
 ```
 
-A ready input for the bears is `examples/bears_tipdate_profile.txt` (cytb + 62 characters, 14 fossils; about 20 s).
+A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). The bears are a software check only: their only DNA is cytb, one mitochondrial gene (saturation; no nuclear DNA), so their tree of living species is not a genomic tree.
 
 | Option | What it does |
 |---|---|
-| `ffbd_tipdate.py --morph-likelihood profile\|normal` | How the morphology enters: the exact likelihood of each edge on a grid of lengths (`profile`, default since 15 December 2026), or one Normal term per edge as for DNA (`normal`; ages too old at deep nodes on simulations) |
-| `ffbd_tipdate.py --tree ROOTED.nwk` | Use a rooted topology with checked fossil positions (for example published placements) instead of the combined maximum-likelihood tree |
-| `ffbd_tipdate.py --release-below S` | Fossils whose position has support below S are taken out of the morphology block and placed by a clade constraint, and fFBD moves them |
+| `ffbd_tipdate.py --living-tree T.nwk --living-boot B.nwk` | The genomic phylogram of the living species and its bootstrap trees (the error of each edge is the SD of its length) |
+| `ffbd_tipdate.py --living-tree T.nwk --dna D --dna-parts P.nex` | A genomic topology; branch lengths and bootstrap errors from the alignment (gene x codon-position partitions) |
+| `ffbd_tipdate.py --dna D --dna-parts P.nex --outgroup O` | The maximum-likelihood tree of the DNA alone (IQ-TREE), never a combined DNA + morphology tree |
+| `ffbd_tipdate.py --constraints C.tsv` | Clades (name, comma-separated taxa) that keep fossils inside them |
+| `ffbd_tipdate.py --fossils placed` | The first design: fossils fixed where a combined DNA + morphology tree puts them; with `--morph-likelihood profile\|normal` the characters are not read during the run. Faster; use only when run time is the bottleneck, and check the placements first |
 | `ffbd run --morph-clock strict\|ln\|igr` | The clock of the morphological characters |
 | `ffbd run --log-fossils` | Logs each fossil's age and whether it is a sampled ancestor |
-
-**Check the fossil placements first.** fFBD keeps each fossil with characters where the combined tree puts it (`work/fossil_placement.tsv`). On a test set of about 80 living species and 32 Eocene to Miocene fossils, that tree put Eocene fossils inside living genera and fFBD dated a pair of living species at 35 Ma instead of about 2 Ma; on the Tetraodontiformes it made the crown 129 Ma, against 102 Ma with published placements (Troyer et al. 2022: 104 Ma). Give checked placements with `--tree`, or release weakly placed fossils with `--release-below`.
 
 **Tested so far:** see [question 10](#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental) of the validation.
 
@@ -878,29 +885,31 @@ Two harder tests followed:
 
 ### 10. Does tip dating give the ages of full total-evidence FBD? Fossils with morphological characters as tips (experimental)
 
-**In short.** Yes on the bears and on simulated data, when the fossils are placed right. On published data (Tetraodontiformes, interim) fFBD gives the published ages with published fossil placements; with the placements of the combined maximum-likelihood tree, several crowns come out far too old.
+**In short.** Yes on simulated data and on the bears. fFBD reads the characters and moves the fossils on the fixed tree of the living species, and gives the ages and the fossil places of full total-evidence FBD (RevBayes). Published data sets dated on their genomic trees are running.
 
-**Why it matters.** In [tip-dating mode](#tip-dating-experimental-fossils-with-morphological-characters) fossils scored for morphological characters are tips, and fFBD replaces the combined matrix with two phylograms, one for the DNA and one for the morphology ([TIP_DATING.md](TIP_DATING.md)). Morphological matrices are small, so their branch lengths are uncertain. And fFBD keeps each fossil where the given tree places it, while full total-evidence FBD moves it. Both shortcuts have to be checked against the full analysis.
+**Why it matters.** In [tip-dating mode](#tip-dating-experimental-fossils-with-morphological-characters) fossils scored for morphological characters are tips. fFBD keeps the shortcut of the standard mode for the living species (a genomic phylogram, fixed) and reads the characters exactly for the fossils, which move ([TIP_DATING.md](TIP_DATING.md)). Full total-evidence FBD reads the whole alignment and moves every taxon. The two have to give the same ages when the tree of the living species is right.
 
-**How it was tested.** *Combined matrix (DNA + morphology) against two phylograms.*
+**How it was tested.**
 
-- **10a. Bears.** RevBayes total-evidence FBD on the tutorial matrix (cytb + 62 characters, 14 fossils); fFBD on the two phylograms of the same matrix, same model.
-- **10b. Simulated data, known true ages.** 10 data sets of 22 to 39 living species and 8 to 22 fossils (1,500 bp, 80 characters), dated by fFBD and by RevBayes.
-- **10c. Published data: Tetraodontiformes (interim).** The Bannikov et al. (2017) matrix (96 living species, 37 fossils, 210 characters), dated with three sources of fossil placements, against the published ages of Troyer et al. (2022). Not like for like: Troyer et al. used a larger matrix.
-- **10d. The same matrix, reduced, against RevBayes (running).** 30 living species, all 37 fossils, 744 bp.
+- **10a. The morphology likelihood.** fFBD's log-likelihood of the characters against RevBayes' at the same tree and parameters; and the posterior probability of each place of a moving fossil, on a tree of 4 living species, against the exact value from numerical integration.
+- **10b. Simulated data, known true ages.** 10 data sets of 22 to 39 living species and 8 to 22 fossils (1,500 bp, 80 characters). fFBD gets the true tree of the living species, as a genomic tree; RevBayes gets the same fixed tree and the full alignment and matrix. In both, the fossils move.
+- **10c. Bears (software check).** RevBayes total-evidence tutorial data (cytb + 62 characters, 14 fossils), same model and same fixed tree of living species in both programs. A software check only: their only DNA is cytb, one mitochondrial gene, so the tree is not a genomic tree.
+- **10d. Published data: Tetraodontiformes (running).** The Bannikov et al. (2017) matrix, reduced to 30 living species and all 37 fossils, against RevBayes; and the full matrix on the genomic tree of Troyer et al. (2022).
 
 **Answer.**
 
-- **10a.** The median ages of the 7 clades of living bears are on average 0.7 Ma from RevBayes, and 6 of 7 RevBayes medians fall inside fFBD's 95% intervals. fFBD took under a minute, RevBayes about 2.5 h per chain.
-- **10b.** 91% of the true ages fall inside fFBD's 95% intervals, mean error 1.0 Ma; the crown of the living species is inside the interval in 9 of 10 sets. RevBayes on the same sets (interim, 6 sets): 98%, 0.8 Ma. fFBD calls 84% of the true sampled ancestors right.
-- **10c.** With the fossils at the majority placements of Troyer et al.'s 500 posterior trees: crown 102 Ma (95% HPD 93-112) against their 104 Ma (92-144), and the 95% intervals of all 12 groups compared overlap theirs. With the placements of the combined maximum-likelihood tree: crown 129 Ma, and Diodontidae 52 against 21 Ma, because that tree nests Eocene fossils inside living crowns. Their single MCC tree does the same (crown 130 Ma).
-- **10d.** [pending]
+- **10a.** The log-likelihoods are equal (bears -458.2006 in both; a Tetraodontiformes matrix with 9 states and ambiguous cells, -3844.926 in both). The places of the moving fossil match the exact values, all within 1.4 standard errors.
+- **10b.** 96% of the true ages fall inside fFBD's 95% intervals, mean error 0.95 Ma; RevBayes on the same sets: 96.5%, 0.95 Ma. The crown of the living species is inside the interval in 10 of 10 sets in both. The fFBD and RevBayes medians are 0.17 Ma apart on average (median 0.05 Ma), and every RevBayes median is inside fFBD's interval. The probability that a fossil sits in its true place is 0.63 in fFBD and 0.64 in RevBayes; the probability that it is a sampled ancestor differs by 0.02 on average.
+- **10c.** The median ages of the 7 clades of living bears are 0.19 Ma from RevBayes on average (at most 0.63 Ma), and all RevBayes medians are inside fFBD's intervals. fFBD takes about 30 s per chain, RevBayes about 2.5 h.
+- **10d.** [running]
+
+**The first design, kept as an option.** Before 16 December 2026 fFBD kept each fossil where a combined DNA + morphology tree put it (`--fossils placed`). On the same simulations that gave 91% coverage and crowns 1.4 Ma too old on average, and on published data wrong placements made crowns far too old (Tetraodontiformes: 129 Ma with the combined tree's placements, 102 Ma with published ones; Troyer et al. 2022: 104 Ma). It stays as an option for very large matrices, where run time is the bottleneck.
 
 ![fFBD tip dating, test 10](validation/tipdate_validation.png)
 
-*Test 10.* A: bears, fFBD (vertical) against RevBayes total-evidence FBD on the same matrix and model (horizontal), with the Normal morphology term and with the exact morphology likelihood (the default). B: 10 simulated data sets, fFBD medians against the true ages of all 278 clades of living species; circles and crosses mark the crown of the living species. C: Tetraodontiformes (interim), crown ages from the Bannikov et al. (2017) matrix with three sources of fossil placements, against Troyer et al. (2022). Details: [VALIDATION.md](VALIDATION.md#10-tip-dating-against-full-total-evidence-fbd-experimental).
+*Test 10.* A: bears (software check), fFBD with fossils moving (default) and placed (first design) against RevBayes total-evidence FBD on the same data, model and fixed tree of living species. B: 10 simulated data sets, fFBD (fossils moving) and RevBayes medians against the true ages of all 288 clades of living species; circles mark the crown of the living species. C: Tetraodontiformes with the first design (fossils placed), crown ages with three sources of fossil placements, against Troyer et al. (2022); the default on the genomic tree is running. Details: [VALIDATION.md](VALIDATION.md#10-tip-dating-against-full-total-evidence-fbd-experimental).
 
-**Limits of this test.** fFBD does not move fossils with characters: the ages are only as good as the placements, so check `fossil_placement.tsv` or give checked placements (`--tree`, `--release-below`). The 95% intervals are a little narrow (91% coverage on simulations). There is one published data set so far, and the RevBayes reference runs of 10b and 10d are still running; until they finish the mode stays experimental.
+**Limits of this test.** fFBD does not move the living species: their tree must come from genomic data, and its uncertainty is carried by dating several trees. The simulations give fFBD the true tree of the living species. The published data sets are still running; until they finish the mode stays experimental.
 
 ## What the tests prove, and what they do not
 
@@ -923,7 +932,7 @@ In short: the tests show that fFBD does the FBD calculation correctly, that the 
 - **Very young nodes are accurate.** Nodes under about 5 Ma tend to come out about 1 Myr too old. Part of this comes from the model and priors, so it is not specific to the phylogram; the rest comes from unpartitioned branch lengths and mostly goes away with partitioning (test 7f).
 - **The topology is right.** Each run dates one tree of living species. Topological uncertainty is covered by dating several trees ([Tree uncertainty](#tree-uncertainty)).
 - **fFBD beats these methods on real data.** Questions 5 and 6 use simulated fossil records that follow fFBD's own model. Real fossil records are patchier, and node dating with well-chosen maximum ages was not tested.
-- **Tip dating places fossils.** fFBD keeps each fossil with characters where the given tree puts it; wrong placements give wrong ages (question 10).
+- **Tip dating fixes the living species.** fFBD moves the fossils with characters but not the living species: their tree must come from genomic data (question 10).
 - **fFBD copes with poor fossils whatever the root.** When the fossils are much younger than their nodes and the root's minimum is too, fFBD comes out too young (test 5h).
 
 ## Why fFBD may give better dates than full-DNA FBD on real data
@@ -970,7 +979,7 @@ What fFBD does not do, or does only with care:
 - With rate shifts, the number of shifts is chosen by marginal likelihood across runs, not estimated within one run (no reversible jump). On large trees, estimated shift times can have several peaks; check them with two seeds, and use heated chains if the seeds disagree. There are no mass extinctions or extra sampling at the shifts. On small trees (30 to 120 living species), two shifts are rarely detected (test 2d in [VALIDATION.md](VALIDATION.md)).
 - Rate diffusion works on a fixed grid of shift times, and all lineages alive at one time share the same rates. What it can and cannot tell about the rise and fall of clades is on [its own page](RISE_AND_FALL.md).
 - The result depends on the quality of the branch lengths and their standard errors.
-- Tip dating (experimental) keeps each fossil with characters where the combined maximum-likelihood tree puts it; it does not move it as full total-evidence FBD does. Check the placements, or give checked ones (`--tree`, `--release-below`). Its 95% intervals are a little narrow (91% coverage on simulations).
+- Tip dating (experimental) moves the fossils with characters on a fixed tree of the living species: give a tree from genomic data, and date several to include its uncertainty. The placed-fossil option (`--fossils placed`) keeps fossils where a combined tree puts them; check those placements.
 - With few, wide calibrations the default moves can stay near the starting ages for billions of proposals. Use `--timescale-move` there, and start chains from different root ages. In such data sets the time scale comes mostly from the priors, and the answer can be far from the truth even when the chains agree (test 8f): run with `--no-data` too, and if the dates barely move from the prior, the fossils and phylogram are not setting them.
 
 ## How to rerun each test: scripts and result files

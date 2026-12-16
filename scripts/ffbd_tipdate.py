@@ -1,18 +1,29 @@
 #!/usr/bin/env python3
-"""Build an fFBD tip-dating input (TIP_DATING.md) from a combined matrix: DNA (living species, and fossils with ancient DNA) plus
-morphology (fossils and living species).
+"""Build an fFBD tip-dating input (TIP_DATING.md).
 
-  ffbd_tipdate.py --taxa TAXA.tsv --dna DNA --morph MORPH --out INPUT.txt --work DIR
-                  [--dna-parts PARTS.nex] [--dna-model GTR+G4] [--morph-model MK+ASC+G4]
-                  [--tree ROOTED.nwk | --outgroup T1,T2,... [--topology-constraint C.nwk]]
-                  [--release-below 70] [--constraints CLADES.tsv] [--name-clades CLADES.tsv]
+Default (--fossils free): you give the tree of the living species from genomic data and a morphological matrix (fossils and
+some living species). Not a total-evidence matrix: the DNA and the morphology are separate inputs.
+
+  ffbd_tipdate.py --taxa TAXA.tsv --morph MORPH --out INPUT.txt --work DIR
+                  ( --living-tree GENOMIC.nwk --living-boot BOOT.nwk        the genomic phylogram and its bootstrap trees
+                  | --living-tree GENOMIC.nwk --dna DNA [--dna-parts P.nex]  its topology, lengths from the alignment
+                  | --dna DNA [--dna-parts P.nex] --outgroup T1,T2,... )     ML tree of the DNA alone (IQ-TREE)
+                  [--constraints CLADES.tsv] [--morph-states K]
                   [--cond origin --origin-prior MIN MAX | --cond root --root-prior uniform MIN MAX]
-                  [--rho 1] [--reps 100] [--threads 4] [--iqtree iqtree3] [--seed 1] [--same-length]
+                  [--rho 1] [--reps 100] [--threads 4] [--iqtree iqtree3] [--seed 1]
+
+The tree of the living species stays fixed. fFBD reads the characters (exact Mk likelihood) and moves each fossil with
+characters during the run, within the clades of --constraints (name, comma-separated taxa; use them for fossils with much
+missing data). Date several genomic trees to include the uncertainty of the living species' topology.
+
+Option (--fossils placed): the first design, from a combined matrix: fossils fixed where the total-evidence ML tree puts them
+(--tree, --topology-constraint, --release-below); with --morph-likelihood profile or normal it does not read the characters
+during the run. Use it only when run time is the bottleneck.
 
 TAXA.tsv: taxon, min_age, max_age (living species: 0 0). DNA, MORPH: FASTA, PHYLIP or NEXUS (polymorphic morphological cells become ?).
 PARTS.nex: NEXUS charsets on the DNA columns (gene x codon position), as for IQ-TREE -p. Without it the DNA is one partition.
 
-Steps (each writes its files to --work):
+Steps of --fossils placed (each writes its files to --work):
  1. Topology. --tree gives the rooted total-evidence topology. Otherwise IQ-TREE estimates it from the combined matrix (DNA partitions
     + morphology, -B 1000), rooted on --outgroup. Support values (UFBoot) are read from the tree's node labels.
  2. Fossils. A fossil with characters is "placed" (fixed where the tree puts it; it may still be a sampled ancestor). With
@@ -251,8 +262,10 @@ dna_t = {k for k, v in dna.items() if has_data(v)}
 LT = None
 if a.living_tree:   # the tree of the living species from genomic data
     LT = parse_nwk(open(a.living_tree).read())
-    if set(tips(LT)) - set(living): sys.exit("--living-tree has taxa that are not living species in --taxa: " + ",".join(sorted(set(tips(LT)) - set(living))[:5]))
-    if a.living_boot: dna_t = set(tips(LT))   # the phylogram stands for their DNA
+    if set(tips(LT)) - set(taxa): sys.exit("--living-tree has taxa that are not in --taxa: " + ",".join(sorted(set(tips(LT)) - set(taxa))[:5]))
+    if a.living_boot: dna_t = set(tips(LT))   # the phylogram stands for their DNA (living species, and fossils with ancient DNA)
+    elif (dna_t & set(fossils)) - set(tips(LT)):
+        sys.exit("fossils with DNA must be in --living-tree: " + ",".join(sorted((dna_t & set(fossils)) - set(tips(LT)))[:5]))
 mor_t = {k for k, v in mor.items() if has_data(v)}
 data_t = dna_t | mor_t
 nodata_f = [f for f in fossils if f not in data_t]
