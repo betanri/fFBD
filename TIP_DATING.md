@@ -1,7 +1,7 @@
 # Tip dating in fFBD: design note
 
 Status: **experimental (December 2026)**: tested on the bears (against RevBayes total-evidence FBD) and on 10 simulated data
-sets with known ages (VALIDATION.md, test 4e); the Tetraodontiformes (published data) are running.
+sets with known ages (VALIDATION.md, test 4e); Tetraodontiformes (published data) interim. Figure: [Validation](#validation).
 
 Before dating, check where the combined maximum-likelihood tree puts each fossil (`fossil_placement.tsv` in the work folder).
 fFBD keeps placed fossils where that tree has them, and a fossil wrongly nested inside a living genus makes that genus as old as
@@ -175,6 +175,8 @@ total-evidence FBD gives 98% on the same sets). A profile in which the neighbour
 ## Validation
 
 See VALIDATION.md, test 4e.
+
+![fFBD tip dating, test 4e](validation/tipdate_validation.png)
 
 - **Bears** (same matrix, same model as RevBayes total-evidence FBD): the median ages of the 7 clades of living bears are on
   average 0.7 Ma from RevBayes with the exact curves (0.6 Ma with the Normal term), and fFBD takes under a minute against
