@@ -919,7 +919,7 @@ Numbers: [`validation/t7a_interim.txt`](validation/t7a_interim.txt).
 
 Bold: best-fitting clock (test 7c; on the bears three clocks tie). Ages in Ma, posterior medians; the two chains agree within 0.8 to 4.4% at every node.
 
-**Answer.** The clock matters when fossils are few. On the vipers it moved the root by almost 30 Myr, and the best-fitting clock was not the one that best matched the published tree. On the cetaceans, with hundreds of fossils, it moved no node by more than 0.6 Myr. On the bears the crown hardly moved but young nodes changed by up to 46%. So choose the clock by fit (test 7c), above all when fossils are few. Numbers: `validation/clock_rho_published.txt`.
+**Answer.** The clock matters when fossils are few. On the vipers it moved the root by almost 30 Myr, and the best-fitting clock was not the one that best matched the published tree. On the cetaceans, with hundreds of fossils, the crown and the origin moved by at most 0.6 Myr. On the bears the crown hardly moved but young nodes changed by up to 46%. So choose the clock by fit (test 7c), above all when fossils are few. Numbers: `validation/clock_rho_published.txt`.
 
 ### 7c. Clock models by marginal likelihood
 
