@@ -233,4 +233,7 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
 - **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.19 Ma from RevBayes with the same fixed tree of
   living species, at most 0.63 Ma.
 
-Open points: the reduced Tetraodontiformes against RevBayes (running), and published data sets dated on their genomic trees.
+- **Acanthuriformes** (published data, Santaquiteria et al. 2026; DNA-only tree): the 95% intervals overlap the published MrBayes
+  analysis for 79 of 80 clades; fFBD is 3.3 Ma younger on average (test 10e).
+
+Open points: the reduced Tetraodontiformes against RevBayes (running), and the Tetraodontiformes on their genomic tree.

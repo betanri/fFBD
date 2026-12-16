@@ -127,7 +127,7 @@ fFBD is new code, and it replaces the DNA with a phylogram. Both need to earn tr
 | | **Does the rate diffusion model work for dating?** | |
 | 9 | Does the rate diffusion model change the dates or the fossil placements? | **No.** On 60 simulated trees, dates and fossil placements were as accurate as with constant rates or independent intervals, and marginal likelihood picked diffusion where speciation truly changed. Using it to test the rise and fall of clades is on [its own page](RISE_AND_FALL.md). |
 | | **Tip dating (experimental): can fossils with characters be dated as tips?** | |
-| 10 | Does tip dating give the ages of full total-evidence FBD? | **Yes on simulations and on the bears.** fFBD reads the characters and moves the fossils on the fixed tree of the living species. 10 simulated data sets: the true ages fall inside the 95% intervals 96% of the time, mean error 0.95 Ma, as RevBayes total-evidence FBD on the same sets (96.5%, 0.95 Ma); the two programs' ages are 0.17 Ma apart on average, and they put the fossils in the same places. Bears (software check): 0.19 Ma from RevBayes. Published data sets on their genomic trees: running. |
+| 10 | Does tip dating give the ages of full total-evidence FBD? | **Yes on simulations and on the bears.** fFBD reads the characters and moves the fossils on the fixed tree of the living species. 10 simulated data sets: the true ages fall inside the 95% intervals 96% of the time, mean error 0.95 Ma, as RevBayes total-evidence FBD on the same sets (96.5%, 0.95 Ma); the two programs' ages are 0.17 Ma apart on average, and they put the fossils in the same places. Bears (software check): 0.19 Ma from RevBayes. Acanthuriformes (published): 95% intervals overlap MrBayes for 79 of 80 clades. Tetraodontiformes: running. |
 
 [Validation](#validation-how-ffbd-was-tested), below, takes the questions one at a time, with the plots. It also lists what the validation does **not** show: that the dates of real clades are true, that the clock is right, or that the topology is right.
 
@@ -885,7 +885,7 @@ Two harder tests followed:
 
 ### 10. Does tip dating give the ages of full total-evidence FBD? Fossils with morphological characters as tips (experimental)
 
-**In short.** Yes on simulated data and on the bears. fFBD reads the characters and moves the fossils on the fixed tree of the living species, and gives the ages and the fossil places of full total-evidence FBD (RevBayes). Published data sets dated on their genomic trees are running.
+**In short.** Yes on simulated data and on the bears. fFBD reads the characters and moves the fossils on the fixed tree of the living species, and gives the ages and the fossil places of full total-evidence FBD (RevBayes). On published Acanthuriformes data its ages overlap the published MrBayes ages for 79 of 80 clades; Tetraodontiformes is running.
 
 **Why it matters.** In [tip-dating mode](#tip-dating-experimental-fossils-with-morphological-characters) fossils scored for morphological characters are tips. fFBD keeps the shortcut of the standard mode for the living species (a genomic phylogram, fixed) and reads the characters exactly for the fossils, which move ([TIP_DATING.md](TIP_DATING.md)). Full total-evidence FBD reads the whole alignment and moves every taxon. The two have to give the same ages when the tree of the living species is right.
 
@@ -895,6 +895,7 @@ Two harder tests followed:
 - **10b. Simulated data, known true ages.** 10 data sets of 22 to 39 living species and 8 to 22 fossils (1,500 bp, 80 characters). fFBD gets the true tree of the living species, as a genomic tree; RevBayes gets the same fixed tree and the full alignment and matrix. In both, the fossils move.
 - **10c. Bears (software check).** RevBayes total-evidence tutorial data (cytb + 62 characters, 14 fossils), same model and same fixed tree of living species in both programs. A software check only: their only DNA is cytb, one mitochondrial gene, so the tree is not a genomic tree.
 - **10d. Published data: Tetraodontiformes (running).** The Bannikov et al. (2017) matrix, reduced to 30 living species and all 37 fossils, against RevBayes; and the full matrix on the genomic tree of Troyer et al. (2022).
+- **10e. Published data: Acanthuriformes.** The matrix of Santaquiteria et al. (2026; 82 living species, 32 fossils, 92 kb of DNA, 107 characters), dated on the maximum-likelihood tree of the DNA alone, against their published MrBayes tip-dating analysis.
 
 **Answer.**
 
@@ -902,6 +903,7 @@ Two harder tests followed:
 - **10b.** 96% of the true ages fall inside fFBD's 95% intervals, mean error 0.95 Ma; RevBayes on the same sets: 96.5%, 0.95 Ma. The crown of the living species is inside the interval in 10 of 10 sets in both. The fFBD and RevBayes medians are 0.17 Ma apart on average (median 0.05 Ma), and every RevBayes median is inside fFBD's interval. The probability that a fossil sits in its true place is 0.63 in fFBD and 0.64 in RevBayes; the probability that it is a sampled ancestor differs by 0.02 on average.
 - **10c.** The median ages of the 7 clades of living bears are 0.19 Ma from RevBayes on average (at most 0.63 Ma), and all RevBayes medians are inside fFBD's intervals. fFBD takes about 30 s per chain, RevBayes about 2.5 h.
 - **10d.** [running]
+- **10e.** The 95% intervals overlap for 79 of 80 clades, and the root is 63.9 Ma in both; fFBD is younger by 3.3 Ma on average. The largest difference is crown Acanthurinae (34 against 47 Ma): MrBayes puts an Eocene fossil (Caprovesposus, 40 Ma) inside that crown in 94% of its trees, fFBD in under 10%. Not like for like: MrBayes estimates the whole topology from DNA and morphology together. About 2.5 h per fFBD chain on a laptop. Figures: [time trees](validation/tipdate_acanthuriformes_timetrees.png), [clade by clade](validation/tipdate_acanthuriformes_vs_mrbayes.png).
 
 **The first design, kept as an option.** Before 16 December 2026 fFBD kept each fossil where a combined DNA + morphology tree put it (`--fossils placed`). On the same simulations that gave 91% coverage and crowns 1.4 Ma too old on average, and on published data wrong placements made crowns far too old (Tetraodontiformes: 129 Ma with the combined tree's placements, 102 Ma with published ones; Troyer et al. 2022: 104 Ma). It stays as an option for very large matrices, where run time is the bottleneck.
 
@@ -1056,6 +1058,7 @@ Not yet published. No license has been chosen yet, so please contact the author 
 - Ronquist F, Teslenko M, van der Mark P, et al. (2012). MrBayes 3.2: efficient Bayesian phylogenetic inference and model choice across a large model space. *Systematic Biology* 61: 539-542.
 - Saladin B, Leslie AB, Wüest RO, et al. (2017). Fossils matter: improved estimates of divergence times in *Pinus* reveal older diversification. *BMC Evolutionary Biology* 17: 95.
 - Santaquiteria A, Miller EC, Rosas-Puchuri U, Pedraza-Marrón CR, Troyer EM, Westneat MW, Carnevale G, Arcila D, Betancur-R R (2025). Colonization dynamics explain the decoupling of species richness and morphological disparity in syngnatharian fishes across oceans. *The American Naturalist* 205(3), doi:10.1086/733931.
+- Santaquiteria A, et al. (2026). Ecological and genomic signatures of the convergent evolution of planktivory in fossil and living reef fishes over deep time. *Nature Communications*.
 - Santaquiteria A, Siqueira AC, Duarte-Ribeiro E, et al. (2021). Phylogenomics and historical biogeography of seahorses, dragonets, goatfishes, and allies (Teleostei: Syngnatharia): assessing factors driving uncertainty in biogeographic inferences. *Systematic Biology* 70: 1145-1162.
 - Silvestro D, Tejedor MF, Serrano-Serrano ML, et al. (2019). Early arrival and climatically-linked geographic expansion of New World monkeys from tiny African ancestors. *Systematic Biology* 68: 78-92.
 - Šmíd J, Tolley KA (2019). Calibrating the tree of vipers under the fossilized birth-death model. *Scientific Reports* 9: 5510.

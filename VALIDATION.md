@@ -77,6 +77,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [10b. Simulated data sets with known true ages](#10b-simulated-data-sets-with-known-true-ages)
     - [10c. Tetraodontiformes: published data against published ages (interim)](#10c-tetraodontiformes-published-data-against-published-ages-interim)
     - [10d. The same matrix, reduced, against RevBayes (running)](#10d-the-same-matrix-reduced-against-revbayes-running)
+    - [10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis](#10e-acanthuriformes-published-data-on-a-dna-only-tree-against-the-published-mrbayes-analysis)
     - [Test 10 in one figure](#test-10-in-one-figure)
     - [Limits of test 10](#limits-of-test-10)
 
@@ -1420,6 +1421,40 @@ Result file: `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (12 groups; Tr
 Full total-evidence FBD in RevBayes (`scripts/te_fbd.Rev`) on a reduced version of the Bannikov et al. (2017) matrix: 30 living
 species, all 37 fossils, 744 bp, 210 characters. fFBD on the same matrix is done; the RevBayes chains are running. [pending]
 
+### 10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis
+
+Data: Santaquiteria et al. (2026), Nature Communications, "Ecological and genomic signatures of the convergent evolution of
+planktivory in fossil and living reef fishes over deep time": the matrix of their MrBayes tip-dating analysis (82 living species,
+32 fossils, 90,712 bp of exons and 1,463 bp of 12S/16S, 107 morphological characters) and their posterior trees (100 trees).
+Their exon matrix gives no gene boundaries, so the DNA is partitioned by codon position (3 parts) plus 12S/16S.
+
+fFBD, default mode: the tree of the living species is the maximum-likelihood tree of the DNA alone (IQ-TREE, partitioned, rooted
+on Luvarus), fixed; the fossils move, read from the characters, within the published clade constraints (their constraint
+joining two fossils, with no living species, is not supported and was left out; both fossils stay inside their larger
+constraints); root ~ Uniform(55.8, 64), rho = 0.94, IGR clocks for both DNA and morphology; 2 chains of 2e8 steps, about 2.5 h each
+on a laptop. Not like for like: MrBayes estimates the whole topology from DNA and morphology together, under its own models.
+
+Results (`validation/tipdate_acanthuriformes_vs_mrbayes.tsv`, 80 clades of living species found in both):
+
+- The 95% intervals overlap for 79 of 80 clades; the MrBayes median is inside fFBD's interval for 40 of 80. fFBD is younger
+  by 3.3 Ma on average (median absolute difference 2.2 Ma), and its intervals are narrower (median width ratio 0.67).
+- Root: 63.9 Ma in both (both near the upper bound of the root prior).
+- Largest difference: crown Acanthurinae (Acanthurus, Ctenochaetus, Zebrasoma, Paracanthurus, Prionurus), 33.8 Ma (95% HPD 25.9-39.3) against 47.3 (41.1-56.0). MrBayes
+  puts the Eocene fossil Caprovesposus (40 Ma) inside that crown in 94% of its trees, fFBD in under 10%.
+- Crown Naso: 6.1 Ma (4.2-37.2) against 16.3 (12.0-22.8). Neither program puts a fossil inside crown Naso, so the difference
+  comes from the DNA-only tree and clock, not from fossil placement.
+- Sampled ancestors: 3.7 fossils on average in fFBD, 5.5 in MrBayes; the probability per fossil differs by 0.07 on average.
+- The two fFBD chains agree on every age and fossil place.
+
+![Acanthuriformes, time trees](validation/tipdate_acanthuriformes_timetrees.png)
+
+*Test 10e, time trees* (`scripts/tipdate_timetree_pair.py`): the living species, fossils pruned, each tree summarized from its
+posterior (majority-rule clades, median ages, 95% HPD bars). Left: MrBayes (Santaquiteria et al. 2026). Right: fFBD.
+
+![Acanthuriformes, clade by clade](validation/tipdate_acanthuriformes_vs_mrbayes.png)
+
+*Test 10e, clade by clade* (`scripts/tipdate_acanth_figure.py`): fFBD against MrBayes, medians and 95% HPDs.
+
 ### Test 10 in one figure
 
 ![fFBD tip dating, test 10](validation/tipdate_validation.png)
@@ -1434,7 +1469,8 @@ three sources of fossil placements (10c).
   true tree of the living species.
 - The first design (`--fossils placed`) keeps each fossil where the given topology puts it; the ages are only as good as the
   placements (10c).
-- The RevBayes reference runs on 4 of the 10 simulated sets and on the reduced matrix (10d) are still running, and the
-  published data sets are being dated on their genomic trees. Until they finish, tip dating stays experimental.
+- The RevBayes reference runs on 4 of the 10 simulated sets and on the reduced matrix (10d) are still running. The published
+  comparisons (10c, 10e) are against other programs' analyses of other data treatments, not against true ages.
+  Until the runs finish, tip dating stays experimental.
 
 **Status: default checked against exact values, RevBayes and simulations (RevBayes 6 of 10 sets final); 10d running.**
