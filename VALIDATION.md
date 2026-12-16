@@ -111,7 +111,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 7f | Partitioned branch lengths, known true ages | Phylograms from simulated DNA | One model makes young nodes too old; gene x codon (or ModelFinder) partitions remove most of it |
 | 8. Large trees | 8a | Convergence on simulated trees of 1,153 and 2,478 living species | Simulated phylogram | Passed: two chains from different starts agree (0.8% at the median) |
 | | 8b | Crown, stem and daughter-stem rules | Phylogram | Passed |
-| | 8c | Speed on the same trees | Simulated phylogram | 7.0 and 6.8 million proposals per second on a laptop core; 2 to 8 times faster than UFBD per data set with a quarter of the cores (same-node rerun running) |
+| | 8c | Speed on the same trees | Simulated phylogram | 7.0 and 6.8 million proposals per second on a laptop core; 2 to 8 times faster than UFBD per data set with a quarter of the cores; on the same nodes, 12 to 48 times faster per run, 3 to 19 times scaled to UFBD's convergence rule |
 | | 8d | Automatic starting tree | Simulated phylogram | Passed: valid on both trees; same answer as from the true tree |
 | | 8e | Clades of fossils only (`regraft_clade`) | No data and simulated phylogram | Passed: simulation-based calibration in 3 settings; the clade moves between branches; same answer from different starts |
 | | 8f | 150 species, few wide calibrations, chains started young and old | Simulated phylogram | Without `--timescale-move` chains stay at their start; with it they agree (root ESS 623 to 642) |
@@ -1163,7 +1163,24 @@ Writing trees to disk costs time, and more on larger trees. With a tree every 10
 | Vipers, 13 partitions; cetaceans | not converged after 36 h (R-hat 1.04 to 1.8) | not converged after 36 h | 5 to 6 min per chain | |
 | Large tree, 1,153 living species | not converged after about 4 days (R-hat 1.13, ESS 26); second run going | | about 30 min per chain (test 8a) | |
 
-The hardware differs, so fFBD is being rerun on the same cluster nodes and data sets as UFBD, with 4 chains on 4 cores and the clocks closest to UFBD's (lognormal and autocorrelated), and its node ages checked against UFBD's stopping rule. **Running.** The published UFBD runs that have not converged stop at their 47.5-hour limit tonight.
+**Same hardware (15 December 2026).** fFBD was rerun on the same cluster nodes and data sets as UFBD, with 4 chains on 4 cores and the clocks closest to UFBD's (lognormal `ln` against UFBD's ucln; autocorrelated `acln` against gbm). Each fFBD chain ran a fixed 500 million proposals (simulations) or 2 billion (published data sets). Its node ages were then checked against UFBD's own stopping rule (R-hat at most 1.01, ESS at least 400). Results: `validation/ufbd_vs_ffbd_speed_same_hw.txt`, one row per run in `validation/ufbd_vs_ffbd_speed_same_hw_runs.tsv`, script `scripts/ufbd_speed_same_hw.py`.
+
+| Test 6b data sets, clock | UFBD, median | fFBD, median | UFBD / fFBD | fFBD meets UFBD's rule | Scaled to ESS 400: UFBD / fFBD |
+|---|---|---|---|---|---|
+| 40 sparse, lognormal | 40 min | 3.7 min | 11.7 | 15 of 40 | 6.8 (fFBD faster in 39 of 40) |
+| 40 sparse, autocorrelated | 124 min | 4.9 min | 22.9 | 1 of 40 | 3.1 (34 of 40) |
+| 40 dense, lognormal | 61 min | 2.9 min | 21.7 | 22 of 40 | 15.5 (40 of 40) |
+| 40 dense, autocorrelated | 163 min | 3.6 min | 47.7 | 2 of 40 | 19.3 (40 of 40) |
+
+- **Per run, fFBD was 12 to 48 times faster** (medians), and faster in all 160 runs.
+- **But at 500 million proposals it often had not converged by UFBD's strict rule,** above all with the autocorrelated clock (median smallest ESS 59 and 161; median largest R-hat 1.11 and 1.03). So the raw ratios flatter fFBD.
+- **Scaled to the length needed for ESS 400,** assuming ESS grows in proportion to chain length, fFBD was still a median 3 to 19 times faster, and faster in 153 of 160 runs. This scaling cannot fix chains that disagree (largest R-hat up to 3.5 with the autocorrelated clock), so those runs need longer chains, not just more samples.
+- **Published data sets:**
+  - Bears: both programs took 10 to 13 minutes. fFBD's 4 chains of 2 billion proposals were far longer than needed (ESS above 6,700).
+  - Vipers, one model: UFBD 13.5 h (lognormal); fFBD 17 and 24 min, converged.
+  - Vipers, 13 partitions: fFBD 16 and 22 min, converged.
+  - Cetaceans: fFBD lognormal 12.5 min, converged; fFBD autocorrelated did not converge (R-hat 1.55, ESS 23).
+  - UFBD on the partitioned vipers and the cetaceans, and its autocorrelated vipers run, had not converged when this was written; those runs stop at their 47.5-hour limit tonight.
 
 ### 8d. Automatic starting tree (passed)
 
