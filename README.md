@@ -1,6 +1,6 @@
 # Fast FBD (fFBD)
 
-A fast Bayesian program that dates phylogenies with fossils, using the **fossilized birth-death (FBD)** process. It is built for trees of hundreds to thousands of species, where standard FBD programs are too slow.
+A fast Bayesian program that dates phylogenies with fossils, using the **fossilized birth-death (FBD)** process. It is built for trees of hundreds to thousands of species, where standard FBD programs are too slow. Like ASTRAL for species trees, it works in two steps: the DNA is summarized once as a phylogram, and the dates come from that summary ([The idea](#the-idea)).
 
 > **Status: research software, not yet published.** The math and the sampling have passed strict tests. On simulated DNA, dates from a phylogram held the true ages nearly as often as dates from exact branch lengths; the comparison with full-DNA FBD on published data sets is running. On simulated trees fFBD dated nodes more accurately than seven other phylogram-based dating methods (RelTime, treePL, MD-Cat and four chronos models), even with few fossils, and more accurately than MCMCtree and MrBayes run on the DNA. It is not the best in every condition: with a poor root interval, with only a few wide calibrations, or with few calibrations and rates that fall into a few discrete classes, other methods can do as well or better ([When fFBD can be wrong](#when-ffbd-can-be-wrong)). An experimental tip-dating mode dates fossils that have morphological characters as tips, from one phylogram for the DNA and one for the morphology ([Tip dating](#tip-dating-experimental-fossils-with-morphological-characters)). See [Does it work? Short answers](#does-it-work-short-answers) and [Validation](#validation-how-ffbd-was-tested) before using results.
 
@@ -71,6 +71,11 @@ FBD dating uses more of the fossil record, but most FBD programs recalculate the
 3. **Clock fitting.** Five clock models are built in. Their fit can be measured on the same phylogram (`--ss`), so the clock is chosen by fit on the tree being dated, not by habit. With full-DNA FBD, this kind of fitting is practical only for small clades.
 
 On one laptop core it runs about **7 million MCMC proposals per second** on simulated trees of 1,153 and 2,478 living species (test 8c).
+
+**A two-step method, like ASTRAL for species trees.** Species-tree estimation hit the same wall: joint Bayesian methods such as \*BEAST (Heled and Drummond 2010) cannot handle hundreds of genes, so species trees from genomic data are built in two steps, first the gene trees and then the species tree from them, as in ASTRAL (Mirarab et al. 2014). fFBD does the same for dating. Step 1 analyses the alignment once and summarizes it as a phylogram with an error on each branch. Step 2 dates that phylogram with every fossil under the FBD process. As with ASTRAL, the uncertainty of step 1 has to be carried forward:
+
+- **Branch lengths.** The DNA is not thrown away: it sets the error of every branch through the bootstrap, and that error enters the dates.
+- **Topology.** fFBD does not sample trees, so instead of a Bayesian posterior of topologies, date several trees, for example trees from different sets of genes, each by concatenation and by coalescent methods, and report how the ages change across them ([Tree uncertainty](#tree-uncertainty)).
 
 ## What goes in and what comes out
 
@@ -995,10 +1000,12 @@ Scripts are in `scripts/` and result files in `validation/`.
 - Felsenstein J (1985). Confidence limits on phylogenies: an approach using the bootstrap. *Evolution* 39: 783-791.
 - Gavryushkina A, Welch D, Stadler T, Drummond AJ (2014). Bayesian inference of sampled ancestor trees for epidemiology and fossil calibration. *PLoS Computational Biology* 10: e1003919.
 - Heath TA, Huelsenbeck JP, Stadler T (2014). The fossilized birth-death process for coherent calibration of divergence-time estimates. *PNAS* 111: E2957-E2966.
+- Heled J, Drummond AJ (2010). Bayesian inference of species trees from multilocus data. *Molecular Biology and Evolution* 27: 570-580.
 - Höhna S, Landis MJ, Heath TA, et al. (2016). RevBayes: Bayesian phylogenetic inference using graphical models and an interactive model-specification language. *Systematic Biology* 65: 726-736.
 - Kumar S, Stecher G, Li M, Knyaz C, Tamura K (2018). MEGA X: Molecular Evolutionary Genetics Analysis across computing platforms. *Molecular Biology and Evolution* 35: 1547-1549.
 - Lim W, Raskin LY, Li JK, Huelsenbeck JP, Nielsen R (2026). Estimating divergence times and diversification rates with the unresolved fossilized birth-death process. bioRxiv, doi:10.64898/2026.09.10.749957.
 - Mai U, Charvel E, Mirarab S (2024). Expectation-maximization enables phylogenetic dating under a categorical rate model. *Systematic Biology* 73: 823-838.
+- Mirarab S, Reaz R, Bayzid MS, Zimmermann T, Swenson MS, Warnow T (2014). ASTRAL: genome-scale coalescent-based species tree estimation. *Bioinformatics* 30: i541-i548.
 - Mendes FK, Bouckaert R, Carvalho LM, Drummond AJ (2025). How to validate a Bayesian evolutionary model. *Systematic Biology*, doi:10.1093/sysbio/syae064.
 - Paradis E (2013). Molecular dating of phylogenies by likelihood methods: a comparison of models and a new information criterion. *Molecular Phylogenetics and Evolution* 67: 436-444.
 - Quintero I, Andréoletti J, Silvestro D, Morlon H (2025). Loss of macroevolutionary species fitness explains the rise and fall of clades. *Nature Ecology & Evolution* 9: 2346-2357.
