@@ -258,10 +258,12 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   prior, Exponential(10), mean 0.1: 0.000 before the fix, 0.094 and 0.118 after (two chains); the lognormal clock, mean 0.33:
   0.29 and 0.31; a tree of 4 living species and 2 fossils: 0.100 and 0.101. Runs with a strict morphological clock (the default,
   the simulations and the bears above) and runs with placed fossils were not affected. Simulations with a lognormal
-  morphological clock, against the true ages and RevBayes, are running.
+  morphological clock: when only a quarter of the living species have characters, the variance collapsed before the fix in
+  every set (true lognormal sigma 0.5; before 1e-11 to 1e-5, after 0.11 to 0.46); coverage 98.9% after against 97.4% before, mean
+  error 1.29 against 1.37 Ma (`validation/tipdate_sim_relaxed_morph_clock.tsv`). RevBayes with the same clock is running.
 - **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, fFBD is within
   1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 fossils go where MrBayes puts them and the
   95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e, after the fix).
 
-Open points: simulations with a relaxed morphological clock (running), the
+Open points: RevBayes with a relaxed morphological clock on the simulations (running), the
 reduced Tetraodontiformes against RevBayes (running), and the Tetraodontiformes on their genomic tree.
