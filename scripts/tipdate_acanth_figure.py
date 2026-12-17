@@ -10,7 +10,7 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 
 V = sys.argv[1] if len(sys.argv) > 1 else 'validation'
 BLUE, GREY, ORANGE = '#2a6fdb', '#8a8a8a', '#e8743b'
-d = pd.read_csv(os.path.join(V, 'tipdate_acanthuriformes_vs_mrbayes.tsv'), sep='\t')
+d = pd.read_csv(os.path.join(V, 'tipdate_acanthuriformes_vs_mrbayes.tsv'), sep='\t').dropna(subset=['ffbd_median', 'mrbayes_median'])   # clades with a species missing from the MrBayes trees left out
 ov = (d.mrbayes_hpd_lo <= d.ffbd_hpd_hi) & (d.mrbayes_hpd_hi >= d.ffbd_hpd_lo)
 fig, a = plt.subplots(figsize=(7.6, 7.2))
 for m, c, lab in ((ov, BLUE, '95%% HPDs overlap (%d clades)' % ov.sum()), (~ov, ORANGE, 'no overlap (%d)' % (~ov).sum())):
@@ -31,7 +31,8 @@ a.grid(alpha=.25, lw=.6)
 a.set_xlabel('MrBayes tip dating, Santaquiteria et al. 2026: median and 95% HPD (Ma)')
 a.set_ylabel('fFBD tip dating: median and 95% HPD (Ma)')
 diff = (d.ffbd_median - d.mrbayes_median)
-a.set_title('Acanthuriformes: %d clades of living species\nfFBD %.1f Ma younger on average; root 63.9 Ma in both'
-            % (len(d), -diff.mean()), loc='left', fontsize=10.5)
+r = d[d.clade.str.startswith('crown')].iloc[0]
+a.set_title('Acanthuriformes: %d clades of living species\nfFBD %.1f Ma younger on average; root %.1f Ma in fFBD, %.1f in MrBayes'
+            % (len(d), -diff.mean(), r.ffbd_median, r.mrbayes_median), loc='left', fontsize=10.5)
 a.legend(frameon=False, loc='upper left', fontsize=9)
 plt.tight_layout(); out = os.path.join(V, 'tipdate_acanthuriformes_vs_mrbayes.png'); plt.savefig(out, dpi=150); print('wrote', out)

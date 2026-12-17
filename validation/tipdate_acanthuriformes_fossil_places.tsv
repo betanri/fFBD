@@ -1,0 +1,33 @@
+fossil	mrbayes_top_place	mrbayes_p	ffbd_dna_tree_top_place	ffbd_dna_tree_p	ffbd_her_topology_top_place	ffbd_her_topology_p	overlap_ffbd_dna_tree_vs_mrbayes	overlap_ffbd_her_topology_vs_mrbayes
+Acanthuridae_Acanthuroides_massalongoi	stem Naso	0.46	stem Acanthuridae	0.68	stem Acanthuridae	0.74	0.51	0.45
+Acanthuridae_Arambourgthurus_scombrurus	stem Naso	1.00	stem Naso	1.00	stem Naso	1.00	1.00	1.00
+Acanthuridae_Caprovesposus_parvus	crown Acanthurinae: stem Zebrasoma+Paracanthurus	0.49	stem Acanthurinae	0.96	stem Acanthurinae	0.93	0.10	0.13
+Acanthuridae_Eonaso_deani	stem Naso	0.99	stem Naso	1.00	stem Naso	1.00	0.99	0.99
+Acanthuridae_Eorandallius_elegans	stem Naso	0.96	stem Naso	1.00	stem Naso	0.99	0.96	0.97
+Acanthuridae_Eorandallius_rectifrons	stem Naso	0.96	stem Naso	1.00	stem Naso	0.99	0.96	0.97
+Acanthuridae_Frigosorbiniae_baldwinae	stem Acanthurinae	0.92	stem Acanthurinae	0.96	stem Acanthurinae	0.96	0.94	0.94
+Acanthuridae_Gazolaichthys_vestenanovae	stem Acanthuridae+Zanclidae	1.00	stem Acanthuridae+Zanclidae	0.70	stem Acanthuridae+Zanclidae	0.62	0.70	0.62
+Acanthuridae_Glarithurus_friedmani	crown Acanthurinae: stem Acanthurus+Ctenochaetus	0.50	stem Acanthurinae	0.31	inside Prionurus (6 species)	0.24	0.36	0.52
+Acanthuridae_Lehmanichthys_lessiniensis	stem Naso	0.75	stem Naso	0.59	stem Naso	0.54	0.80	0.75
+Acanthuridae_Marosichthys_huismani	stem Naso	1.00	stem Naso	1.00	stem Naso	1.00	1.00	1.00
+Acanthuridae_Metaspisurus_emmanueli	stem Naso	0.96	stem Naso	1.00	stem Naso	0.99	0.96	0.97
+Acanthuridae_Padovathurus_gaudryi	stem Acanthuridae+Zanclidae	1.00	stem Acanthuridae+Zanclidae	0.70	stem Acanthuridae+Zanclidae	0.62	0.70	0.62
+Acanthuridae_Pesciaraichthys_punctatus	stem Naso	0.83	stem Naso	0.66	stem Naso	0.63	0.83	0.79
+Acanthuridae_Proacanthurus_bonatoi	stem Acanthurinae	0.92	stem Acanthurinae	1.00	stem Acanthurinae	0.99	0.92	0.93
+Acanthuridae_Proacanthurus_elongatus	stem Acanthurinae	0.90	stem Acanthurinae	0.99	stem Acanthurinae	0.99	0.90	0.91
+Acanthuridae_Proacanthurus_ovalis	stem Acanthurinae	0.91	stem Acanthurinae	1.00	stem Acanthurinae	0.99	0.91	0.92
+Acanthuridae_Proacanthurus_tenuis	stem Acanthurinae	0.92	stem Acanthurinae	1.00	stem Acanthurinae	0.99	0.92	0.93
+Acanthuridae_Protozebrasoma_bloti	stem Acanthurinae	0.50	stem Acanthuridae	0.91	stem Acanthuridae	0.94	0.30	0.28
+Acanthuridae_Sorbinithurus_sorbinii	stem Naso	0.73	stem Naso	0.56	stem Naso	0.52	0.79	0.74
+Acanthuridae_Tauichthys_aspesae	stem Acanthurinae	0.50	stem Acanthuridae	0.91	stem Acanthuridae	0.94	0.30	0.28
+Acanthuridae_Tauichthys_padremeninii	stem Acanthurinae	0.50	stem Acanthuridae	0.91	stem Acanthuridae	0.94	0.30	0.28
+Acanthuridae_Tylerichthys_milani	stem Naso	0.99	stem Naso	1.00	stem Naso	0.99	0.99	1.00
+Acanthuridae_Tylerichthys_nuchalis	stem Naso	0.98	stem Naso	1.00	stem Naso	0.99	0.98	0.99
+Luvaridae_Avitoluvarus_dianae	stem Luvarus	1.00	stem Luvarus	1.00	stem Luvarus	1.00	1.00	1.00
+Luvaridae_Avitoluvarus_eocaenicus	stem Luvarus	1.00	stem Luvarus	1.00	stem Luvarus	1.00	1.00	1.00
+Luvaridae_Avitoluvarus_mariannae	stem Luvarus	1.00	stem Luvarus	1.00	stem Luvarus	1.00	1.00	1.00
+Luvaridae_Kushlukia_permira	stem Luvarus	1.00	stem Luvarus	1.00	stem Luvarus	1.00	1.00	1.00
+Luvaridae_Luvarus_necopinnatus	stem Luvarus	1.00	stem Luvarus	1.00	stem Luvarus	1.00	1.00	1.00
+Zanclidae_Eozanclus_brevirostris	stem Zanclus	1.00	stem Zanclus	1.00	stem Zanclus	1.00	1.00	1.00
+Zanclidae_Massalongius_gazolai	stem Zanclus	1.00	stem Zanclus	1.00	stem Zanclus	1.00	1.00	1.00
+Zanclidae_ngenet_sp	stem Zanclus	1.00	stem Zanclus	1.00	stem Zanclus	1.00	1.00	1.00
