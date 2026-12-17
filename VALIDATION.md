@@ -1333,8 +1333,8 @@ before the fix), mean error 0.98 Ma. (b) 10 sets simulated with a lognormal morp
 0.5`, seeds 301-310), `--morph-clock ln`: coverage 95.6%, mean error 1.00 Ma, probability of the true fossil place 0.65. In (a)
 and (b) every living species has characters, so every node is a branch of the morphology tree and the bug cannot act: before and
 after give the same results. (c) The sets of (b) with the characters of only a quarter of the living species kept, as in real
-data (`scripts/tipdate_subset_morph.py`): before the fix the clock variance collapsed in every set (lognormal sigma 1e-11 to 1e-5;
-true 0.5); after it, sigma 0.11 to 0.46 (median 0.32, under the Exponential(3) prior with few branches carrying characters).
+data (`scripts/tipdate_subset_morph.py`): before the fix the clock variance collapsed in every set (lognormal sigma 2e-11 to 2e-4 over the
+20 chains; true 0.5); after it, sigma 0.11 to 0.75 (median 0.32, under the Exponential(3) prior with few branches carrying characters).
 Coverage 98.9% after against 97.4% before, mean error 1.29 against 1.37 Ma, mean bias -0.14 against +0.24 Ma, probability of the
 true fossil place 0.43 against 0.42. RevBayes with the same lognormal clock (`te_fbd.sh` with `MCLOCK=ln`) on (b) and (c) is
 running.
@@ -1538,4 +1538,4 @@ three sources of fossil placements (10c).
   comparisons (10c, 10e) are against other programs' analyses of other data treatments, not against true ages.
   Until the runs finish, tip dating stays experimental.
 
-**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes 6 of 10 sets final); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d running.**
+**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes final on 6 of 10 sets; sets 4, 6, 9 and 10 interim, chains still running); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d running.**
