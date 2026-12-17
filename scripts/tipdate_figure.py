@@ -3,7 +3,7 @@
 
   tipdate_bears_ages.tsv                 bears: fFBD (fossils placed, and fossils moving) against RevBayes
   tipdate_sim_free_clade_ages.tsv        10 simulated data sets: fFBD (fossils moving) and RevBayes against the true ages
-  tipdate_tetraodontiformes_vs_troyer.tsv  Tetraodontiformes: fFBD (three sources of fossil placements) against Troyer et al. 2022
+  tipdate_tetraodontiformes_vs_troyer.tsv  Tetraodontiformes: fFBD default (with and without fossil constraints) against Troyer et al. 2022
 
   python3 scripts/tipdate_figure.py [validation]   -> validation/tipdate_validation.png
 """
@@ -61,10 +61,9 @@ a.set_title('B. 10 simulated data sets, known ages (default: fossils move)\n%d c
 # C. Tetraodontiformes
 a = ax[2]; t = pd.read_csv(os.path.join(V, 'tipdate_tetraodontiformes_vs_troyer.tsv'), sep='\t').iloc[::-1]
 yy = np.arange(len(t))
-sets = (('troyer', GREEN, 'Troyer et al. 2022, +Plecto (500 posterior trees)', .27),
-        ('majority', BLUE, 'fFBD, fossils at the majority placements of those trees', .09),
-        ('mcc', ORANGE, 'fFBD, fossils as in their MCC tree', -.09),
-        ('ml', GREY, 'fFBD, fossils at the combined ML-tree placements', -.27))
+sets = (('troyer', GREEN, 'Troyer et al. 2022, +Plecto (MrBayes, 500 posterior trees)', .2),
+        ('default_con', BLUE, 'fFBD default (fossils move), with Troyer\'s fossil constraints', 0),
+        ('default_free', GREY, 'fFBD default, no fossil constraints', -.2))
 for k, c, lab, off in sets:
     m = t[k + '_median']
     a.errorbar(m, yy + off, xerr=[m - t[k + '_hpd_lo'], t[k + '_hpd_hi'] - m], fmt='o', color=c, elinewidth=1.2,
@@ -72,8 +71,8 @@ for k, c, lab, off in sets:
 a.set_yticks(yy); a.set_yticklabels(t.group); a.invert_xaxis(); style(a)
 a.set_xlabel('crown age (Ma), median and 95% HPD')
 a.legend(frameon=False, loc='upper center', bbox_to_anchor=(.45, -.1), ncol=2, fontsize=8.5)
-a.set_title('C. Tetraodontiformes, +Plecto, first design (fossils placed): Bannikov et al. 2017\nmatrix against Troyer et al. 2022 '
-            '(a larger matrix: not like for like); default: running', loc='left', fontsize=10)
+a.set_title('C. Tetraodontiformes, +Plecto (Bannikov et al. 2017 matrix; living tree from DNA)\n'
+            'against Troyer et al. 2022 (a larger matrix: not like for like)', loc='left', fontsize=10)
 
 fig.suptitle('fFBD tip dating (test 10)', x=.01, ha='left', fontsize=13)
 plt.tight_layout(rect=[0, 0, 1, .96])
