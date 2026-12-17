@@ -75,7 +75,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [10.0. The default: fossils move on the fixed tree of living species](#100-the-default-fossils-move-on-the-fixed-tree-of-living-species)
     - [10a. Bears: fFBD against RevBayes on the same matrix and model](#10a-bears-ffbd-against-revbayes-on-the-same-matrix-and-model)
     - [10b. Simulated data sets with known true ages](#10b-simulated-data-sets-with-known-true-ages)
-    - [10c. Tetraodontiformes: published data against published ages (interim)](#10c-tetraodontiformes-published-data-against-published-ages-interim)
+    - [10c. Tetraodontiformes: published data against published ages (default and first design)](#10c-tetraodontiformes-published-data-against-published-ages-default-and-first-design)
     - [10d. The same matrix, reduced, against RevBayes (running)](#10d-the-same-matrix-reduced-against-revbayes-running)
     - [10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis](#10e-acanthuriformes-published-data-on-a-dna-only-tree-against-the-published-mrbayes-analysis)
     - [Test 10 in one figure](#test-10-in-one-figure)
@@ -1434,11 +1434,15 @@ With the curves, fFBD called 84% of the true sampled ancestors and 90% of the tr
 0.5). Each fFBD run took about a minute. These first-design runs are superseded: the same sets, rerun with the default, with the
 first design and against RevBayes on all 10 sets, are in 10.0 (288 clades).
 
-### 10c. Tetraodontiformes: published data against published ages (first design; the default is running)
+### 10c. Tetraodontiformes: published data against published ages (default and first design)
 
 Data: Bannikov et al. 2017, J. Syst. Palaeontol. 15: 129-146, doi:10.1080/14772019.2016.1149115: 96 living species, 37 fossils, 12,936 bp of exons and 1,712 bp of 16S, 210 characters.
 Compared with the published ages of Troyer et al. (2022), with Plectocretacicus (their 500 posterior trees). Not like for like:
-Troyer et al. used a larger matrix. Results with the first design (fossils placed), IGR clocks:
+Troyer et al. used a larger matrix. IGR clocks.
+
+- **Default (fossils move)**, on a tree of the living species from DNA only (maximum likelihood on the 95 species with DNA, topology constrained to Troyer's majority tree) and with Troyer's fossil constraints (all fossils inside Tetraodontiformes; Bolcabalistes with Monacanthidae; Zignoichthys with Molidae; Protobalistum and Spinacanthus with Ostracioidea; Balkaria with Tetraodontoidea): crown 107 Ma (95% HPD 100-115) against Troyer's 104 Ma (92-144). Troyer's median is inside fFBD's interval for 6 of 12 groups and the intervals overlap for 9 of 12; 20 of 37 fossils go to Troyer's majority place. fFBD is much older for Diodontidae (61 against 21 Ma; it puts 4 Eocene diodontid fossils inside the crown, Troyer on its stem), Molidae (72 against 29) and Triacanthidae (55 against 33). Two chains agree (medians within 1 Ma, no fossil place differs). Without the fossil constraints the crown is 77 Ma (70-84): the three Cretaceous fossils go below the split from the outgroup Antigonia. Not matched: Troyer's larger matrix, their Ctenoplectus constraint (not in this matrix), their fossil-only clade Plectocretacicoidea (fFBD cannot constrain a clade of fossils only), and their outgroups and root prior.
+
+First design (fossils placed):
 
 - **Fossils where the combined maximum-likelihood tree puts them:** crown of the living species 129 Ma (95% HPD 114-145)
   against Troyer's 104 Ma, and Diodontidae 52 against 21 Ma, Triacanthodidae 46 against 21, Ostraciidae 63 against 41: the
@@ -1452,7 +1456,7 @@ Troyer et al. used a larger matrix. Results with the first design (fossils place
   that tree puts 5 Eocene fossils inside crown Diodontidae, which holds no fossil in 99.6% of their 500 trees; a summary
   tree is not a safe source of placements.
 
-Result file: `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (12 groups; Troyer et al. and the three fFBD runs).
+Result file: `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (12 groups; Troyer et al., the default with and without fossil constraints, and the three first-design runs). Fossil places: `tipdate_tetraodontiformes_places.tsv`.
 
 ### 10d. The same matrix, reduced, against RevBayes (running)
 
@@ -1524,8 +1528,8 @@ weakly supported by the DNA (ultrafast bootstrap 11-84%; the other 76 clades: me
 ![fFBD tip dating, test 10](validation/tipdate_validation.png)
 
 *Test 10* (`scripts/tipdate_figure.py`). A: bears against RevBayes, fossils moving and placed (10.0). B: simulations, fFBD
-(fossils moving) and RevBayes against the true ages (10.0). C: Tetraodontiformes against Troyer et al. (2022), first design,
-three sources of fossil placements (10c).
+(fossils moving) and RevBayes against the true ages (10.0). C: Tetraodontiformes against Troyer et al. (2022), default, with and
+without Troyer's fossil constraints (10c).
 
 ### Limits of test 10
 
