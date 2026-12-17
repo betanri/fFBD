@@ -1,7 +1,7 @@
-sets	ffbd	clades	coverage	mean_abs_error	mean_bias	hpd_width	crown_in_hpd	clock_variance_median_of_chains	clock_variance_min_chain	p_true_place	p_sa_error
-strict-clock sets, all species with characters; fFBD --morph-clock igr	fixed	288	95.8	0.98	0.11	5.14	9	0.0674	0.0388		
-strict-clock sets, all species with characters; fFBD --morph-clock igr	before_fix	288	96.2	0.98	0.12	5.17	9	0.0646	0.0325		
-lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	fixed	272	95.6	1.0	-0.23	5.94	10	0.396	0.134	0.651	0.164
-lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	before_fix	272	96.0	1.01	-0.24	5.93	10	0.402	0.123	0.651	0.164
-lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	fixed	272	98.9	1.29	-0.14	8.08	10	0.321	0.108	0.431	0.223
-lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	before_fix	272	97.4	1.37	0.24	8.16	10	5.82e-07	2.44e-11	0.42	0.232
+sets	ffbd	clades	coverage	mean_abs_error	mean_bias	hpd_width	crown_in_hpd	clock_variance_median_of_chains	clock_variance_min_chain	clock_variance_max_chain	p_true_place	p_sa_error
+strict-clock sets, all species with characters; fFBD --morph-clock igr	fixed	288	95.8	0.98	0.11	5.14	9	0.0674	0.0388	0.13		
+strict-clock sets, all species with characters; fFBD --morph-clock igr	before_fix	288	96.2	0.98	0.12	5.17	9	0.0646	0.0325	0.18		
+lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	fixed	272	95.6	1.0	-0.23	5.94	10	0.396	0.134	0.763	0.651	0.164
+lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	before_fix	272	96.0	1.01	-0.24	5.93	10	0.402	0.123	0.767	0.651	0.164
+lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	fixed	272	98.9	1.29	-0.14	8.08	10	0.321	0.108	0.747	0.431	0.223
+lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	before_fix	272	97.4	1.37	0.24	8.16	10	5.82e-07	2.44e-11	0.000208	0.42	0.232
