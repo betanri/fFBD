@@ -260,8 +260,8 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   the simulations and the bears above) and runs with placed fossils were not affected. Simulations with a lognormal
   morphological clock, against the true ages and RevBayes, are running.
 - **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, fFBD is within
-  1.1 Ma of the published MrBayes ages on average (test 10e). The runs with the fossils moving used the relaxed morphological
-  clock before the fix; their results are withdrawn and the runs are being redone.
+  1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 fossils go where MrBayes puts them and the
+  95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e, after the fix).
 
-Open points: simulations with a relaxed morphological clock (running), Acanthuriformes with the fossils moving (rerunning), the
+Open points: simulations with a relaxed morphological clock (running), the
 reduced Tetraodontiformes against RevBayes (running), and the Tetraodontiformes on their genomic tree.
