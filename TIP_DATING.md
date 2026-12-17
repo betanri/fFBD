@@ -267,4 +267,4 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
 
 Open points: RevBayes with a relaxed morphological clock on the simulations (running), the
 reduced Tetraodontiformes against RevBayes (running). Tetraodontiformes against Troyer et al. (2022; test 10c): with their
-fossil constraints, crown 107 Ma against 104 Ma, but Diodontidae, Molidae and Triacanthidae much older.
+fossil constraints, crown 94 Ma against 104 Ma; intervals overlap for 87 of 88 clades, fFBD younger for 84 (7.5 Ma on average).
