@@ -171,12 +171,12 @@ struct Tune {
 
 enum MoveType { M_NODE, M_COUPLED, M_FOSAGE, M_REGRAFT_L, M_REGRAFT_G, M_COLLEXP, M_ROOT, M_ROOTC, M_ORIGIN,
                 M_RATE, M_RATESCALE_JOINT, M_RATESCALE_ALL, M_MEAN, M_SIGMA, M_LAMBDA, M_MU, M_PSI, M_UPDOWN, M_SHIFT, M_SHIFTD, M_RELOC, M_UNIT, M_DIFFH, M_DIFFV, M_TSCALE, M_CSCALE,
-                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, M_FCLADE, N_MOVES };
+                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, M_FCLADE, M_MAUX, M_MSIGNC, N_MOVES };
 static const int N_MOVES_CKP = 18; // moves whose counts the checkpoint stores in its main block (the shift-time move is stored with the shift times)
 static const char *MOVE_NAMES[] = {"node_slide", "node_slide_coupled", "fossil_age", "regraft_local", "regraft_global",
     "collapse_expand", "root_slide", "root_slide_coupled", "origin_slide", "rate_scale", "rates_mean_joint_scale",
     "rates_vector_scale", "mean_rate_scale", "ucln_sigma_scale", "lambda_scale", "mu_scale", "psi_scale", "lambda_mu_updown", "shift_time", "shift_data", "shift_relocate", "regraft_clade", "diffusion_hyper", "diffusion_path_scale", "timescale_tree", "timescale_clade",
-    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha", "regraft_fossil_clade"};
+    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha", "regraft_fossil_clade", "morph_aux_rates", "morph_sigma_rates"};
 
 struct Options {
     string input, prefix = "ffbd_run";
@@ -377,7 +377,7 @@ public:
     bool tipOn = false; vector<char> placed, dnaTip, mNode; vector<int> freeF; vector<vector<uint32_t>> mkRows; vector<int> mkBranch; int mkL = 0;
     int KM = 0, JM = 0, LM = 0, mclk = 0, nLeftSe = 0; vector<int> mbpar, mbch; vector<vector<int>> mtb; vector<double> mobs, mse, mlnSe, mseL, mRates; vector<vector<double>> mpX, mpY;   // morph_profile: exact log-likelihood of a morphology edge on a grid of lengths
     double mM = 0.1, mS = 0.3, mRateP = 1.0, mHypP = 3.0, lnMorph = 0.0, lnMorphP = 0.0;
-    Tune tMRate, tMMean, tMSigma, tMJoint;
+    Tune tMRate, tMMean, tMSigma, tMJoint, tMSigR;
     // exact morphology likelihood (section morph_mk): mk replaces the morph_terms; mA = gamma shape of the rates across characters ~ Exp(1)
     mutable MkLik mk; double mA = 1.0; Tune tMAlpha;
     // morph_free (TIP_DATING.md): fossils with characters are not placed; they move (regraft) like other free fossils, within their
@@ -417,6 +417,25 @@ public:
         else for (int b = 0; b < KM; b++) { double t = (mbpar[b] < 0 ? 1.0 : mbTime(b)) + 0.01; s += lnGamma(rs[b], t / ss, t / (ss * mm)); }   // morph_free: a node that is not a branch, t = 1
         return s;
     }
+    // morph_free: a node that is not a branch of the morphology tree (mbpar < 0) keeps a rate that no likelihood term uses (an
+    // auxiliary variable, so that a fossil move can make the node a branch). Its prior term stays in morphPriorGiven, so these rates
+    // must be drawn from that prior: drawAux (Gibbs, morph_aux_rates) and, in the moves of the clock mean and variance, redrawn with
+    // the proposal, their terms cancelling (auxPrior). Kept fixed, they all sat at the mean and drove the variance to 0.
+    double auxPrior(const vector<double> &rs, double mm, double ss) const {
+        if (!mFree || mclk == 0) return 0.0; double s = 0, mu_ = log(mm) - 0.5 * ss * ss;
+        for (int b = 0; b < KM; b++) if (mbpar[b] < 0) s += mclk == 1 ? lnLognorm(rs[b], mu_, ss) : lnGamma(rs[b], 1.01 / ss, 1.01 / (ss * mm));
+        return s;
+    }
+    void drawAux(vector<double> &rs, double mm, double ss) {
+        if (!mFree || mclk == 0) return; double mu_ = log(mm) - 0.5 * ss * ss;
+        for (int b = 0; b < KM; b++) if (mbpar[b] < 0) {
+            double r;
+            do { if (mclk == 1) r = exp(mu_ + ss * rng.normal());
+                 else { double a = 1.01 / ss, g = a >= 1 ? rng.gamma1(a) : rng.gamma1(a + 1.0) * pow(rng.u(), 1.0 / a); r = g * ss * mm / 1.01; }
+            } while (!rateIn(r));
+            rs[b] = r;
+        }
+    }
     // change of the morphology terms (times the data power) and of the morphological clock prior after ages changed; commitMorph keeps them
     double nMorph = 0, nMorphP = 0;
     double dMorph() { if (!tipOn) return 0.0; nMorph = morphLLGiven(mRates, mM); nMorphP = morphPriorGiven(mRates, mM, mS); return beta * (nMorph - lnMorph) + (nMorphP - lnMorphP); }
@@ -425,7 +444,7 @@ public:
     vector<double> nvAll; double nRP = 0;
     double dDNAFull() { double d = 0; nvAll.resize(J); for (int j = 0; j < J; j++) { nvAll[j] = useData ? termLL(j) : 0.0; d += nvAll[j] - tll[j]; } nRP = hasClock ? rateLnPrior() : 0.0; return beta * d + (nRP - lnRatePrior); }
     void commitDNAFull() { double d = 0; for (int j = 0; j < J; j++) { d += nvAll[j] - tll[j]; tll[j] = nvAll[j]; } lnData += d; lnRatePrior = nRP; }
-    bool moveMorphRate(); bool moveMorphMean(); bool moveMorphSigma(); bool moveMorphJoint(); bool moveMorphAlpha();
+    bool moveMorphRate(); bool moveMorphMean(); bool moveMorphSigma(); bool moveMorphJoint(); bool moveMorphAlpha(); bool moveMorphAux(); bool moveMorphSigmaRates();
 
     // constraints
     int nCons = 0; vector<vector<int>> consMembers; vector<int> parentCons; vector<int> x; vector<int> homeC; vector<vector<int>> region; vector<int> label, pos;
@@ -772,7 +791,7 @@ void Chain::init() {
         mNode.assign(nNodes, 0);
         for (int b = 0; b < KM; b++) { if (mbpar[b] < N || mbpar[b] >= nNodes || mbch[b] >= nNodes) die("morph_branches: node out of range"); mNode[mbpar[b]] = 1; if (mbch[b] >= 0) mNode[mbch[b]] = 1; }
         for (int b = 0; b < KM; b++) { int c = mbch[b]; if (c >= 0 && c < N && c >= n && !placed[c]) die("morphology branch ends at fossil " + names[c] + ", which is not placed"); }
-        tMRate.val = 0.5; tMMean.val = 0.3; tMSigma.val = 0.3; tMJoint.val = 0.1;
+        tMRate.val = 0.5; tMMean.val = 0.3; tMSigma.val = 0.3; tMJoint.val = 0.1; tMSigR.val = 0.3;
         if (mFree) {   // morph_free: branches are nodes; the tree is rebuilt from the full tree (rebuildMorphTree)
             if (!mk.on) die("morph_free needs morph_mk"); if (KM > 0 || JM > 0) die("morph_free: no morph_branches or morph_terms");
             KM = nNodes; mbpar.assign(nNodes, -1); mbch.resize(nNodes); for (int v = 0; v < nNodes; v++) mbch[v] = v; mRates.assign(KM, mM);
@@ -782,7 +801,7 @@ void Chain::init() {
             for (int f = n; f < N; f++) if (mTip[f] && (placed[f] || dnaTip[f])) die("morph_free: fossil " + names[f] + " has characters and is placed or has DNA (not supported)");
             mk.setup(mkRows, mkL); if (LM <= 0) LM = mkL;
             if (mk.C * mk.Wmax > 64) die("morph_mk: too many states seen in one character for C gamma categories (C x slots must be at most 64)");
-            rebuildMorphTree(true);
+            rebuildMorphTree(true); drawAux(mRates, mM, mS);   // auxiliary rates start from their prior
         }
         else if (mk.on) {   // rooted morphology tree from morph_branches: children of a branch are the branches leaving its lower node
             mk.NB = KM; mk.kids.assign(KM, {}); mk.leafRow.assign(KM, -1); mk.rootKids.clear(); tMAlpha.val = 0.5;
@@ -1420,16 +1439,38 @@ bool Chain::moveMorphMean() {        // the strict rate, or the mean of the rela
     if (!tipOn) return false;
     double c = exp(tMMean.val * (rng.u() - 0.5)), oldM = mM; mM = oldM * c;
     if (!rateIn(mM)) { mM = oldM; return false; }
+    double oA = auxPrior(mRates, oldM, mS); vector<double> oR; if (mFree && mclk) { oR = mRates; drawAux(mRates, mM, mS); }   // auxiliary rates redrawn
+    double nA = auxPrior(mRates, mM, mS);
     double nL = mclk == 0 ? morphLLGiven(mRates, mM) : lnMorph, nP = morphPriorGiven(mRates, mM, mS);
-    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + log(c)) { lnMorph = nL; lnMorphP = nP; if (mclk == 0) mk.commit(); return true; }
-    mM = oldM; return false;
+    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - nA) - (lnMorphP - oA) + log(c)) { lnMorph = nL; lnMorphP = nP; if (mclk == 0) mk.commit(); return true; }
+    mM = oldM; if (!oR.empty()) mRates = oR; return false;
 }
 bool Chain::moveMorphSigma() {       // the variance parameter of the relaxed clock
     if (!tipOn || mclk == 0) return false;
     double c = exp(tMSigma.val * (rng.u() - 0.5)), oldS = mS; mS = oldS * c;
-    double nP = morphPriorGiven(mRates, mM, mS);
-    if (log(rng.u()) < (nP - lnMorphP) + log(c)) { lnMorphP = nP; return true; }
-    mS = oldS; return false;
+    double oA = auxPrior(mRates, mM, oldS); vector<double> oR; if (mFree) { oR = mRates; drawAux(mRates, mM, mS); }   // auxiliary rates redrawn
+    double nA = auxPrior(mRates, mM, mS), nP = morphPriorGiven(mRates, mM, mS);
+    if (log(rng.u()) < (nP - nA) - (lnMorphP - oA) + log(c)) { lnMorphP = nP; return true; }
+    mS = oldS; if (!oR.empty()) mRates = oR; return false;
+}
+bool Chain::moveMorphSigmaRates() {  // the variance and the branch rates together: v' = v c, log r' = log m + sqrt(c) (log r - log m)
+    // (each rate keeps its place in the clock distribution, so the variance is not held by the rates; deterministic, with its Jacobian)
+    if (!tipOn || mclk == 0) return false;
+    double c = exp(tMSigR.val * (rng.u() - 0.5)), k = sqrt(c), oldS = mS, lm = log(mM); vector<double> oR = mRates;
+    double oA = auxPrior(mRates, mM, oldS), lJ = log(c), sl = 0;
+    auto shift = [&](int b) { double x = log(mRates[b]) - lm; sl += x; mRates[b] = exp(lm + k * x); };
+    if (mFree) for (int b : mk.post) shift(b); else for (int b = 0; b < KM; b++) shift(b);
+    int nb = mFree ? (int)mk.post.size() : KM; lJ += nb * log(k) + (k - 1.0) * sl;
+    bool bad = false; for (double r : mRates) if (!rateIn(r)) bad = true;
+    if (bad) { mRates = oR; return false; }
+    mS = oldS * c; if (mFree) drawAux(mRates, mM, mS);   // auxiliary rates redrawn, their terms cancel
+    double nA = auxPrior(mRates, mM, mS), nL = morphLLGiven(mRates, mM), nP = morphPriorGiven(mRates, mM, mS);
+    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - nA) - (lnMorphP - oA) + lJ) { lnMorph = nL; lnMorphP = nP; mk.commit(); return true; }
+    mS = oldS; mRates = oR; return false;
+}
+bool Chain::moveMorphAux() {         // morph_free: Gibbs draw of the rates of the nodes that are not branches of the morphology tree
+    if (!tipOn || mclk == 0 || !mFree) return false;
+    drawAux(mRates, mM, mS); lnMorphP = morphPriorGiven(mRates, mM, mS); return true;
 }
 bool Chain::moveMorphJoint() {       // the mean and every branch rate of the relaxed clock scaled together
     if (!tipOn || mclk == 0) return false;
@@ -1896,6 +1937,8 @@ void Chain::setupMoves() {
         weights[M_MMEAN] = 5; if (mclk) { weights[M_MRATE] = mFree ? (double)mk.post.size() : KM; weights[M_MSIGMA] = 5; weights[M_MJOINT] = 3; }
         if (mk.on) weights[M_MALPHA] = 3;
         if (mFree) weights[M_FCLADE] = nfr;   // groups of free fossils moved as one (regraft_fossil_clade)
+        if (mFree && mclk) weights[M_MAUX] = 5;
+        if (mclk) weights[M_MSIGNC] = 5;
     }
     if (opt.tsTree && !opt.fixFbd) weights[M_TSCALE] = 5;                       // off by default (--timescale-move); --fix-fbd fixes the root
     if (opt.tsClade && extNode.size() > 1) weights[M_CSCALE] = 5;
@@ -2100,6 +2143,7 @@ void Chain::saveCheckpoint(const string &path) const {
         if (tipOn) { o << "TIP " << mM << ' ' << mS; for (double r : mRates) o << ' ' << r; for (int i = M_MRATE; i <= M_MJOINT; i++) o << ' ' << att[i] << ' ' << acc[i]; o << '\n';
             for (const Tune *t : {&tMRate, &tMMean, &tMSigma, &tMJoint}) o << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
         if (tipOn && mFree) o << "FCL " << att[M_FCLADE] << ' ' << acc[M_FCLADE] << '\n';
+        if (tipOn && mclk) { o << "MAX " << att[M_MAUX] << ' ' << acc[M_MAUX] << ' ' << att[M_MSIGNC] << ' ' << acc[M_MSIGNC]; const Tune *t = &tMSigR; o << ' ' << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
         if (tipOn && mk.on) o << "MKA " << mA << ' ' << att[M_MALPHA] << ' ' << acc[M_MALPHA] << ' ' << tMAlpha.val << ' ' << tMAlpha.att << ' ' << tMAlpha.acc << ' ' << tMAlpha.totalAtt << ' ' << tMAlpha.totalAcc << ' ' << tMAlpha.cycles << '\n';
         o << "END\n";
     }
@@ -2145,6 +2189,7 @@ void Chain::loadCheckpoint(const string &path) {
         for (Tune *t : {&tMRate, &tMMean, &tMSigma, &tMJoint}) in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles; in >> e;
     } else if (tipOn) die("checkpoint has no tip-dating block");
     if (e == "FCL") { in >> att[M_FCLADE] >> acc[M_FCLADE] >> e; }
+    if (e == "MAX") { in >> att[M_MAUX] >> acc[M_MAUX] >> att[M_MSIGNC] >> acc[M_MSIGNC]; Tune *t = &tMSigR; in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles >> e; }
     if (e == "MKA") { if (!mk.on) die("checkpoint was written with the exact morphology likelihood"); in >> mA >> att[M_MALPHA] >> acc[M_MALPHA] >> tMAlpha.val >> tMAlpha.att >> tMAlpha.acc >> tMAlpha.totalAtt >> tMAlpha.totalAcc >> tMAlpha.cycles; in >> e; }
     else if (mk.on) die("checkpoint has no exact-morphology block");
     if (e != "END") die("truncated checkpoint");
@@ -2215,7 +2260,7 @@ void Chain::run() {
                 case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
                 case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
                 case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break;
+                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break; case M_MAUX: ok = moveMorphAux(); break; case M_MSIGNC: ok = moveMorphSigmaRates(); break;
             }
             att[mv]++; if (ok) acc[mv]++;
             tuneHit(mv, ok);
@@ -2239,7 +2284,7 @@ void Chain::run() {
             case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
             case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
             case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break;
+                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break; case M_MAUX: ok = moveMorphAux(); break; case M_MSIGNC: ok = moveMorphSigmaRates(); break;
         }
         att[mv]++; if (ok) acc[mv]++;
         if (opt.checkPerStep || (opt.check && it % 1000 == 0)) validate();
@@ -2275,7 +2320,7 @@ bool Chain::step(int mv) {
         case M_ROOT: return moveRoot(false); case M_ROOTC: return moveRoot(true); case M_ORIGIN: return moveOrigin();
         case M_RATE: return moveRate(); case M_RATESCALE_JOINT: return moveJoint(); case M_RATESCALE_ALL: return moveVector(); case M_MEAN: return moveMean(); case M_SIGMA: return moveSigma();
         case M_LAMBDA: return moveFBDScale(0); case M_MU: return moveFBDScale(1); case M_PSI: return moveFBDScale(2); case M_UPDOWN: return moveUpDown(); case M_SHIFT: return moveShift(); case M_SHIFTD: return moveShiftData(); case M_RELOC: return moveRelocate(); case M_UNIT: return moveUnit(); case M_DIFFH: return moveDiffHyper(); case M_DIFFV: return moveDiffPath(); case M_TSCALE: return moveTimeScale(); case M_CSCALE: return moveCladeScale();
-        case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint(); case M_MALPHA: return moveMorphAlpha(); case M_FCLADE: return moveFossilClade();
+        case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint(); case M_MALPHA: return moveMorphAlpha(); case M_FCLADE: return moveFossilClade(); case M_MAUX: return moveMorphAux(); case M_MSIGNC: return moveMorphSigmaRates();
     }
     return false;
 }
@@ -2285,6 +2330,7 @@ void Chain::tuneHit(int mv, bool ok) {
     if (mv == M_DIFFH || mv == M_DIFFV) { Tune &t = tDiff[lastDiff]; bool slide = lastDiff == 2 || lastDiff == 3 || lastDiff == 8 || lastDiff == 9; t.hit(ok); t.adapt(slide ? 0.44 : 0.30, 1e-6, slide ? 5.0 : 3.0); return; }
     if (mv == M_TSCALE || mv == M_CSCALE) { Tune &t = mv == M_TSCALE ? tTS : tCS; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_MALPHA) { tMAlpha.hit(ok); tMAlpha.adapt(0.30, 1e-6, 2.0); return; }
+    if (mv == M_MSIGNC) { tMSigR.hit(ok); tMSigR.adapt(0.30, 1e-6, 2.0); return; }
     if (mv >= M_MRATE && mv <= M_MJOINT) { Tune &t = mv == M_MRATE ? tMRate : mv == M_MMEAN ? tMMean : mv == M_MSIGMA ? tMSigma : tMJoint; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_SHIFT) { if (lastShiftSlide && nEst > 0) { Tune &t = tSh[lastShift]; t.hit(ok); t.adapt(0.30, 1e-6, max(1e-6, shHi[lastShift] - shLo[lastShift])); } return; }
     if (tm[mv]) { bool slide = (mv == M_ROOT || mv == M_ROOTC || mv == M_ORIGIN); tm[mv]->hit(ok); tm[mv]->adapt(slide ? 0.44 : 0.30, 1e-6, slide ? 200.0 : 2.0); }

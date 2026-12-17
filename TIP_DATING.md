@@ -224,7 +224,9 @@ total-evidence FBD gives 98% on the same sets). A profile in which the neighbour
   regrafts a fossil; the partial likelihoods are cached per branch. Moves: the standard regraft, fossil-age and
   collapse-expand moves (now with the morphology term), `regraft_fossil_clade` (a clade of moving fossils only, drawn
   uniformly, pruned and attached on another branch of its constraint region; Hastings ratio includes the change in the number
-  of such clades), `morph_rate`, `morph_mean`, `morph_sigma`, `morph_joint`, `morph_alpha`.
+  of such clades), `morph_rate`, `morph_mean`, `morph_sigma`, `morph_joint`, `morph_alpha`; with a relaxed morphological clock
+  also `morph_sigma_rates` (the variance and the branch rates together) and `morph_aux_rates` (Gibbs draw of the rates of the nodes
+  that are not branches of the morphology tree).
 - Placed fossils: sections `tip_dating`, `placed`, `dna_tips`, `morph_branches`, `morph_terms`, `left_se`, `morph_left_se`,
   `morph_profile`, `morph_sites` (`morph_mk` with `--morph-likelihood exact`).
 - Reference runs: `scripts/te_fbd.Rev` and `scripts/te_fbd.sh` run full total-evidence FBD in RevBayes 1.3.2 on the same
@@ -247,9 +249,19 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   probability that a fossil sits in its true place is 0.62 in fFBD and 0.64 in RevBayes.
 - **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.20 Ma from RevBayes with the same fixed tree of
   living species, at most 0.66 Ma.
-
+- **Relaxed morphological clock with moving fossils (fixed 16 December 2026).** With `--morph-clock igr` or `ln`, a node of the
+  full tree that is not a branch of the morphology tree keeps a rate (so that a fossil move can make it a branch); its prior
+  term is part of the clock prior. These rates were never updated: they all stayed at the mean and pulled the clock variance to
+  0 (a strict clock in effect), which moved fossils. They are now drawn from their prior (Gibbs move `morph_aux_rates`, and
+  redrawn in the moves of the clock mean and variance); a new move (`morph_sigma_rates`) changes the variance and the branch
+  rates together. Check: with no data on Acanthuriformes (82 living species, 32 fossils), the clock variance must follow its
+  prior, Exponential(10), mean 0.1: 0.000 before the fix, 0.094 and 0.118 after (two chains); the lognormal clock, mean 0.33:
+  0.29 and 0.31; a tree of 4 living species and 2 fossils: 0.100 and 0.101. Runs with a strict morphological clock (the default,
+  the simulations and the bears above) and runs with placed fossils were not affected. Simulations with a lognormal
+  morphological clock, against the true ages and RevBayes, are running.
 - **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, fFBD is within
-  1.1 Ma of the published MrBayes ages on average; with the fossils moving on the DNA-only tree, 6 of 32 fossils go elsewhere
-  (all placed with 50% or less in MrBayes) and fFBD is 3.6 Ma younger on average (test 10e).
+  1.1 Ma of the published MrBayes ages on average (test 10e). The runs with the fossils moving used the relaxed morphological
+  clock before the fix; their results are withdrawn and the runs are being redone.
 
-Open points: the reduced Tetraodontiformes against RevBayes (running), and the Tetraodontiformes on their genomic tree.
+Open points: simulations with a relaxed morphological clock (running), Acanthuriformes with the fossils moving (rerunning), the
+reduced Tetraodontiformes against RevBayes (running), and the Tetraodontiformes on their genomic tree.

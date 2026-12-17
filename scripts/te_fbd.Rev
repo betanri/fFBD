@@ -3,7 +3,8 @@
 #   DNA: one GTR+G4 per partition (codon positions of one gene with dna_codon = TRUE), partition rate multipliers with mean 1,
 #        exponential relaxed clock (rate of each branch ~ Exp(mean m), m ~ Exp(10); fFBD --clock exp).
 #   Morphology: Mk (fnJC(n_states)) + G4, only variable characters (coding="variable"; IQ-TREE +ASC), strict clock ~ Exp(1)
-#        (fFBD --morph-clock strict, the default).
+#        (fFBD --morph-clock strict, the default); with morph_clock "ln" (te_fbd.sh MCLOCK=ln) an uncorrelated lognormal clock:
+#        rate of each branch ~ Lognormal(ln m - s^2/2, s), mean m ~ Exp(1), s ~ Exp(3) (fFBD --morph-clock ln).
 # Fossils have one age each (rb_taxa.tsv, column age): with an age range mvCollapseExpandFossilBranch is not reversible in 1.3.2 (test 3a).
 # Moves: mvNNI and mvUpDownScale on the tree are left out (wrong with sampled ancestors in 1.3.2, test 3b).
 # The topology is estimated (mvFNPR, mvNarrow) within the constraints; with backbone_file the topology of the living species is fixed.
@@ -108,11 +109,26 @@ rates_morpho := fnDiscretizeGamma(alpha_morpho, alpha_morpho, 4)
 clock_morpho ~ dnExponential(1.0)
 clock_morpho.setValue(0.05)
 moves.append( mvScale(clock_morpho, lambda=0.1, tune=TRUE, weight=5.0) )
-phyMorpho ~ dnPhyloCTMC(tree=fbd_tree, siteRates=rates_morpho, branchRates=clock_morpho, Q=Q_morpho, type="Standard", coding="variable")
+if (morph_clock == "ln") {
+    morph_sigma ~ dnExponential(3.0)
+    morph_sigma.setValue(0.3)
+    moves.append( mvScale(morph_sigma, lambda=0.3, tune=TRUE, weight=5.0) )
+    morph_mu := ln(clock_morpho) - 0.5 * morph_sigma * morph_sigma
+    for (i in 1:n_branches) {
+        morph_rates[i] ~ dnLognormal(morph_mu, morph_sigma)
+        morph_rates[i].setValue(0.05)
+        moves.append( mvScale(morph_rates[i], lambda=0.5, tune=TRUE, weight=1.0) )
+    }
+    moves.append( mvVectorScale(morph_rates, lambda=0.1, tune=TRUE, weight=5.0) )
+    morph_rates_mean := mean(morph_rates)
+    phyMorpho ~ dnPhyloCTMC(tree=fbd_tree, siteRates=rates_morpho, branchRates=morph_rates, Q=Q_morpho, type="Standard", coding="variable")
+} else {
+    phyMorpho ~ dnPhyloCTMC(tree=fbd_tree, siteRates=rates_morpho, branchRates=clock_morpho, Q=Q_morpho, type="Standard", coding="variable")
+}
 phyMorpho.clamp(morpho)
 
 mymodel = model(fbd_tree)
-monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["branch_rates", "br_p"], append=resume) )
+monitors.append( mnModel(filename=out_prefix + ".log", printgen=printgen, exclude=["branch_rates", "br_p", "morph_rates"], append=resume) )
 monitors.append( mnFile(filename=out_prefix + ".trees", printgen=treegen, fbd_tree, append=resume) )
 monitors.append( mnScreen(printgen=printgen * 10, cond_age, root_age_tree, num_samp_anc) )
 mymcmc = mcmc(mymodel, monitors, moves)

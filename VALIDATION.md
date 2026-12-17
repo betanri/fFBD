@@ -1314,6 +1314,21 @@ ancestor) by numerical integration over all ages and branch lengths, against fFB
 place within 1.4 standard errors of the exact value (for example sampled ancestor on branch D: 0.602 exact, 0.603 fFBD; on the
 AB branch at a second age: 0.631 and 0.632).
 
+**Relaxed morphological clock with moving fossils** (fixed 16 December 2026). With `--morph-clock igr` or `ln`, each node of the
+full tree that is not a branch of the morphology tree keeps a rate, so that a fossil move can make it a branch; its prior term
+is part of the clock prior. These rates were never updated: they stayed at the mean and pulled the clock variance to 0, a strict
+clock in effect, which changed where fossils went (found on Acanthuriformes, 10e: the variance was stuck between 1e-13 and 1e-6 in
+every chain, and her fossil places fitted the characters 155 log-likelihood units better than the places fFBD chose). The rates
+are now drawn from their prior (Gibbs move `morph_aux_rates`, and redrawn in the moves of the clock mean and variance), and a new
+move (`morph_sigma_rates`) changes the variance and all branch rates together, each keeping its place in the clock distribution.
+Checks: with no data, on Acanthuriformes (82 living species, 32 fossils), the variance must follow its prior, Exponential(10),
+mean 0.1: 0.000 before the fix, 0.094 and 0.118 after (two chains of 4e7 steps); the lognormal clock, prior mean 0.33: 0.29 and
+0.31; on a tree of 4 living species and 2 fossils: 0.100 and 0.101. The full recompute after every step agrees (relaxed clocks,
+moving and placed fossils); resuming from a checkpoint works; `tests/run_tests.sh` passes. The simulations and the bears below
+used a strict morphological clock, and placed fossils have no such nodes: they were not affected. Running: 10 data sets
+simulated with a lognormal morphological clock (`scripts/sim_te.py --morph-sigma 0.5`), fFBD before and after the fix and
+RevBayes with the same clock (`te_fbd.sh` with `MCLOCK=ln`), against the true ages.
+
 **Groups of fossils** (16 December 2026). On Acanthuriformes (10e) a first run disagreed between its two chains on the place of
 a group of 5 fossils with shared characters: one chain kept them on the stem of Naso, the other never did. The moves then moved
 one fossil at a time, so a group could only move by breaking up, which its characters resist. fFBD now also moves a whole clade
@@ -1441,58 +1456,22 @@ planktivory in fossil and living reef fishes over deep time": the matrix of thei
 32 fossils, 90,712 bp of exons and 1,463 bp of 12S/16S, 107 morphological characters) and their posterior trees (100 trees).
 Their exon matrix gives no gene boundaries, so the DNA is partitioned by codon position (3 parts) plus 12S/16S.
 
-fFBD, default mode: the tree of the living species is the maximum-likelihood tree of the DNA alone (IQ-TREE, partitioned, rooted
-on Luvarus), fixed; the fossils move, read from the characters, within the published clade constraints (their constraint
-joining two fossils, with no living species, is not supported and was left out; both fossils stay inside their larger
-constraints); root ~ Uniform(55.8, 64), rho = 0.94, IGR clocks for both DNA and morphology; 4 chains of 4e8 steps, about 2 h each
-on a laptop. Not like for like: MrBayes estimates the whole topology from DNA and morphology together, under its own models
-(among them one set of branch rates for DNA and morphology; fFBD gives the morphology its own clock).
+**Withdrawn (16 December 2026): the runs with the fossils moving.** They used a relaxed (IGR) morphological clock, and before
+the fix described in 10.0 its variance was stuck near 0 in every chain (values between 1e-13 and 1e-6, a strict clock in
+effect). Their ages, fossil places and figures are withdrawn. With the fix, 4 chains on the DNA-only tree and 4 on her
+published topology are running.
 
-Results on the 82 clades of the DNA-only tree (`validation/tipdate_acanthuriformes_vs_mrbayes.tsv`; for MrBayes, the age of the
-most recent common ancestor of the same species):
+**Not affected: her published topology with her fossil places fixed** (`--fossils placed`, exact likelihood, IGR clocks, 2 chains of
+2e8 steps; the clock variance mixes, about 3.4). fFBD's ages are 1.1 Ma younger than MrBayes on average (median absolute
+difference 0.9 Ma); the 95% intervals overlap for 81 of 82 clades
+(`validation/tipdate_acanthuriformes_her_places_vs_mrbayes.tsv`). Crown Acanthurinae 44.8 Ma against 47.3; crown Naso 12.5
+against 16.3. Not like for like: MrBayes estimates the whole topology from DNA and morphology together, under one set of branch
+rates for both.
 
-- **Chains.** The four chains agree on every fossil place (largest distance between chains 0.05,
-  `validation/tipdate_acanthuriformes_chain_check_dna.tsv`) and on every age. A first run, before the move of groups of fossils
-  (10.0), did not: its two chains put a group of 5 Bolca fossils (Proacanthurus and Frigosorbiniae) in different places.
-- **Ages.** The 95% intervals overlap for 71 of 82 clades; the MrBayes median is inside fFBD's interval for 32. fFBD is younger by
-  3.6 Ma on average (median absolute difference 2.4 Ma). Root: 63.9 Ma in fFBD, 63.8 in MrBayes.
-- **Fossil places** (`validation/tipdate_acanthuriformes_fossil_places.tsv`). 26 of the 32 fossils have the same most probable
-  place in both. The other 6 (MrBayes, then fFBD): Caprovesposus, inside crown Acanthurinae on the stem of Zebrasoma +
-  Paracanthurus (49% of trees), against the stem of Acanthurinae (100%); Glarithurus, on the stem of Acanthurus + Ctenochaetus
-  (50%), against the stem of Acanthurinae (74%); Protozebrasoma and the two Tauichthys, on the stem of Acanthurinae (50%), against
-  the stem of Acanthuridae (83%); Acanthuroides, on the stem of Naso (46%), against the stem of Acanthuridae (58%).
-- **Crown Acanthurinae** (Acanthurus, Ctenochaetus, Zebrasoma, Paracanthurus, Prionurus): 29.8 Ma (95% HPD 24.1-35.7) against
-  47.3 (41.1-56.0). With Caprovesposus (40 Ma) inside it, the crown must be older than 40 Ma.
-- **Crown Naso**: 5.9 Ma against 16.3; no fossil is inside it in either. In the DNA-only tree Naso tergus is sister to the other 19
-  species of Naso, a node with little support (ultrafast bootstrap 11%, SH-aLRT 75;
-  `validation/tipdate_acanthuriformes_dna_tree_support.tsv`). Her topology has another root of Naso, and on it fFBD gives 11.1 Ma.
-  The DNA-only tree and her topology differ in 4 of 80 clades, all weakly supported by the DNA (ultrafast bootstrap 11-84%; the
-  other 76 clades: median 100%).
-
-**What makes the difference** (her published topology fixed in fFBD, `validation/tipdate_acanthuriformes_her_topology_vs_mrbayes.tsv`):
-
-- With her fossil places fixed (`--fossils placed`, exact likelihood, 2 chains of 2e8 steps), fFBD's ages are 1.1 Ma younger than
-  MrBayes on average (median absolute difference 0.9 Ma); the intervals overlap for 81 of 82 clades. Crown Acanthurinae 44.8 Ma
-  against 47.3; crown Naso 12.5 against 16.3.
-- With the fossils moving (4 chains, agreeing on every place), the same 6 fossils move as on the DNA-only tree: crown
-  Acanthurinae 32.9 Ma, crown Naso 11.1 Ma.
-
-So with the same fossil places fFBD gives MrBayes' ages. The differences come from where the characters put a few fossils, all
-placed with 50% or less in MrBayes, and, for Naso, from where the root of Naso sits in the tree of the living species.
-
-![Acanthuriformes, time trees with fossils](validation/tipdate_acanthuriformes_three_trees.png)
-
-*Test 10e, time trees* (`scripts/tipdate_three_trees.py`): left, MrBayes (Santaquiteria et al. 2026); middle, fFBD on the DNA-only
-tree; right, the DNA phylogram it dates. Each time tree is the majority-rule consensus plus compatible clades (as MrBayes `sumt
-contype=allcompat`) with median ages; fossils in red, dots for sampled ancestors, numbers for clades under 95%.
-
-![Acanthuriformes on her topology](validation/tipdate_acanthuriformes_her_topology_trees.png)
-
-*Test 10e, her topology*: MrBayes; fFBD with fossils moving; fFBD with her fossil places fixed; the DNA phylogram on her topology.
-
-![Acanthuriformes, clade by clade](validation/tipdate_acanthuriformes_vs_mrbayes.png)
-
-*Test 10e, clade by clade* (`scripts/tipdate_acanth_figure.py`): fFBD on the DNA-only tree against MrBayes, medians and 95% HPDs.
+**The DNA-only tree** (IQ-TREE, partitioned by codon position, rooted on Luvarus) differs from her topology in 4 of 80 clades, all
+weakly supported by the DNA (ultrafast bootstrap 11-84%; the other 76 clades: median 100%), among them the root of Naso
+(Naso tergus sister to the other 19 species: ultrafast bootstrap 11%, SH-aLRT 75;
+`validation/tipdate_acanthuriformes_dna_tree_support.tsv`).
 
 ### Test 10 in one figure
 
@@ -1508,8 +1487,10 @@ three sources of fossil placements (10c).
   true tree of the living species.
 - The first design (`--fossils placed`) keeps each fossil where the given topology puts it; the ages are only as good as the
   placements (10c).
+- With a relaxed morphological clock and moving fossils, the simulations and the Acanthuriformes runs after the fix are still
+  running (10.0, 10e).
 - The RevBayes reference runs on 4 of the 10 simulated sets and on the reduced matrix (10d) are still running. The published
   comparisons (10c, 10e) are against other programs' analyses of other data treatments, not against true ages.
   Until the runs finish, tip dating stays experimental.
 
-**Status: default checked against exact values, RevBayes and simulations (RevBayes 6 of 10 sets final); 10d running.**
+**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes 6 of 10 sets final); relaxed morphological clock with moving fossils fixed 16 December, its simulations and the Acanthuriformes reruns running; 10d running.**

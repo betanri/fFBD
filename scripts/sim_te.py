@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Simulate total-evidence data sets for test 10b: an FBD tree with fossils (sampled ancestors included), DNA for living species
 under an exponential relaxed clock (one gene, codon positions with their own GTR+G4 and rate), and binary morphology (Mk+G4,
-variable characters only) under a strict clock for all taxa. The model is the one of scripts/te_fbd.Rev, so fFBD and RevBayes
+variable characters only) under a strict clock for all taxa (or, with --morph-sigma S > 0, an uncorrelated lognormal clock:
+each branch's morphological rate is morph_rate x exp(S z - S^2/2), z ~ Normal(0, 1), mean morph_rate; fFBD --morph-clock ln). The model is the one of scripts/te_fbd.Rev, so fFBD and RevBayes
 can be scored against the truth.
 
   sim_te.py OUTDIR SEED [--origin 40 --lam 0.12 --mu 0.04 --psi 0.04 --nliv 15 40 --nfos 8 30 --bp 1500 --nchar 80]
@@ -17,6 +18,7 @@ ap.add_argument("--mu", type=float, default=0.08); ap.add_argument("--psi", type
 ap.add_argument("--nliv", type=int, nargs=2, default=[15, 40]); ap.add_argument("--nfos", type=int, nargs=2, default=[8, 30])
 ap.add_argument("--bp", type=int, default=1500); ap.add_argument("--nchar", type=int, default=80)
 ap.add_argument("--dna-rate", type=float, default=0.01); ap.add_argument("--morph-rate", type=float, default=0.05)
+ap.add_argument("--morph-sigma", type=float, default=0.0, help="sd of the log morphological rate of a branch (0: strict clock)")
 ap.add_argument("--iqtree", default="iqtree3")
 a = ap.parse_args()
 R = random.Random(a.seed)
@@ -26,7 +28,7 @@ T = a.origin
 
 class N:
     def __init__(self, t, kind, name=None):
-        self.t, self.kind, self.name, self.ch, self.rate = t, kind, name, [], 1.0   # t: time from origin (forward)
+        self.t, self.kind, self.name, self.ch, self.rate, self.mrate = t, kind, name, [], 1.0, 1.0   # t: time from origin (forward)
 
 
 def lineage(t0, depth=0):
@@ -73,11 +75,16 @@ age = lambda n: T - n.t
 def setrates(n):
     for c in n.ch: c.rate = R.expovariate(1.0 / a.dna_rate); setrates(c)
 setrates(root)
+# morphological clock: strict (mrate 1), or lognormal with mean 1 (--morph-sigma); drawn after the DNA rates so that the DNA of a
+# seed is the same with and without it
+def setmrates(n):
+    for c in n.ch: c.mrate = math.exp(a.morph_sigma * R.gauss(0.0, 1.0) - 0.5 * a.morph_sigma ** 2) if a.morph_sigma > 0 else 1.0; setmrates(c)
+setmrates(root)
 
 def nwk(n, par_t, mode):
     """mode time: branch = time; dna: rate*time; morph: morph_rate*time"""
     L = n.t - par_t
-    bl = L if mode == "time" else (n.rate * L if mode == "dna" else a.morph_rate * L)
+    bl = L if mode == "time" else (n.rate * L if mode == "dna" else a.morph_rate * n.mrate * L)
     if not n.ch: return f"{n.name}:{bl:.10f}"
     return "(" + ",".join(nwk(c, n.t, mode) for c in n.ch) + f"):{bl:.10f}"
 
@@ -104,7 +111,7 @@ open(O / "true_morph.nwk", "w").write(nwk_root(root, "morph") + "\n")
 pr = sorted([R.expovariate(1) for _ in range(3)]); s = sum(pr); pr = [3 * x / s for x in pr]
 pr = [pr[1], pr[0], pr[2]]
 nc = a.bp // 3; cols = []
-params = [f"origin\t{T}", f"lambda\t{a.lam}", f"mu\t{a.mu}", f"psi\t{a.psi}", f"dna_rate\t{a.dna_rate}", f"morph_rate\t{a.morph_rate}",
+params = [f"origin\t{T}", f"lambda\t{a.lam}", f"mu\t{a.mu}", f"psi\t{a.psi}", f"dna_rate\t{a.dna_rate}", f"morph_rate\t{a.morph_rate}", f"morph_sigma\t{a.morph_sigma}",
           f"n_living\t{len(liv)}", f"n_fossils\t{len(fos)}", f"root_age\t{age(root):.6f}",
           f"n_sampled_ancestors\t{sum(1 for x in fos if x.t == next(p for p in [x] ).t and False)}"]
 seqs = {}
