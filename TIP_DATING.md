@@ -2,7 +2,7 @@
 
 Status: **experimental (December 2026)**. The default mode passes every test so far: the exact morphology likelihood equals
 RevBayes, the places of moving fossils match an exact calculation, and on 10 simulated data sets the ages and fossil places match
-full total-evidence FBD in RevBayes. Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental).
+full total-evidence FBD in RevBayes (RevBayes interim on 4 of the 10). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental).
 
 **What you give.** Unlike other tip-dating (total-evidence) programs, fFBD does **not** take a total-evidence matrix. You give:
 
@@ -208,14 +208,14 @@ almost surely zero, while the exact likelihood is nearly flat: for the Tremarcto
 other edges at their maximum-likelihood lengths and the gamma shape at its estimate; section `morph_profile`; piecewise linear
 between grid points). `--morph-likelihood normal` gives the Normal term of the first version.
 
-Why the curves replaced the Normal term (15 December 2026): on 10 simulated data sets (VALIDATION.md, test 10b) the Normal term underestimated the morphological
+Why the curves replaced the Normal term in the first design (fossils placed; 15 December 2026): on 10 simulated data sets (VALIDATION.md, test 10b) the Normal term underestimated the morphological
 rate in every set (0.015 to 0.043, true 0.05) and made the deepest nodes too old: the crown of the living species was 4.1 Ma too
 old on average and inside the 95% interval in only 6 of 10 sets. With the exact curves the rate is right (about 0.05), the crown
 is 1.4 Ma too old on average and inside the interval in 9 of 10, and the mean error over all 278 clades falls from 1.24 to
 0.97 Ma (coverage 91% with both). On the bears the two terms give nearly the same ages (0.6 and 0.7 Ma from RevBayes).
 The curves are taken one edge at a time, with the other edges fixed, so they count shared information somewhat more than once
 (a change can sit on either of two neighbouring edges) and the intervals are a little narrow (91% coverage where full
-total-evidence FBD gives 98% on the same sets). A profile in which the neighbouring edges are re-estimated is open work.
+total-evidence FBD gives 96.5% on the same sets). A profile in which the neighbouring edges are re-estimated is open work.
 
 ## Implementation
 
