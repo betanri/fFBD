@@ -1406,16 +1406,16 @@ What does not match yet:
   morphology phylogram have a maximum-likelihood length of 0 and a bootstrap error at the floor (1/62), which makes them
   look far more certain than they are: the exact likelihood of the Tremarctos edge falls by only 4 log units between length
   0 and RevBayes' 0.34, where the Normal term falls by about 220. The low rate is offset by the times, so the ages still agree.
-  The exact morphology likelihood curves (`--morph-likelihood profile`, the default since 15 December 2026, TIP_DATING.md)
+  The exact morphology likelihood curves (`--morph-likelihood profile`, the setting of the first design from 15 December 2026, TIP_DATING.md)
   give a rate of 0.022 and ages 0.70 Ma from RevBayes on average (6 of 7 RevBayes medians inside the intervals), with
-  intervals 25% narrower; the simulations (10b) show why they are the default.
+  intervals 25% narrower; the simulations (10b) show why they replaced the Normal term in that design.
 - **Sampled ancestors.** fFBD keeps the fossils where the combined analysis put them, while RevBayes moves them, and several
   fossils that RevBayes often makes sampled ancestors sit elsewhere in its trees (for example Ursavus brevirhinus: a sampled
   ancestor in 85% of RevBayes' trees, but at fFBD's position in only 25%). Fossils that stay put agree: Arctodus and Ursus
   spelaeus (ancient DNA) are never sampled ancestors in either program, after the zero-length correction of TIP_DATING.md
   (without it fFBD made Arctodus a sampled ancestor 25% of the time).
 
-### 10b. Simulated data sets with known true ages
+### 10b. Simulated data sets with known true ages (first design)
 
 Scripts and results: `scripts/sim_te.py`, `validation/tipdate_sim_ffbd_vs_truth.tsv`, `validation/tipdate_sim_clade_ages.tsv`. 10 data sets simulated under the
 model of `scripts/te_fbd.Rev`: FBD with origin 40 Ma, speciation 0.16, extinction 0.08, fossilization 0.04, every living species
@@ -1428,17 +1428,17 @@ true ages:
 | | Coverage of 95% HPD | Mean error | Crown of the living species: in HPD | Crown: bias |
 |---|---|---|---|---|
 | fFBD, Normal morphology terms | 92% | 1.24 Ma | 6 of 10 | +4.1 Ma |
-| fFBD, exact morphology likelihood (default) | 91% | 0.97 Ma | 9 of 10 | +1.4 Ma |
-| RevBayes total-evidence FBD (6 sets so far, chains running) | 98% | 0.8 Ma | 6 of 6 | -1.1 Ma |
+| fFBD, exact morphology likelihood curves | 91% | 0.97 Ma | 9 of 10 | +1.4 Ma |
 
-fFBD calls 84% of the true sampled ancestors and 90% of the true fossil tips right (posterior above or below 0.5), with the
-default. Each fFBD run takes about a minute; RevBayes takes 1 to 5 days per chain on these sets.
+With the curves, fFBD called 84% of the true sampled ancestors and 90% of the true fossil tips right (posterior above or below
+0.5). Each fFBD run took about a minute. These first-design runs are superseded: the same sets, rerun with the default, with the
+first design and against RevBayes on all 10 sets, are in 10.0 (288 clades).
 
-### 10c. Tetraodontiformes: published data against published ages (interim)
+### 10c. Tetraodontiformes: published data against published ages (first design; the default is running)
 
 Data: Bannikov et al. 2017, J. Syst. Palaeontol. 15: 129-146, doi:10.1080/14772019.2016.1149115: 96 living species, 37 fossils, 12,936 bp of exons and 1,712 bp of 16S, 210 characters.
 Compared with the published ages of Troyer et al. (2022), with Plectocretacicus (their 500 posterior trees). Not like for like:
-Troyer et al. used a larger matrix. Interim results, IGR clocks:
+Troyer et al. used a larger matrix. Results with the first design (fossils placed), IGR clocks:
 
 - **Fossils where the combined maximum-likelihood tree puts them:** crown of the living species 129 Ma (95% HPD 114-145)
   against Troyer's 104 Ma, and Diodontidae 52 against 21 Ma, Triacanthodidae 46 against 21, Ostraciidae 63 against 41: the
