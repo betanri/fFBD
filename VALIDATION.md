@@ -1325,9 +1325,19 @@ Checks: with no data, on Acanthuriformes (82 living species, 32 fossils), the va
 mean 0.1: 0.000 before the fix, 0.094 and 0.118 after (two chains of 4e7 steps); the lognormal clock, prior mean 0.33: 0.29 and
 0.31; on a tree of 4 living species and 2 fossils: 0.100 and 0.101. The full recompute after every step agrees (relaxed clocks,
 moving and placed fossils); resuming from a checkpoint works; `tests/run_tests.sh` passes. The simulations and the bears below
-used a strict morphological clock, and placed fossils have no such nodes: they were not affected. Running: 10 data sets
-simulated with a lognormal morphological clock (`scripts/sim_te.py --morph-sigma 0.5`), fFBD before and after the fix and
-RevBayes with the same clock (`te_fbd.sh` with `MCLOCK=ln`), against the true ages.
+used a strict morphological clock, and placed fossils have no such nodes: they were not affected.
+
+**Simulations with a relaxed morphological clock** (`validation/tipdate_sim_relaxed_morph_clock.tsv`; fFBD 2 chains of 1e8 steps
+per set, after and before the fix, against the true ages). (a) The 10 sets above with `--morph-clock igr`: coverage 95.8% (96.2%
+before the fix), mean error 0.98 Ma. (b) 10 sets simulated with a lognormal morphological clock (`scripts/sim_te.py --morph-sigma
+0.5`, seeds 301-310), `--morph-clock ln`: coverage 95.6%, mean error 1.00 Ma, probability of the true fossil place 0.65. In (a)
+and (b) every living species has characters, so every node is a branch of the morphology tree and the bug cannot act: before and
+after give the same results. (c) The sets of (b) with the characters of only a quarter of the living species kept, as in real
+data (`scripts/tipdate_subset_morph.py`): before the fix the clock variance collapsed in every set (lognormal sigma 1e-11 to 1e-5;
+true 0.5); after it, sigma 0.11 to 0.46 (median 0.32, under the Exponential(3) prior with few branches carrying characters).
+Coverage 98.9% after against 97.4% before, mean error 1.29 against 1.37 Ma, mean bias -0.14 against +0.24 Ma, probability of the
+true fossil place 0.43 against 0.42. RevBayes with the same lognormal clock (`te_fbd.sh` with `MCLOCK=ln`) on (b) and (c) is
+running.
 
 **Groups of fossils** (16 December 2026). On Acanthuriformes (10e) a first run disagreed between its two chains on the place of
 a group of 5 fossils with shared characters: one chain kept them on the stem of Naso, the other never did. The moves then moved
@@ -1523,9 +1533,9 @@ three sources of fossil placements (10c).
   true tree of the living species.
 - The first design (`--fossils placed`) keeps each fossil where the given topology puts it; the ages are only as good as the
   placements (10c).
-- With a relaxed morphological clock and moving fossils, the simulations after the fix are still running (10.0).
+- With a relaxed morphological clock and moving fossils, the RevBayes runs on the simulations are still running (10.0).
 - The RevBayes reference runs on 4 of the 10 simulated sets and on the reduced matrix (10d) are still running. The published
   comparisons (10c, 10e) are against other programs' analyses of other data treatments, not against true ages.
   Until the runs finish, tip dating stays experimental.
 
-**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes 6 of 10 sets final); relaxed morphological clock with moving fossils fixed 16 December, its simulations running; 10d running.**
+**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes 6 of 10 sets final); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d running.**
