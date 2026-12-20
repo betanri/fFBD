@@ -306,9 +306,11 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   fossils and within one node for all 37; the ages of the 29 clades of living species differ by 1.20 Ma on average (at most 4.3).
 
 Open points: living species treated as fossils in two real data sets (interim). Counting only the living species with characters,
-the 95% sets hold the true place for all 19 test species in Tetraodontiformes, but for 14 of 18 in Acanthuriformes, where the
-characters say little about the place (the characters alone prefer the true place in 3 of the 18). Counting
-every branch of the living tree, where some species have no characters, the 95% sets hold it for 14 of 19 and 13 of 18. **With weak
-characters fFBD can be too sure of a fossil's place.** RevBayes is being run on the same data to see whether it does the same. Also running: RevBayes on the simulations with a relaxed
+the 95% sets hold the true place for all 19 test species in Tetraodontiformes, but for 13 of 18 in Acanthuriformes, where the
+characters say little about the place (the characters alone prefer the true place in 3 of the 18). Counting every branch of the
+living tree, where some species have no characters, they hold it for 14 of 19 and 11 of 18. When the Acanthuriformes test species
+could not be direct ancestors (a rerun with a test copy of the program), the counts were 14 and 13 of 18. **With weak characters
+fFBD can be too sure of a fossil's place.** fFBD and RevBayes are being run on the same 18 species in a reduced data set (30 living
+species), to see whether RevBayes does the same. Also running: RevBayes on the simulations with a relaxed
 morphological clock, and from other starting places. Tetraodontiformes against Troyer et al. (2022; test 10c): with their
 fossil constraints, crown 94 Ma against 104 Ma; intervals overlap for 87 of 88 clades, fFBD younger for 84 (7.5 Ma on average).
