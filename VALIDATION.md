@@ -76,7 +76,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [10a. Bears: fFBD against RevBayes on the same matrix and model](#10a-bears-ffbd-against-revbayes-on-the-same-matrix-and-model)
     - [10b. Simulated data sets with known true ages](#10b-simulated-data-sets-with-known-true-ages)
     - [10c. Tetraodontiformes: published data against published ages (default and first design)](#10c-tetraodontiformes-published-data-against-published-ages-default-and-first-design)
-    - [10d. The same matrix, reduced, against RevBayes (running)](#10d-the-same-matrix-reduced-against-revbayes-running)
+    - [10d. The same matrix, reduced, against RevBayes](#10d-the-same-matrix-reduced-against-revbayes)
     - [10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis](#10e-acanthuriformes-published-data-on-a-dna-only-tree-against-the-published-mrbayes-analysis)
     - [Test 10 in one figure](#test-10-in-one-figure)
     - [Limits of test 10](#limits-of-test-10)
@@ -1458,10 +1458,16 @@ First design (fossils placed):
 
 Result file: `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (12 groups; Troyer et al., the default with and without fossil constraints, and the three first-design runs). Fossil places: `tipdate_tetraodontiformes_places.tsv`. All clades of living species: `tipdate_tetraodontiformes_clades_vs_troyer.tsv` (`compare_tipdate.py`); figures `tipdate_tetraodontiformes_clades_vs_troyer.png` (`tipdate_tetra_scatter.py`) and `tipdate_tetraodontiformes_three_trees.png` (`tipdate_three_trees.py`, Troyer's 500 trees pruned to the same taxa).
 
-### 10d. The same matrix, reduced, against RevBayes (running)
+### 10d. The same matrix, reduced, against RevBayes
 
 Full total-evidence FBD in RevBayes (`scripts/te_fbd.Rev`) on a reduced version of the Bannikov et al. (2017) matrix: 30 living
-species, all 37 fossils, 744 bp, 210 characters. fFBD on the same matrix is done; the RevBayes chains are running. [pending]
+species, all 37 fossils, 744 bp, 210 characters. RevBayes ran to convergence (effective sample size at least 200 for every clade age;
+its chains agree on the best place of all 37 fossils). fFBD: 4 chains.
+
+- **Places:** the same best place for 34 of 37 fossils, and within one node for all 37. The two programs' distributions of places
+  overlap by 0.94 on average (1 = identical).
+- **Ages:** the medians of the 29 clades of living species differ by 1.20 Ma on average (largest 4.3 Ma); fFBD is 0.76 Ma younger.
+- **Limit:** all chains of both programs started from the same tree, so this test cannot show a chain stuck near its start.
 
 ### 10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis
 
@@ -1538,8 +1544,9 @@ without Troyer's fossil constraints (10c).
 - The first design (`--fossils placed`) keeps each fossil where the given topology puts it; the ages are only as good as the
   placements (10c).
 - With a relaxed morphological clock and moving fossils, the RevBayes runs on the simulations are still running (10.0).
-- The RevBayes reference runs on 4 of the 10 simulated sets and on the reduced matrix (10d) are still running. The published
+- The RevBayes reference runs on 4 of the 10 simulated sets are interim. Both programs started these sets with the fossils in their
+  true places; RevBayes is being rerun from other starting places. The published
   comparisons (10c, 10e) are against other programs' analyses of other data treatments, not against true ages.
   Until the runs finish, tip dating stays experimental.
 
-**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes final on 6 of 10 sets; sets 4, 6, 9 and 10 interim, chains still running); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d running.**
+**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes final on 6 of 10 sets; sets 4, 6, 9 and 10 interim, chains still running); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d done.**

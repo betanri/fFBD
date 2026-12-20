@@ -3,6 +3,8 @@
 #   te_fbd.sh WORK DNA MORPH N_STATES ORIGIN_MIN ORIGIN_MAX OUT_PREFIX SEED [NGEN] [NBURN] [PRINTGEN]
 # Environment: CODON=TRUE (DNA = one gene, partitioned by codon position), CONS=file.Rev (defines the vector constraints),
 # BACKBONE=TRUE (topology of the living species fixed to WORK/living_backbone.nwk), RHO (default 1), RB (default rb),
+# START=tree (dated start tree; default WORK/full_start_dated.nwk. Start each chain with its fossils in different places: two chains
+# that share a start can agree on a fossil that never moved),
 # MCLOCK=ln (lognormal morphological clock; default strict), CKPT=TRUE (checkpoint to OUT_PREFIX.ckpt; run again after a stop to resume until NGEN generations are in the log).
 set -eu
 W=$(cd "$1" && pwd); D=$2; M=$3; NS=$4; OLO=$5; OHI=$6; O=$7; SEED=$8; NGEN=${9:-50000}; NBURN=${10:-2000}; PG=${11:-10}
@@ -31,7 +33,7 @@ morph_file <- "$M"
 n_states <- $NS
 constraints_rev <- $CS
 backbone_file <- $BB
-start_tree <- "$W/full_start_dated.nwk"
+start_tree <- "${START:-$W/full_start_dated.nwk}"
 origin_min <- $OLO
 origin_max <- $OHI
 origin_init <- $(awk -v a="$OLO" -v b="$OHI" 'BEGIN{print (a+b)/2}')

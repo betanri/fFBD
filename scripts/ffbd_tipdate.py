@@ -137,8 +137,9 @@ def copy_prune(n, keep):
     return x
 
 
-def root_on(t, out):
-    """root an (unrooted) tree on the branch above the MRCA of the outgroup set"""
+def root_on(t, out, only=None):
+    """root an (unrooted) tree on the branch above the MRCA of the outgroup set. only: the taxa that define the sides of the root
+    (the living species, when the tree also holds fossils, which may sit on either side)"""
     out = set(out)
     # make the root an internal node away from the outgroup first: pick a tip not in the outgroup and reroot there, then find the clade
     allt = set(tips(t))
@@ -159,13 +160,14 @@ def root_on(t, out):
                 c = x.ch[0]; p = x.par; c.len += x.len; c.par = p; p.ch[p.ch.index(x)] = c
                 if c.ch and c.sup is None: c.sup = x.sup
         return r
-    tip0 = next(x for x in nodes_post(t) if not x.ch and x.name not in out)
+    only = allt if only is None else set(only) & allt
+    tip0 = next(x for x in nodes_post(t) if not x.ch and x.name in only - out)
     t = reroot(t, tip0)                 # now the outgroup is a clade on one side
     for x in nodes_post(t):
-        if set(tips(x)) == out:
+        if set(tips(x)) & only == out:
             return reroot(t, x)
     for x in nodes_post(t):             # the outgroup may be the complement of a clade
-        if set(tips(x)) == allt - out:
+        if set(tips(x)) & only == only - out:
             return reroot(t, x)
     sys.exit("outgroup is not a clade of the tree")
 
@@ -303,6 +305,9 @@ elif LT is not None:
     # (IQ-TREE on the taxa with characters, their living species constrained to the genomic tree); fossils then move during the run
     if not a.outgroup and len(LT.ch) != 2: sys.exit("--living-tree is unrooted: give --outgroup")
     if a.outgroup and len(LT.ch) != 2: LT = root_on(LT, [t for t in a.outgroup.split(",") if t in set(tips(LT))])
+    elif a.outgroup and not any(set(tips(c)) == {t for t in a.outgroup.split(",")} & set(tips(LT)) for c in LT.ch):
+        print("NOTE: --living-tree is already rooted (two children at the root) on another branch than --outgroup; its own root is used. "
+              "Unroot it to root it on --outgroup", flush=True)
     mt_ = sorted(t for t in mor_t if t in taxa); Lm0 = len(next(iter(mor.values())))
     var = [j for j in range(Lm0) if len({mor[k][j] for k in mt_} - MISSING) > 1]
     mseq = {k: "".join(mor[k][j] for j in var) for k in mt_}
@@ -318,7 +323,7 @@ elif LT is not None:
         "-nt", str(a.threads), "-redo", "-quiet", "-fast"] + gopt, W / "start.err")
     mtree = parse_nwk(open(W / "start.treefile").read())
     side = min((set(tips(c)) for c in LT.ch), key=len) & set(lvm)
-    if side and side != set(lvm): mtree = root_on(mtree, sorted(side))
+    if side and side != set(lvm): mtree = root_on(mtree, sorted(side), lvm)
     master = copy_prune(LT, set(tips(LT)))
     for x in nodes_post(mtree):
         if x.ch or x.name in set(tips(LT)) or x.name not in fossils: continue
