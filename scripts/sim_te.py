@@ -68,7 +68,7 @@ for attempt in range(100000):
 else: sys.exit("no tree")
 
 # names: living L01.., fossils F01.. ordered by age
-for i, x in enumerate(sorted(liv, key=lambda x: id(x)), 1): x.name = f"L{i:02d}"
+for i, x in enumerate(liv, 1): x.name = f"L{i:02d}"   # tree order (tips(root)): the same names for the same seed
 for i, x in enumerate(sorted(fos, key=lambda x: x.t), 1): x.name = f"F{i:02d}"
 age = lambda n: T - n.t
 # exponential relaxed clock: one rate per branch of the full sampled tree (mean dna_rate)
@@ -113,7 +113,7 @@ pr = [pr[1], pr[0], pr[2]]
 nc = a.bp // 3; cols = []
 params = [f"origin\t{T}", f"lambda\t{a.lam}", f"mu\t{a.mu}", f"psi\t{a.psi}", f"dna_rate\t{a.dna_rate}", f"morph_rate\t{a.morph_rate}", f"morph_sigma\t{a.morph_sigma}",
           f"n_living\t{len(liv)}", f"n_fossils\t{len(fos)}", f"root_age\t{age(root):.6f}",
-          f"n_sampled_ancestors\t{sum(1 for x in fos if x.t == next(p for p in [x] ).t and False)}"]
+          "n_sampled_ancestors\t"]   # filled in below, once the sampled ancestors are known
 seqs = {}
 for p in range(3):
     ex = [round(R.uniform(0.5, 3), 3) for _ in range(5)] + [1]
@@ -165,7 +165,7 @@ def pp(n):
     for c in n.ch: par[id(c)] = n; pp(c)
 pp(root)
 sa = [x.name for x in fos if id(x) in par and par[id(x)].t == x.t]
-params[9] = f"n_sampled_ancestors\t{len(sa)}"
+params[10] = f"n_sampled_ancestors\t{len(sa)}"   # params[9] is root_age
 params.append("sampled_ancestors\t" + ",".join(sorted(sa)))
 with open(O / "taxa.tsv", "w") as f:
     f.write("taxon\tmin_age\tmax_age\n")
