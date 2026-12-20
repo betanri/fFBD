@@ -191,7 +191,7 @@ struct Options {
     string rateDiffusion = "", diffusionPrior = ""; double diffusionSigma = -1; // --diffusion-sigma X: sigma fixed at X
     //                             // --rate-diffusion lambda,mu|none and --diffusion-prior R,S (override the input)
     string evalShifts = "";                                                        // test option: print lnFBD for each line of shift times in a file ("-" = stdin)
-    int heated = 1, threads = 0; double hottest = 0.3; string heatOn = "fbd"; long swapEvery = 1000; // Metropolis-coupled MCMC (--heated K)
+    int heated = 0, threads = 0; double hottest = -1; string heatOn = ""; long swapEvery = -1; // Metropolis-coupled MCMC (--heated K); 0, -1, "": not given (heatedDefaults)
     bool tsTree = false, tsClade = false;                                          // --timescale-move [tree|clade|both] (off by default)
     string morphClock = ""; double morphRatePrior = -1, morphHyperRate = -1;        // tip dating: --morph-clock strict|ln|igr, --morph-rate-prior R (mean rate ~ Exp(R)), --morph-hyper-rate
 };
@@ -2145,6 +2145,7 @@ void Chain::saveCheckpoint(const string &path) const {
         if (tipOn && mFree) o << "FCL " << att[M_FCLADE] << ' ' << acc[M_FCLADE] << '\n';
         if (tipOn && mclk) { o << "MAX " << att[M_MAUX] << ' ' << acc[M_MAUX] << ' ' << att[M_MSIGNC] << ' ' << acc[M_MSIGNC]; const Tune *t = &tMSigR; o << ' ' << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
         if (tipOn && mk.on) o << "MKA " << mA << ' ' << att[M_MALPHA] << ' ' << acc[M_MALPHA] << ' ' << tMAlpha.val << ' ' << tMAlpha.att << ' ' << tMAlpha.acc << ' ' << tMAlpha.totalAtt << ' ' << tMAlpha.totalAcc << ' ' << tMAlpha.cycles << '\n';
+        if (tipOn && mFree) { o << "MPO " << mk.post.size(); for (int b : mk.post) o << ' ' << b; o << '\n'; }   // order of the morphology branches: the rate moves draw from this list
         o << "END\n";
     }
     rename(tmp.c_str(), path.c_str());
@@ -2192,8 +2193,10 @@ void Chain::loadCheckpoint(const string &path) {
     if (e == "MAX") { in >> att[M_MAUX] >> acc[M_MAUX] >> att[M_MSIGNC] >> acc[M_MSIGNC]; Tune *t = &tMSigR; in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles >> e; }
     if (e == "MKA") { if (!mk.on) die("checkpoint was written with the exact morphology likelihood"); in >> mA >> att[M_MALPHA] >> acc[M_MALPHA] >> tMAlpha.val >> tMAlpha.att >> tMAlpha.acc >> tMAlpha.totalAtt >> tMAlpha.totalAcc >> tMAlpha.cycles; in >> e; }
     else if (mk.on) die("checkpoint has no exact-morphology block");
+    vector<int> post; if (e == "MPO") { size_t k; in >> k; if (k > (size_t)nNodes) die("truncated checkpoint"); post.resize(k); for (int &b : post) in >> b; in >> e; }
     if (e != "END") die("truncated checkpoint");
     recomputeAll();
+    if (!post.empty()) { vector<int> a = post, b = mk.post; sort(a.begin(), a.end()); sort(b.begin(), b.end()); if (a != b) die("checkpoint: the morphology branches do not match the tree"); mk.post = post; }
 }
 
 void Chain::summary() const {
@@ -2588,9 +2591,30 @@ static void usage() {
             "       [--rate-diffusion lambda,mu|none] [--diffusion-prior R,S] [--diffusion-sigma X]   lambda and/or mu diffuse through time across the intervals (fixed shift times); sigma ~ Exp(R), alpha ~ Normal(0, S), S = 0: no drift (default sqrt(span),1/span, span = the oldest shift time); --diffusion-sigma fixes sigma at X\n"
             "       marginal likelihood: --ss K --ss-gens G [--ss-burn B] [--ss-every E] [--ss-alpha 0.3] [--burnin N] [--ss-power data|fbd]   writes PREFIX.pp, PREFIX.ml.tsv\n"
             "       heated chains: --heated K [--hottest 0.3] [--heat-on fbd|all] [--swap-every 1000] [--threads T]   Metropolis-coupled MCMC; the cold chain is logged\n"
+            "                      tip dating with moving fossils: on by default (--heated 4 --hottest 0.5 --heat-on all); --heated 1 for a single chain\n"
             "       [--timescale-move [tree|clade|both]]   off by default; adds moves that rescale time (all node ages x c, rates / c); for trees with few, wide calibrations (default both)\n"
             "       tip dating (input with tip_dating 1, from scripts/ffbd_tipdate.py; TIP_DATING.md): [--morph-clock strict|ln|igr] [--morph-rate-prior R] [--morph-hyper-rate R]   morphological clock (default strict), mean rate ~ Exp(R) (default 1)\n";
     exit(2);
+}
+
+// Defaults of the heated chains. Input with moving fossils that have characters (morph_free 1, from scripts/ffbd_tipdate.py): 4 copies,
+// powers 1 to 0.5 on the FBD density, the phylogram and the characters, because a single chain can leave a fossil where it started
+// (TIP_DATING.md). --heated 1 gives a single chain. Every other input: a single chain; with --heated K, powers 1 to 0.3 on the FBD density.
+static void heatedDefaults(Options &o) {
+    bool mf = false; { ifstream f(o.input); string l; while (getline(f, l)) if (l.compare(0, 11, "morph_free ") == 0) { mf = atoi(l.c_str() + 11) != 0; break; } }
+    if (o.heated == 0) {
+        o.heated = 1;
+        bool plainCkp = o.resume && !ifstream(o.prefix + ".mc3") && ifstream(o.prefix + ".ckp");   // a run started as a single chain goes on as one
+        if (mf && o.ssStones == 0 && o.dumpFile.empty() && o.evalShifts.empty() && !plainCkp) {
+            o.heated = 4;
+            if (o.threads <= 0) { int hw = (int)thread::hardware_concurrency(); if (hw > 0) o.threads = min(hw, 4); }
+            if (o.swapEvery < 0) { long g = 1000; for (long x : {o.gens, o.printEvery, o.treeEvery, o.ckpEvery, o.burnin}) if (x > 0) g = std::gcd(g, x); if (g >= 100) o.swapEvery = g; }
+            printf("tip dating, moving fossils: heated chains by default (--heated 1 for a single chain)\n");
+        }
+    }
+    if (o.hottest < 0) o.hottest = mf ? 0.5 : 0.3;
+    if (o.heatOn.empty()) o.heatOn = mf ? "all" : "fbd";
+    if (o.swapEvery < 0) o.swapEvery = 1000;
 }
 
 int main(int argc, char **argv) {
@@ -2613,13 +2637,14 @@ int main(int argc, char **argv) {
         else if (a == "--no-fbd") o.noFbd = true; else if (a == "--rate-shifts") o.rateShifts = val(); else if (a == "--shift-rates") o.shiftRates = val();
         else if (a == "--rate-diffusion") o.rateDiffusion = val(); else if (a == "--diffusion-prior") o.diffusionPrior = val(); else if (a == "--diffusion-sigma") o.diffusionSigma = stod(val());
         else if (a == "--shift-window") o.shiftWindow = val(); else if (a == "--ss-power") o.ssPower = val(); else if (a == "--eval-shifts") o.evalShifts = val();
-        else if (a == "--heated") o.heated = stoi(val()); else if (a == "--hottest") o.hottest = stod(val()); else if (a == "--heat-on") o.heatOn = val();
-        else if (a == "--swap-every") o.swapEvery = stol(val()); else if (a == "--threads") o.threads = stoi(val());
+        else if (a == "--heated") { o.heated = stoi(val()); if (o.heated < 1) die("--heated must be 1 or more"); } else if (a == "--hottest") { o.hottest = stod(val()); if (!(o.hottest > 0 && o.hottest < 1)) die("--hottest must be between 0 and 1"); } else if (a == "--heat-on") o.heatOn = val();
+        else if (a == "--swap-every") { o.swapEvery = stol(val()); if (o.swapEvery <= 0) die("--swap-every must be positive"); } else if (a == "--threads") o.threads = stoi(val());
         else if (a == "--morph-clock") o.morphClock = val(); else if (a == "--morph-rate-prior") o.morphRatePrior = stod(val()); else if (a == "--morph-hyper-rate") o.morphHyperRate = stod(val());
         else if (a == "--timescale-move") { string w = (i + 1 < argc && argv[i + 1][0] != '-') ? string(argv[++i]) : string("both");
             if (w == "tree") o.tsTree = true; else if (w == "clade") o.tsClade = true; else if (w == "both") o.tsTree = o.tsClade = true; else die("--timescale-move: tree, clade or both"); }
         else usage();
     }
+    heatedDefaults(o);
     if (o.heated > 1 && o.evalShifts.empty()) { runHeated(o); return 0; }
     Chain c(o); c.read(o.input); c.init();
     if (!o.evalShifts.empty()) { // test option: the FBD density of the start tree and rates at each line of shift times (one per interval boundary)

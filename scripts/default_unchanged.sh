@@ -21,6 +21,9 @@ examples/example_input.txt --clock gam --seed 8 --gens 200000 --burnin 5000 --ra
 examples/example_input.txt --clock acln --seed 9 --gens 200000 --burnin 5000 --rate-shifts grid:4 --shift-window 0,16 --rate-diffusion lambda,mu
 examples/example_input.txt --clock gam --seed 10 --gens 100000 --burnin 5000 --rate-shifts free:1 --shift-window 1,16 --heated 3 --heat-on all --swap-every 100
 examples/example_input.txt --clock gam --seed 3 --burnin 20000 --ss 4 --ss-burn 2000 --ss-gens 10000 --ss-every 100
+examples/bears_tipdate_input.txt --clock igr --morph-clock ln --seed 5 --gens 100000 --print 1000 --burnin 10000
+examples/bears_tipdate_free.txt --clock igr --morph-clock ln --seed 5 --gens 100000 --print 1000 --burnin 10000 --heated 1
+examples/bears_tipdate_free.txt --clock exp --morph-clock strict --seed 6 --gens 100000 --print 1000 --burnin 10000 --heated 3 --heat-on all --hottest 0.3
 CASES
 while read -r inp rest; do
   i=$((i + 1))

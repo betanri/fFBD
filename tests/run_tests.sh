@@ -4,7 +4,7 @@
 # 2. Stepping-stone runs end to end and prints a marginal likelihood.
 # 3. The bears example (real data) runs and its root age falls inside the root prior.
 # 4. Estimated shift times (free:2, windows): cache check after every proposal; FBD-power stepping-stone runs.
-# 5. Heated chains (heat on the FBD density, or on FBD and data): cache check of every copy after every proposal; the output does not depend on --threads.
+# 5. Heated chains (the default for tip dating with moving fossils; heat on the FBD density, or on FBD and data): cache check of every copy after every proposal; the output does not depend on --threads.
 # 6. A clade of fossils only (examples/example_fossil_clade.txt): cache check after every proposal, every clock.
 # 7. Rate diffusion through time (--rate-diffusion, on a grid of fixed shift times): cache check after every proposal, with sigma estimated or fixed, with heated chains; FBD-power stepping-stone runs.
 # 8. Time-scale moves (--timescale-move): cache check after every proposal, every clock, root and origin conditioning, control mode, fixed FBD rates, rate shifts, heated chains; resume from a checkpoint.
@@ -96,6 +96,15 @@ $B run examples/bears_tipdate_free.txt --prefix "$T/tfa" --clock acln --morph-cl
 $B run examples/bears_tipdate_free.txt --prefix "$T/tfb" --clock acln --morph-clock ln --seed 13 --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
 $B run examples/bears_tipdate_free.txt --prefix "$T/tfb" --clock acln --morph-clock ln --seed 13 --gens 40000 --resume >/dev/null 2>&1
 if [ -s "$T/tfa.log" ] && cmp -s "$T/tfa.log" "$T/tfb.log" && cmp -s "$T/tfa.trees" "$T/tfb.trees"; then echo "ok    tip dating  moving fossils, resume gives the same output"; else echo "FAIL  tip dating  moving fossils, resume"; fail=1; fi
+# moving fossils: heated chains are the default (same output as the options written out); --heated 1 is a single chain; a single chain is resumed as one
+F="--clock exp --morph-clock ln --seed 19 --gens 40000 --print 1000 --tree-print 1000 --burnin 5000"
+$B run examples/bears_tipdate_free.txt --prefix "$T/dfa" $F > "$T/dfa.out" 2>&1
+$B run examples/bears_tipdate_free.txt --prefix "$T/dfb" $F --heated 4 --hottest 0.5 --heat-on all --swap-every 1000 >/dev/null 2>&1
+if [ -s "$T/dfa.log" ] && grep -q "heated chains: 4 copies" "$T/dfa.out" && cmp -s "$T/dfa.log" "$T/dfb.log" && cmp -s "$T/dfa.trees" "$T/dfb.trees"; then echo "ok    tip dating  heated chains by default"; else echo "FAIL  tip dating  heated chains by default"; fail=1; fi
+$B run examples/bears_tipdate_free.txt --prefix "$T/dp" $F --heated 1 > "$T/dp.out" 2>&1
+$B run examples/bears_tipdate_free.txt --prefix "$T/dq" --clock exp --morph-clock ln --seed 19 --gens 20000 --print 1000 --tree-print 1000 --burnin 5000 --heated 1 --checkpoint 20000 >/dev/null 2>&1
+$B run examples/bears_tipdate_free.txt --prefix "$T/dq" --clock exp --morph-clock ln --seed 19 --gens 40000 --print 1000 --tree-print 1000 --resume >/dev/null 2>&1
+if [ -s "$T/dp.log" ] && ! grep -q "heated chains" "$T/dp.out" && cmp -s "$T/dp.log" "$T/dq.log" && cmp -s "$T/dp.trees" "$T/dq.trees"; then echo "ok    tip dating  --heated 1, single chain and resume"; else echo "FAIL  tip dating  --heated 1"; fail=1; fi
 if command -v python3 >/dev/null 2>&1; then
   $B run examples/bears_input.txt --prefix "$T/sum" --clock igr --seed 5 --gens 2000000 --tree-print 20000 --burnin 100000 >/dev/null 2>&1
   out=$(python3 scripts/ffbd_summary.py "$T/sum.trees" --out "$T/sum" --no-plot 2>&1)

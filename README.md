@@ -362,7 +362,7 @@ Options go on the command line after `ffbd run INPUT`. A normal dating run needs
 | `--ss-power fbd` | With `--ss`: put the powers on the FBD density instead, to compare rate models (no shifts, fixed or estimated shifts) |
 | `--rate-shifts SPEC` | Rate shifts: fixed times, `grid:K`, `free:K`, windows `lo:hi`, or `mass-extinctions` (The skyline model, below) |
 | `--rate-diffusion lambda,mu` | Speciation and/or extinction change smoothly from one interval to the next, with a diffusion parameter estimated from the data (Rate diffusion through time, below) |
-| `--heated K` | Run K heated copies of the chain and log the cold one, for posteriors with several peaks (Heated chains, below) |
+| `--heated K` | Run K heated copies of the chain and log the cold one, for posteriors with several peaks (Heated chains, below). Tip dating with moving fossils uses 4 by default; `--heated 1` turns them off |
 | `--timescale-move` | Off by default. Adds two moves that stretch or shrink the time scale of the whole tree, or of one clade, with the rates changed the other way. Use it on trees with few, wide calibrations, where chains otherwise stay near their starting ages (Time-scale moves, below) |
 | `--morph-clock strict\|ln\|igr` | **Tip dating (experimental).** The clock of the morphological characters (default `strict`). The input comes from `scripts/ffbd_tipdate.py` ([Tip dating](TIP_DATING.md)) |
 | `--check` | Check internal consistency while running (slow) |
@@ -370,15 +370,15 @@ Options go on the command line after `ffbd run INPUT`. A normal dating run needs
 
 ### Heated chains
 
-Heated chains help a run that gets stuck on one of several possible answers. Most analyses do not need them.
+Heated chains help a run that gets stuck on one of several possible answers. Most node-dating analyses do not need them. Tip dating with moving fossils does, and uses them by default (4 copies, `--hottest 0.5 --heat-on all`; [why](TIP_DATING.md#why-heated-chains)).
 
 On a large tree the posterior of estimated shift times can have several separate peaks, and a single chain can stay on one of them. Two chains with different seeds that disagree on the shift times show this. `--heated K` runs K copies of the chain side by side (Metropolis-coupled MCMC). Copy r targets the posterior with the FBD density raised to the power H^(r/(K-1)), H = `--hottest` (default 0.3), so the hotter copies cross between peaks more easily. Every `--swap-every` proposals two neighbouring copies may swap states. Only the cold copy (power 1) is logged, so the output is a sample of the posterior.
 
 | Option | Meaning |
 |---|---|
-| `--heated K` | Number of copies (2 or more) |
-| `--hottest H` | Power of the hottest copy, between 0 and 1 (default 0.3) |
-| `--heat-on fbd\|all` | Heat the FBD density only (default), or the FBD density and the phylogram |
+| `--heated K` | Number of copies (1: a single chain, the default except in tip dating with moving fossils) |
+| `--hottest H` | Power of the hottest copy, between 0 and 1 (default 0.3; tip dating with moving fossils 0.5) |
+| `--heat-on fbd\|all` | Heat the FBD density only (default), or the FBD density and the data terms (default in tip dating with moving fossils) |
 | `--swap-every N` | Proposals of each copy between swap attempts (default 1000) |
 | `--threads T` | Threads (default one per copy); the output does not depend on it |
 

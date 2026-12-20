@@ -1,6 +1,6 @@
 # Tip dating in fFBD: design note
 
-Status: **experimental (December 2026)**. The default mode passes every test so far: the exact morphology likelihood equals
+Status: **experimental (December 2026); validation of the fossil places is not finished.** The exact morphology likelihood equals
 RevBayes, the places of moving fossils match an exact calculation, and on 10 simulated data sets the ages and fossil places match
 full total-evidence FBD in RevBayes (RevBayes interim on 4 of the 10). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental).
 
@@ -21,6 +21,7 @@ species' topology.
 
 - [The default: fossils move on the fixed genomic tree](#the-default-fossils-move-on-the-fixed-genomic-tree)
 - [How to run it](#how-to-run-it)
+    - [Why heated chains](#why-heated-chains)
 - [The exact morphology likelihood](#the-exact-morphology-likelihood)
 - [Option: placed fossils, for run-time bottlenecks](#option-placed-fossils-for-run-time-bottlenecks)
     - [1. One phylogram per kind of data, each on its own taxa](#1-one-phylogram-per-kind-of-data-each-on-its-own-taxa)
@@ -74,7 +75,7 @@ no shortcut for the fossils: their characters are read as in full total-evidence
    holds it, or anywhere in the tree if it is in none. The start places come from a morphology-only maximum-likelihood tree with
    the living species constrained to the genomic tree; fossils whose start place breaks a constraint start on the stem of their
    clade.
-2. Date it, two chains or more:
+2. Date it, two runs or more with different seeds:
 
    ```
    ./ffbd run input.txt --prefix runs/td_r1 --clock igr --morph-clock igr --seed 1 --log-fossils
@@ -82,8 +83,10 @@ no shortcut for the fossils: their characters are read as in full total-evidence
 
    `--clock` is the DNA clock and `--morph-clock` (strict, ln or igr) the morphology clock. The log has `morph_rate`,
    `morph_alpha` (gamma shape) and `lnL_morph`; `--log-fossils` adds each fossil's age and sampled-ancestor state; the tree
-   file has each fossil's place.
-3. Check the chains. Ages can agree between chains while fossil places do not, so check the places too:
+   file has each fossil's place. Each run uses **four heated copies of the chain by default** (`--heated 4 --hottest 0.5 --heat-on all`)
+   on up to four processors, and logs the cold one, because a single chain can leave a fossil where it started
+   ([Why heated chains](#why-heated-chains)). `--heated 1` gives a single chain.
+3. Check the runs against each other. Ages can agree between chains while fossil places do not, so check the places too:
 
    ```
    python3 scripts/tipdate_chain_check.py runs/td_r1.trees runs/td_r2.trees runs/td_r3.trees runs/td_r4.trees
@@ -97,9 +100,23 @@ A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). T
 is cytb, one mitochondrial gene (saturation; no nuclear DNA), so their tree of living species is not a genomic tree. For a reference run of full total-evidence FBD
 on the same folder, use `scripts/te_fbd.sh` (RevBayes 1.3.2), and compare the two with `scripts/compare_tipdate.py`.
 
+### Why heated chains
+
+Moving a fossil to another branch can need a different age, rate and neighbours at the same time, so a single chain may cross
+between two good places very rarely, or never in a run. On 160 simulated data sets (20 trees, 8 settings from 25 to 500
+characters; the two chains of a set start with the fossils in different random places), single chains of 1e8 steps disagreed on
+the place of at least one fossil (distance above 0.2) in 44 sets, and strongly (above 0.5) in 14. The cause is the sampling, not
+the model. Heated copies cross between the places and pass them to the cold chain. On two larger sets (80 living species, 32
+fossils) single chains of 4e8 steps disagreed on 16 and 13 fossils; heated runs of 2e8 steps disagreed on none. The 44 sets are
+being rerun with heated chains; the first 6 finished all agree.
+
+Heated copies help, they do not prove convergence: still compare two runs with different seeds (step 3), better with the fossils
+of each run starting in different places.
+
 **Run time.** The morphology likelihood is computed at every step, so a run takes longer than in the standard mode: about
 30 s per chain on the bears (18 taxa with characters), about 2 hours for 1e8 steps on the reduced Tetraodontiformes matrix
-(30 living species, 37 fossils, 210 characters with up to 9 states). Only the branches above a changed node are recomputed. When run time is the bottleneck (very large matrices), the
+(30 living species, 37 fossils, 210 characters with up to 9 states). The four copies run side by side, so with four free processors a
+heated run takes about as long as a single chain, and four times as long on one processor. Only the branches above a changed node are recomputed. When run time is the bottleneck (very large matrices), the
 placed-fossil mode below is faster.
 
 ## The exact morphology likelihood
@@ -265,6 +282,7 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 fossils go where MrBayes puts them and the
   95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e, after the fix).
 
-Open points: RevBayes with a relaxed morphological clock on the simulations (running), the
+Open points: the fossil places with heated chains on the simulated sets (running); living species treated as fossils in two real
+data sets, where a first design gave too few true places inside the 95% sets (being repeated); RevBayes with a relaxed morphological clock on the simulations (running), the
 reduced Tetraodontiformes against RevBayes (running). Tetraodontiformes against Troyer et al. (2022; test 10c): with their
 fossil constraints, crown 94 Ma against 104 Ma; intervals overlap for 87 of 88 clades, fFBD younger for 84 (7.5 Ma on average).
