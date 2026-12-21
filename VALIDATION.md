@@ -1596,17 +1596,20 @@ both data; TD-fFBD with one DNA rate per piece and Normal terms):
 | a quarter of the living species scored | 95.2% / 93.8% | 0.485 / 0.497 | 3 (0) |
 
 The two programs are as good as each other against the truth in every condition so far; both lose accuracy the same way when the
-model is wrong or the characters are few. [PENDING: sparse sets with few characters and fossils.]
+model is wrong or the characters are few: the true age is inside the 95% interval for 86-96% of clades in TD-fFBD and 85-96% in
+RevBayes. [PENDING: RevBayes passed the convergence check in 13 of its 75 runs, and was not run on the 55-70 species trees.]
+[PENDING: sparse sets with few characters and fossils.]
 
 **Real data with known answers: living species used as fossils.** Acanthuriformes, 10 sets: in each, 2 living species lose their DNA,
 keep their characters and enter as fossils (age 0.005 Ma) with the 32 real fossils; the genomic tree says where they belong.
 18 such species so far. Probability of the true place: TD-fFBD 0.63,
-RevBayes 0.62 (`validation/td_living_as_fossils.tsv`) [PENDING: RevBayes runs past the stop rule].
+RevBayes 0.62; both hold the true place in their 95% set of places for 16 of the 18 (`validation/td_living_as_fossils.tsv`) [PENDING: RevBayes runs past the stop rule].
 
 ![TD-fFBD against RevBayes: ages and fossil places](validation/tipdate_td_ffbd_vs_revbayes.png)
 
 *TD-fFBD against RevBayes, same inputs (INTERIM).* A: median ages of the clades of living species, both data (simulated sets and
-Acanthuriformes; mean difference 0.11 Ma). B: probability of each place of each fossil (same best place for 97% of 179 fossils).
+Acanthuriformes; mean difference 0.08 Ma on the simulated sets, 0.44 Ma on Acanthuriformes, where TD-fFBD is 10% younger with
+Normal DNA terms). B: probability of each place of each fossil (same best place for 97% of 179 fossils).
 C: living Acanthuriformes species used as fossils, probability of the true place (mean 0.63 and 0.62). D, E: simulated sets of rising
 difficulty against the truth: share of 95% age intervals that hold the true age, and probability of the true fossil place. F: each
 part of the data [PLACEHOLDER: runs with the final DNA terms]. G: sparse sets [PLACEHOLDER: RevBayes runs settling].
