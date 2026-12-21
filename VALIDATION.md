@@ -78,6 +78,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [10c. Tetraodontiformes: published data against published ages (default and first design)](#10c-tetraodontiformes-published-data-against-published-ages-default-and-first-design)
     - [10d. The same matrix, reduced, against RevBayes](#10d-the-same-matrix-reduced-against-revbayes)
     - [10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis](#10e-acanthuriformes-published-data-on-a-dna-only-tree-against-the-published-mrbayes-analysis)
+    - [10f. TD-fFBD against RevBayes on the same inputs: ages and fossil places (December 2026)](#10f-td-ffbd-against-revbayes-on-the-same-inputs-ages-and-fossil-places-december-2026)
     - [Test 10 in one figure](#test-10-in-one-figure)
     - [Limits of test 10](#limits-of-test-10)
 
@@ -1467,6 +1468,8 @@ its chains agree on the best place of all 37 fossils). fFBD: 4 chains.
 - **Places:** the same best place for 34 of 37 fossils, and within one node for all 37. The two programs' distributions of places
   overlap by 0.94 on average (1 = identical).
 - **Ages:** the medians of the 29 clades of living species differ by 1.20 Ma on average (largest 4.3 Ma); fFBD is 0.76 Ma younger.
+- **Superseded:** the matrix has fossils that share one age, which distorts RevBayes (10f). This test is being redone with tie-free
+  ages and the same inputs in both programs: see 10f.
 - **Limit:** all chains of both programs started from the same tree, so this test cannot show a chain stuck near its start.
 
 ### 10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis
@@ -1529,6 +1532,86 @@ weakly supported by the DNA (ultrafast bootstrap 11-84%; the other 76 clades: me
 (Naso tergus sister to the other 19 species: ultrafast bootstrap 11%, SH-aLRT 75;
 `validation/tipdate_acanthuriformes_dna_tree_support.tsv`).
 
+### 10f. TD-fFBD against RevBayes on the same inputs: ages and fossil places (December 2026)
+
+*INTERIM. Many RevBayes reference runs have not yet passed the stop rule (effective sample size at least 200 for every clade age
+and the chains agree on every fossil place). Numbers marked [PENDING] will be filled in when the runs finish.*
+
+Both programs get the same inputs: the same fixed tree of living species, the same alignment and morphological matrix, the same
+priors, and fossils free to move. fFBD's tip dating (TD-fFBD below) uses its defaults; RevBayes runs full total-evidence FBD
+(`te_fbd.Rev`) with heated chains, every chain started with the fossils in wrong places. We score the ages of the clades of living
+species and the place of every fossil (each branch, as a tip or as a sampled ancestor), and, on simulated data, both against the
+truth. Data files: `validation/td_*.tsv`; figure: `scripts/tipdate_td_figure.py`.
+
+**Fossils of the same age distort RevBayes.** Many fossils of one bed share one age. With them, RevBayes's FBD places fossils of
+equal age above one another as sampled ancestors far more often than its prior allows, even with no data at all (Acanthuriformes,
+no data: living-clade ages 13.3 Ma apart from TD-fFBD, fossil places 0.57 apart). Ages made different by at most 0.002 Ma remove
+the effect (0.09 Ma and 0.012). Every comparison below uses such tie-free ages in both programs. The real-data numbers of 10d were
+obtained before this was found and are being replaced by this section.
+
+**Step 1: one part of the data at a time** (10 simulated sets; Acanthuriformes, 30 living species and 32 fossils; Tetraodontiformes,
+30 living species and 37 fossils). TD-fFBD minus RevBayes: mean absolute difference of the median clade ages, and mean difference of
+the fossil places (total variation, 0 = identical, 1 = no overlap):
+
+| Data | 10 simulated sets | Acanthuriformes | Tetraodontiformes |
+|---|---|---|---|
+| No data | 0.08 Ma; places 0.047 | 0.09 Ma; 0.012 | 0.45 Ma; 0.063 |
+| Characters only | 0.03 Ma; 0.015 (same best place 99%) | 0.09 Ma; 0.014 | 0.58 Ma; 0.040 |
+| DNA only | 0.31 Ma; 0.110 [PENDING: final DNA terms] | 0.97 Ma; 0.035 [PENDING] | 1.17 Ma; 0.094 [PENDING] |
+| Both | 0.08 Ma; 0.033 (same best place 96%) | 0.44 Ma; 0.008 [PENDING] | [PENDING] |
+| Both, strict DNA clock | 1.54 Ma; 0.162 [PENDING] | 2.29 Ma; 0.023 [PENDING] | [PENDING] |
+
+Without DNA the two programs agree within their own chain-to-chain noise. The differences sat in the DNA part, and two causes were
+found and fixed:
+
+1. *One DNA rate per piece of a living branch.* In RevBayes a living branch that fossils join at several points has one rate per
+   piece; TD-fFBD had one rate per living branch. TD-fFBD now does as RevBayes (default with `--clock exp`; TIP_DATING.md). DNA only:
+   simulated sets 0.45 to 0.31 Ma, Acanthuriformes 1.87 to 0.97 Ma; both data, Acanthuriformes 0.81 to 0.44 Ma.
+2. *The shape of the DNA terms with short alignments* (`--dna-terms poisson`, under test). TD-fFBD does not read the alignment: each
+   branch of the living tree enters as a term around its IQ-TREE length. The Normal term keeps its error fixed at the observed
+   length. With one gene (Acanthuriformes: 1,416 sites, errors 30-50% of the lengths), branches seen shorter than the clock predicts
+   then weigh more and pull the DNA rate down: with a strict clock, rate 0.00086 in TD-fFBD against 0.00113 in RevBayes, a DNA tree
+   of 0.40 substitutions per site against 0.61 in RevBayes and 0.63 in IQ-TREE. A Poisson-shaped term (log-likelihood a ln x - b x,
+   peaked at the observed length with the same curvature there, its error growing with the length as in the exact likelihood)
+   prefers rate 0.00111 on RevBayes's own dated tree. First runs, TD-fFBD minus RevBayes, Normal to Poisson-shaped terms: strict
+   clock, simulated sets 1.54 to 0.53 Ma, places 0.162 to 0.062 (same best place 81% to 97%); DNA only, Acanthuriformes 0.97 Ma
+   (-14%) to 0.40 Ma (-0.8%), Tetraodontiformes 1.17 to 0.76 Ma; both data, simulated sets 0.08 to 0.07 Ma. [PENDING: Acanthuriformes
+   and Tetraodontiformes, strict clock and both data; then the choice of default.] With genome-scale alignments the errors are a few
+   percent and the two shapes nearly coincide [PENDING: check on node dating].
+
+**Step 3: rising difficulty, against the truth** (`validation/td_vs_truth.tsv`; 10 simulated sets per condition, 17-40 living species and 9-19 fossils,
+both data; TD-fFBD with one DNA rate per piece and Normal terms):
+
+| Condition | Age intervals holding the truth: TD-fFBD / RevBayes | p(true place): TD-fFBD / RevBayes | RevBayes sets (settled) |
+|---|---|---|---|
+| 200 characters (reference) | 93.2% / 92.8% | 0.739 / 0.730 | 10 (1) |
+| 80 characters | 93.2% / 94.0% | 0.656 / 0.657 | 10 (1) |
+| 200 characters, 75% of fossil scores missing | 90.8% / 90.4% | 0.579 / 0.577 | 10 (2) |
+| 6,000 bp | 94.4% / 91.2% | 0.640 / 0.641 | 4 (0) |
+| 300 bp | 95.6% / 96.0% | 0.640 / 0.632 | 10 (7) |
+| very uneven clocks | 92.8% / 91.6% | 0.542 / 0.526 | 10 (1) |
+| wrong model (unequal frequencies, correlated characters) | 86.3% / 85.1% | 0.317 / 0.314 | 10 (0) |
+| 55-70 living species (2 sets) | 89.1% / [PENDING] | 0.708 / [PENDING] | 0 |
+| 25 characters | 94.0% / 91.0% | 0.469 / 0.451 | 8 (1) |
+| a quarter of the living species scored | 95.2% / 93.8% | 0.485 / 0.497 | 3 (0) |
+
+The two programs are as good as each other against the truth in every condition so far; both lose accuracy the same way when the
+model is wrong or the characters are few. [PENDING: sparse sets with few characters and fossils.]
+
+**Real data with known answers: living species used as fossils.** Acanthuriformes, 10 sets: in each, 2 living species lose their DNA,
+keep their characters and enter as fossils (age 0.005 Ma) with the 32 real fossils; the genomic tree says where they belong.
+18 such species so far. Probability of the true place: TD-fFBD 0.63,
+RevBayes 0.62 (`validation/td_living_as_fossils.tsv`) [PENDING: RevBayes runs past the stop rule].
+
+![TD-fFBD against RevBayes: ages and fossil places](validation/tipdate_td_ffbd_vs_revbayes.png)
+
+*TD-fFBD against RevBayes, same inputs (INTERIM).* A: median ages of the clades of living species, both data (simulated sets and
+Acanthuriformes; mean difference 0.11 Ma). B: probability of each place of each fossil (same best place for 97% of 179 fossils).
+C: living Acanthuriformes species used as fossils, probability of the true place (mean 0.63 and 0.62). D, E: simulated sets of rising
+difficulty against the truth: share of 95% age intervals that hold the true age, and probability of the true fossil place. F: each
+part of the data [PLACEHOLDER: runs with the final DNA terms]. G: sparse sets [PLACEHOLDER: RevBayes runs settling].
+Tetraodontiformes in A and B [PENDING: RevBayes run, both data].
+
 ### Test 10 in one figure
 
 ![fFBD tip dating, test 10](validation/tipdate_validation.png)
@@ -1544,9 +1627,11 @@ without Troyer's fossil constraints (10c).
 - The first design (`--fossils placed`) keeps each fossil where the given topology puts it; the ages are only as good as the
   placements (10c).
 - With a relaxed morphological clock and moving fossils, the RevBayes runs on the simulations are still running (10.0).
+- The comparison of TD-fFBD and RevBayes on the same inputs (10f) is interim: many RevBayes runs have not passed the stop rule,
+  and the shape of the DNA terms (`--dna-terms`) is being decided.
 - The RevBayes reference runs on 4 of the 10 simulated sets are interim. Both programs started these sets with the fossils in their
   true places; RevBayes is being rerun from other starting places. The published
   comparisons (10c, 10e) are against other programs' analyses of other data treatments, not against true ages.
   Until the runs finish, tip dating stays experimental.
 
-**Status: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes final on 6 of 10 sets; sets 4, 6, 9 and 10 interim, chains still running); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d done.**
+**Status (21 December 2026): 10f, TD-fFBD against RevBayes on the same inputs, interim [PENDING: final numbers]. Earlier: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes final on 6 of 10 sets; sets 4, 6, 9 and 10 interim, chains still running); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d done.**
