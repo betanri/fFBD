@@ -105,6 +105,17 @@ $B run examples/bears_tipdate_free.txt --prefix "$T/dp" $F --heated 1 > "$T/dp.o
 $B run examples/bears_tipdate_free.txt --prefix "$T/dq" --clock exp --morph-clock ln --seed 19 --gens 20000 --print 1000 --tree-print 1000 --burnin 5000 --heated 1 --checkpoint 20000 >/dev/null 2>&1
 $B run examples/bears_tipdate_free.txt --prefix "$T/dq" --clock exp --morph-clock ln --seed 19 --gens 40000 --print 1000 --tree-print 1000 --resume >/dev/null 2>&1
 if [ -s "$T/dp.log" ] && ! grep -q "heated chains" "$T/dp.out" && cmp -s "$T/dp.log" "$T/dq.log" && cmp -s "$T/dp.trees" "$T/dq.trees"; then echo "ok    tip dating  --heated 1, single chain and resume"; else echo "FAIL  tip dating  --heated 1"; fail=1; fi
+# one DNA rate per piece of a living branch split by fossils (as RevBayes; on by default with --clock exp and dna_tip_of): simulated example
+# (examples/sim_tipdate_pieces.txt, scripts/sim_te.py): cache check after every proposal with heated chains, then a resume gives the same output
+for mc in strict ln; do
+  out=$($B run examples/sim_tipdate_pieces.txt --prefix "$T/pc" --clock exp --morph-clock $mc --seed 23 --gens 10000 --burnin 2000 --heated 2 --heat-on all --swap-every 100 --check-every-step 2>&1)
+  if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL" || ! echo "$out" | grep -q "one exp rate per branch of the full tree"; then echo "FAIL  tip dating  DNA rate per piece, morph clock $mc"; fail=1; else echo "ok    tip dating  DNA rate per piece, morph clock $mc"; fi
+done
+F="--clock exp --morph-clock strict --seed 29 --print 1000 --tree-print 1000 --heated 1"
+$B run examples/sim_tipdate_pieces.txt --prefix "$T/pa" $F --gens 40000 --burnin 5000 >/dev/null 2>&1
+$B run examples/sim_tipdate_pieces.txt --prefix "$T/pb" $F --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
+$B run examples/sim_tipdate_pieces.txt --prefix "$T/pb" $F --gens 40000 --resume >/dev/null 2>&1
+if [ -s "$T/pa.log" ] && cmp -s "$T/pa.log" "$T/pb.log" && cmp -s "$T/pa.trees" "$T/pb.trees"; then echo "ok    tip dating  DNA rate per piece, resume"; else echo "FAIL  tip dating  DNA rate per piece, resume"; fail=1; fi
 if command -v python3 >/dev/null 2>&1; then
   $B run examples/bears_input.txt --prefix "$T/sum" --clock igr --seed 5 --gens 2000000 --tree-print 20000 --burnin 100000 >/dev/null 2>&1
   out=$(python3 scripts/ffbd_summary.py "$T/sum.trees" --out "$T/sum" --no-plot 2>&1)

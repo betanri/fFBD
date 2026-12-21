@@ -39,7 +39,9 @@ a fossil has an age window but no characters. In tip-dating mode, fossils scored
 their own branches, as in total-evidence FBD.
 
 - **The living species.** Their tree is fixed and their branch lengths enter as in the standard mode: one Normal term per edge
-  of the genomic phylogram, with its bootstrap error, under the DNA clock (`--clock`).
+  of the genomic phylogram, with its bootstrap error, under the DNA clock (`--clock`). With the exponential clock
+  (`--clock exp`), each piece of a living branch split where fossils join has its own DNA rate, as in RevBayes (one rate per
+  branch of the full tree); the branch's expected length is the sum of rate x time over its pieces. See *DNA rate per piece* below.
 - **The morphology.** fFBD computes the likelihood of the characters on the current dated tree at every step: the Mk model
   with gamma rates among characters (four categories) and the correction for variable characters only, as RevBayes
   (`coding="variable"`). The tree used is the dated tree pruned to the taxa with characters. Each of its branches has an
@@ -172,6 +174,17 @@ Each block has its own clock. The DNA block keeps the five clocks of the standar
 has its own clock (`--morph-clock strict|ln|igr`, default `strict`, as in the RevBayes total-evidence tutorial), with
 its own mean rate (prior Exponential(1), as the tutorial's morphological clock) and, for `ln` and `igr`, its own
 variance. The two clocks share nothing but the dates.
+
+**DNA rate per piece (20 December 2026).** RevBayes gives every branch of the full tree (living species and fossils) its own
+DNA rate. A branch of living species that fossils join is therefore split into pieces, each with its own rate, and only the
+sum over the pieces is seen by the DNA. fFBD now does the same by default when the DNA clock is exponential: one rate per
+node of the full tree (rate of the branch above it, ~ Exponential(mean m), m ~ Exponential(10)), the DNA terms summing rate x
+time over the pieces of each branch. Before, a branch of living species had one rate whatever joined it. On the
+Acanthuriformes with DNA only (fossils without characters), this halved the gap between fFBD and RevBayes in the ages of the
+living clades (1.90 to 0.98 Myr) and in the fossil places. The input needs the section `dna_tip_of` (which living species ends
+each DNA tip branch), written by `scripts/ffbd_tipdate.py`. Off with `--no-dna-pieces`; other DNA clocks, inputs without
+`dna_tip_of` and fossils with ancient DNA keep one rate per branch of the living tree. Moves: `dna_piece_rate` (one rate),
+`dna_piece_mean` (the mean rate) and `dna_piece_joint` (both together).
 
 ### 3. Sampled ancestors
 
