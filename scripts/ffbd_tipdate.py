@@ -756,6 +756,9 @@ with open(a.out, "w") as f:
     w("tip_dating 1\n"); ftips = {tid[x] for x in fossils}
     w(f"placed {len(placed_f)} " + " ".join(str(tid[x]) for x in placed_f) + "\n")
     w(f"dna_tips {len(dna_block_t)} " + " ".join(str(tid[x]) for x in dna_block_t) + "\n")
+    if dbr:   # the living tip at the lower end of each DNA tip branch (ffbd: one DNA rate per piece of a branch split by fossils, as RevBayes)
+        ln_ = leaf_names(blocks["dna"][0]); tipb = [(i, tid[ln_[i]]) for i, (p, c, _) in enumerate(dbr) if c < 0]
+        w(f"dna_tip_of {len(tipb)}\n" + "".join(f"{i} {t}\n" for i, t in tipb))
     if not FREE:
         w(f"morph_branches {len(mbr)}\n")
         for i, (p, c, _) in enumerate(mbr): w(f"{i} {p} {c}\n")
