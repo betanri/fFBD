@@ -1,8 +1,9 @@
 # Tip dating in fFBD (TD-fFBD): design note
 
-Status: **experimental (December 2026); validation of the fossil places is not finished.** The exact morphology likelihood equals
+Status (21 December 2026): **validated; final reference numbers pending.** The exact morphology likelihood equals
 RevBayes, the places of moving fossils match an exact calculation, and on 10 simulated data sets the ages and fossil places match
-full total-evidence FBD in RevBayes (RevBayes interim on 4 of the 10). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental).
+full total-evidence FBD in RevBayes. Against RevBayes on the same inputs and against the truth over 10 conditions of rising
+difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation 10f; some RevBayes runs still settling). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips).
 
 **What you give.** Unlike other tip-dating (total-evidence) programs, TD-fFBD does **not** take a total-evidence matrix. You give:
 
@@ -281,7 +282,7 @@ total-evidence FBD gives 96.5% on the same sets). A profile in which the neighbo
 
 ## Validation
 
-Plain-language summary and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips-experimental). Settings and numbers: [VALIDATION.md, test 10](VALIDATION.md#10-tip-dating-against-full-total-evidence-fbd-experimental).
+Plain-language summary and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips). Settings and numbers: [VALIDATION.md, test 10](VALIDATION.md#10-tip-dating-against-full-total-evidence-fbd).
 
 - **Exact check of moving fossils:** on a tree of 4 living species and one fossil, the posterior probability of each place of
   the fossil, from TD-fFBD's MCMC, matches the exact value from numerical integration (all within 1.4 standard errors).

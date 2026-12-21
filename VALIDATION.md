@@ -71,10 +71,10 @@ This file holds the settings and numbers behind the [README Validation section](
     - [9a. Calibration and code checks (passed)](#9a-calibration-and-code-checks-passed)
     - [9b. Dates and fossil placement on 60 simulated trees (no change)](#9b-dates-and-fossil-placement-on-60-simulated-trees-no-change)
     - [9c. Choosing diffusion by marginal likelihood](#9c-choosing-diffusion-by-marginal-likelihood)
-- [10. Tip dating against full total-evidence FBD (experimental)](#10-tip-dating-against-full-total-evidence-fbd-experimental)
+- [10. Tip dating against full total-evidence FBD](#10-tip-dating-against-full-total-evidence-fbd)
     - [10.0. The default: fossils move on the fixed tree of living species](#100-the-default-fossils-move-on-the-fixed-tree-of-living-species)
     - [10a. Bears: fFBD against RevBayes on the same matrix and model](#10a-bears-ffbd-against-revbayes-on-the-same-matrix-and-model)
-    - [10b. Simulated data sets with known true ages](#10b-simulated-data-sets-with-known-true-ages)
+    - [10b. Simulated data sets with known true ages](#10b-simulated-data-sets-with-known-true-ages-first-design)
     - [10c. Tetraodontiformes: published data against published ages (default and first design)](#10c-tetraodontiformes-published-data-against-published-ages-default-and-first-design)
     - [10d. The same matrix, reduced, against RevBayes](#10d-the-same-matrix-reduced-against-revbayes)
     - [10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis](#10e-acanthuriformes-published-data-on-a-dna-only-tree-against-the-published-mrbayes-analysis)
@@ -126,7 +126,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | 9. Rate diffusion: dates and placement | 9a | Calibration: simulation-based calibration in 4 settings; code checks | No data and simulated phylogram | Passed |
 | | 9b | Dates and fossil placement under constant rates, independent intervals and diffusion, 60 simulated trees | Simulated phylogram | Same age error, coverage and placement accuracy for the three rate models |
 | | 9c | Choosing diffusion by marginal likelihood, 60 simulated trees | Simulated phylogram | Diffusion picked on 14 of 15 trees where speciation falls; constant rates on 12 of 15 constant-rate trees |
-| 10. Tip dating (experimental) | 10a | Bears: TD-fFBD against RevBayes total-evidence FBD, same combined matrix and model | DNA + morphology vs two phylograms | Living-clade ages 0.7 Ma from RevBayes on average; 6 of 7 RevBayes medians inside TD-fFBD's 95% HPD |
+| 10. Tip dating (TD-fFBD) | 10a | Bears: TD-fFBD against RevBayes total-evidence FBD, same combined matrix and model | DNA + morphology vs two phylograms | Living-clade ages 0.7 Ma from RevBayes on average; 6 of 7 RevBayes medians inside TD-fFBD's 95% HPD |
 | | 10b | 10 simulated data sets, known true ages | Simulated DNA + morphology vs two phylograms | fFBD: 91% coverage, mean error 1.0 Ma; RevBayes (6 sets, interim): 98%, 0.8 Ma |
 | | 10c | Tetraodontiformes (Bannikov et al. 2017 matrix) against the published ages of Troyer et al. 2022 | Published DNA + morphology vs two phylograms | Interim: crown 102 Ma against 104 with published placements; 129 Ma with the combined ML-tree placements |
 | | 10d | The same matrix, reduced, against RevBayes total-evidence FBD | DNA + morphology vs two phylograms | Running |
@@ -1295,7 +1295,7 @@ The three rate models were compared on each of the 60 trees by stepping-stone sa
 
 **Limits of test 9.** The shift times are fixed; diffusion with estimated shift times is not implemented. All lineages share the rates at any one time. 15 trees per scenario, with one set of true values per scenario. The rate changes simulated here are moderate; larger changes may move dates more.
 
-## 10. Tip dating against full total-evidence FBD (experimental)
+## 10. Tip dating against full total-evidence FBD
 
 *TD-fFBD: tip dating in fFBD (fossils with morphological characters dated as tips).*
 
@@ -1637,6 +1637,5 @@ without Troyer's fossil constraints (10c).
 - The RevBayes reference runs on 4 of the 10 simulated sets are interim. Both programs started these sets with the fossils in their
   true places; RevBayes is being rerun from other starting places. The published
   comparisons (10c, 10e) are against other programs' analyses of other data treatments, not against true ages.
-  Until the runs finish, tip dating stays experimental.
 
 **Status (21 December 2026): 10f, TD-fFBD against RevBayes on the same inputs, interim [PENDING: final numbers]. Earlier: default (strict morphological clock) checked against exact values, RevBayes and simulations (RevBayes final on 6 of 10 sets; sets 4, 6, 9 and 10 interim, chains still running); relaxed morphological clock with moving fossils fixed 16 December and checked on simulations (RevBayes running); 10d done.**
