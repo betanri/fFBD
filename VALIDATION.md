@@ -1605,10 +1605,12 @@ RevBayes 0.62 (`validation/td_living_as_fossils.tsv`) [PENDING: RevBayes runs pa
 
 ![TD-fFBD against RevBayes: ages and fossil places](validation/tipdate_td_ffbd_vs_revbayes.png)
 
-*TD-fFBD against RevBayes (INTERIM).* A: median ages of living clades, both data. B: probability of each place of each fossil.
-C: living species used as fossils, probability of the true place. D, E: against the truth, by condition (step 3). F: each part of
-the data [PLACEHOLDER: runs with the final DNA terms]. G: sparse sets [PLACEHOLDER: RevBayes runs settling]. Tetraodontiformes in
-A and B [PENDING: RevBayes run, both data].
+*TD-fFBD against RevBayes, same inputs (INTERIM).* A: median ages of the clades of living species, both data (simulated sets and
+Acanthuriformes; mean difference 0.11 Ma). B: probability of each place of each fossil (same best place for 97% of 179 fossils).
+C: living Acanthuriformes species used as fossils, probability of the true place (mean 0.63 and 0.62). D, E: simulated sets of rising
+difficulty against the truth: share of 95% age intervals that hold the true age, and probability of the true fossil place. F: each
+part of the data [PLACEHOLDER: runs with the final DNA terms]. G: sparse sets [PLACEHOLDER: RevBayes runs settling].
+Tetraodontiformes in A and B [PENDING: RevBayes run, both data].
 
 ### Test 10 in one figure
 
