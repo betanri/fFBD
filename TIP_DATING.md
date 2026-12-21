@@ -187,14 +187,16 @@ each DNA tip branch), written by `scripts/ffbd_tipdate.py`. Off with `--no-dna-p
 `dna_tip_of` and fossils with ancient DNA keep one rate per branch of the living tree. Moves: `dna_piece_rate` (one rate),
 `dna_piece_mean` (the mean rate) and `dna_piece_joint` (both together).
 
-**The shape of the DNA terms (21 December 2026; under test).** Each branch of the living tree enters as a term around its IQ-TREE
+**The shape of the DNA terms (21 December 2026).** Each branch of the living tree enters as a term around its IQ-TREE
 length x0 with the bootstrap error se. The Normal term keeps se fixed whatever the length the dated tree proposes. With short
 alignments (one gene; errors of 30-50% of the lengths) this pulls the DNA clock rate down: branches seen shorter than the clock
 predicts get small errors and weigh more. On the Acanthuriformes (1,416 sites) with a strict DNA clock, TD-fFBD's rate was 0.00086
 against 0.00113 in RevBayes, which reads the alignment. `--dna-terms poisson` uses a ln x - b x instead (b = x0 / se^2, at least
 1 / se; a = x0 b): the same peak and the same curvature at x0, but the error grows with the length, as in the exact likelihood. On
-RevBayes's own dated tree it prefers rate 0.00111. First runs closed most of the remaining gap to RevBayes (Validation 10f). With
-genome-scale alignments the errors are a few percent and the two shapes nearly coincide. [PENDING: choice of the default.]
+RevBayes's own dated tree it prefers rate 0.00111. On the real fish it cut the age gap to RevBayes 2 to 5 times (Acanthuriformes, both data: 0.44 to 0.19 Ma; DNA
+only: 0.97 to 0.40 Ma), with fossil places about the same, at the same run time (Validation 10f). It is the default in tip
+dating since 21 December 2026 (`--dna-terms auto`); node dating keeps the Normal terms. With genome-scale alignments the errors
+are a few percent and the two shapes nearly coincide.
 
 **Fossils that share one age** (found 20 December 2026). RevBayes's FBD places fossils of equal age above one another as sampled
 ancestors far more often than its prior allows, even with no data. For comparisons with RevBayes, make such ages different by at
