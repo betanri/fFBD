@@ -193,6 +193,7 @@ struct Options {
     string evalShifts = "";                                                        // test option: print lnFBD for each line of shift times in a file ("-" = stdin)
     int heated = 0, threads = 0; double hottest = -1; string heatOn = ""; long swapEvery = -1; // Metropolis-coupled MCMC (--heated K); 0, -1, "": not given (heatedDefaults)
     bool tsTree = false, tsClade = false;                                          // --timescale-move [tree|clade|both] (off by default)
+    string dnaTerms = "normal";   // shape of each DNA term: normal (Normal with the bootstrap error, the default) or poisson (tip dating with short alignments; TIP_DATING.md)
     int dnaPieces = -1;   // tip dating: one DNA rate per branch of the full tree, as RevBayes (-1 default: on with --clock exp and dna_tip_of; --dna-pieces 1, --no-dna-pieces 0)
     string morphClock = ""; double morphRatePrior = -1, morphHyperRate = -1;        // tip dating: --morph-clock strict|ln|igr, --morph-rate-prior R (mean rate ~ Exp(R)), --morph-hyper-rate
 };
@@ -449,7 +450,7 @@ public:
     bool pc = false; int Jp = 0; vector<int> pcTip; vector<double> pr; double lnPc = 0, lnPcP = 0, nPc = 0, nPcP = 0; Tune tPR, tPM, tPJ;
     double pcLen(int b) const { int v = bch[b] >= 0 ? bch[b] : pcTip[b], t = bpar[b]; double x = 0; while (v != t) { int p = par[v]; if (p < 0) { fprintf(stderr, "--dna-pieces: DNA branch no longer a path\n"); exit(1); } x += pr[v] * (age[p] - age[v]); v = p; } return x; }
     double pcLL() const { if (!useData) return 0.0; double x = 0; for (int j = 0; j < Jp; j++) { double e = 0; for (int b : tb[j]) e += pcLen(b); e = fabs(e);
-        x += -0.5 * LN2PI - lnSe[j] - 0.5 * sq((obs[j] - e) / (e < obs[j] ? seL[j] : se[j])); } return x; }
+        x += dLL(j, e); } return x; }
     double pcPrior(double mm) const { double x = log(10.0) - 10.0 * mm; for (double r : pr) x += -log(mm) - r / mm; return x; }
     bool movePcRate(); bool movePcMean(); bool movePcJoint();
     // tip dating: full recomputation of the DNA terms and DNA rate prior (moves that change the time of a branch ending at a fossil tip)
@@ -544,7 +545,13 @@ public:
     inline bool isSAParent(int v) const { return v >= N && ((c0[v] < N && sa[c0[v]]) || (c1[v] < N && sa[c1[v]])); }
     inline double branchTime(int i) const { double pa = age[bpar[i]], ca = bch[i] < 0 ? 0.0 : age[bch[i]]; return fabs(pa - ca); }
     double termMean(int j) const { double s = 0; for (int b : tb[j]) s += rates[b] * branchTime(b); return fabs(s); }
-    inline double termLL(int j) const { double m = termMean(j); return -0.5 * LN2PI - lnSe[j] - 0.5 * sq((obs[j] - m) / (m < obs[j] ? seL[j] : se[j])); }   // seL = se except with left_se (tip dating)
+    inline double termLL(int j) const { return dLL(j, termMean(j)); }
+    // Log-likelihood of DNA term j at length x. Normal (default): error se fixed at the observed length (seL = se except with left_se, tip dating).
+    // Poisson-shaped (--dna-terms poisson): a ln x - b x, peak at the observed length m and curvature 1/se^2 there (a = m b, b = m / se^2,
+    // at least 1 / se); the error grows with the length, as with the exact likelihood, so short alignments do not pull the clock rate down.
+    bool dPois = false; vector<double> pA, pB, pC;
+    inline double dLL(int j, double x) const { if (dPois) { x = max(x, 1e-300); return pC[j] + (pA[j] > 0 ? pA[j] * log(x) : 0.0) - pB[j] * x; }
+        return -0.5 * LN2PI - lnSe[j] - 0.5 * sq((obs[j] - x) / (x < obs[j] ? seL[j] : se[j])); }
     // ---- clock models. clk: 0 exp (rate ~ Exp(mean m)), 1 ln (uncorrelated lognormal, mean m, sd of log rate = sigma),
     // 2 gam (rate ~ Gamma(shape k, rate k/m), k = sigma), 3 igr (independent gamma rates, MrBayes: shape t/v, rate t/(v m), v = sigma),
     // 4 acln (autocorrelated lognormal: log r ~ N(log r_parent - s^2 t/2, s^2 t), s = sigma; branches at the root use m as parent rate).
@@ -905,6 +912,9 @@ void Chain::init() {
         for (int k = 1; k <= nCons; k++) if (x[k] == v) L = parentCons[k]; // the node of constraint k sits in its parent's region
         setLabel(v, L);
     }
+    if (opt.dnaTerms == "poisson" && !obs.empty()) { dPois = true; int nj = (int)obs.size(); pA.assign(nj, 0.0); pB.assign(nj, 0.0); pC.assign(nj, 0.0);
+        for (int j = 0; j < nj; j++) { double m = obs[j], sd = se[j], b = max(m / (sd * sd), 1.0 / sd), a = m * b; pA[j] = a; pB[j] = b; pC[j] = -0.5 * LN2PI - log(sd) - (a > 0 ? a * log(m) : 0.0) + b * m; }
+        printf("DNA terms: Poisson-shaped, %d terms (the error grows with the length, as with the exact likelihood)\n", nj); }
     bool pcOK = tipOn && K > 0 && clk == 0 && (int)pcTip.size() == K;
     if (pcOK) for (int b = 0; b < K; b++) if (bch[b] >= n && bch[b] < N) pcOK = false;   // fossils with DNA: not supported
     if (opt.dnaPieces == 1 && !pcOK) die("--dna-pieces needs tip dating, DNA branches, --clock exp, the section dna_tip_of (scripts/ffbd_tipdate.py) and no fossil with DNA");
@@ -2699,7 +2709,7 @@ int main(int argc, char **argv) {
         else if (a == "--shift-window") o.shiftWindow = val(); else if (a == "--ss-power") o.ssPower = val(); else if (a == "--eval-shifts") o.evalShifts = val();
         else if (a == "--heated") { o.heated = stoi(val()); if (o.heated < 1) die("--heated must be 1 or more"); } else if (a == "--hottest") { o.hottest = stod(val()); if (!(o.hottest > 0 && o.hottest < 1)) die("--hottest must be between 0 and 1"); } else if (a == "--heat-on") o.heatOn = val();
         else if (a == "--swap-every") { o.swapEvery = stol(val()); if (o.swapEvery <= 0) die("--swap-every must be positive"); } else if (a == "--threads") o.threads = stoi(val());
-        else if (a == "--morph-clock") o.morphClock = val(); else if (a == "--morph-rate-prior") o.morphRatePrior = stod(val()); else if (a == "--morph-hyper-rate") o.morphHyperRate = stod(val());
+        else if (a == "--dna-terms") { o.dnaTerms = val(); if (o.dnaTerms != "normal" && o.dnaTerms != "poisson") die("--dna-terms must be normal or poisson"); } else if (a == "--morph-clock") o.morphClock = val(); else if (a == "--morph-rate-prior") o.morphRatePrior = stod(val()); else if (a == "--morph-hyper-rate") o.morphHyperRate = stod(val());
         else if (a == "--timescale-move") { string w = (i + 1 < argc && argv[i + 1][0] != '-') ? string(argv[++i]) : string("both");
             if (w == "tree") o.tsTree = true; else if (w == "clade") o.tsClade = true; else if (w == "both") o.tsTree = o.tsClade = true; else die("--timescale-move: tree, clade or both"); }
         else usage();
