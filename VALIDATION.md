@@ -11,7 +11,7 @@ This file holds the settings and numbers behind the [README Validation section](
 **Data sets.**
 
 - **Bears**: 8 living and 14 fossil bears, the RevBayes FBD tutorial data (after Heath et al. 2014).
-- **Published data sets**: alignments, trees and fossils of published FBD analyses, listed under [test 4a](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running). These comparisons are running; no result is reported until both chains of a run have converged.
+- **Published data sets**: alignments, trees and fossils of published FBD analyses, listed under [test 4a](#4a-ffbd-against-full-dna-fbd-on-published-data-sets). A result is reported only when the DNA chains of a run agree.
 - **Simulated** data sets, described under each test.
 
 ## Contents
@@ -33,7 +33,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [3b. fFBD and RevBayes with one age per fossil](#3b-ffbd-and-revbayes-with-one-age-per-fossil)
     - [3c. Tests 3a and 3b again, with the time-scale moves](#3c-tests-3a-and-3b-again-with-the-time-scale-moves)
 - [4. Shortcut = DNA](#4-shortcut--dna)
-    - [4a. fFBD against full-DNA FBD on published data sets (running)](#4a-ffbd-against-full-dna-fbd-on-published-data-sets-running)
+    - [4a. fFBD against full-DNA FBD on published data sets](#4a-ffbd-against-full-dna-fbd-on-published-data-sets)
     - [4b. Simulation study at realistic size](#4b-simulation-study-at-realistic-size)
     - [4c. fFBD against the published ages](#4c-ffbd-against-the-published-ages)
 - [5. fFBD against phylogram-based node dating](#5-ffbd-against-phylogram-based-node-dating)
@@ -54,7 +54,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [Limits of test 6](#limits-of-test-6)
     - [6b. UFBD (all 80 data sets)](#6b-ufbd-all-80-data-sets)
 - [7. What matters more than the shortcut](#7-what-matters-more-than-the-shortcut)
-    - [7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages (running)](#7a-1000-genes-in-ffbd-against-23-genes-in-full-dna-fbd-with-known-true-ages-running)
+    - [7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages](#7a-1000-genes-in-ffbd-against-23-genes-in-full-dna-fbd-with-known-true-ages)
     - [7b. The same data under another clock](#7b-the-same-data-under-another-clock)
     - [7c. Clock models by marginal likelihood](#7c-clock-models-by-marginal-likelihood)
     - [7d. Sampling fraction](#7d-sampling-fraction)
@@ -95,10 +95,10 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 2d | Estimated shift times: simulation-based calibration; number of shifts by marginal likelihood | No data and simulated phylogram | Passed; 0 or 1 shift recovered on 30 and 27 of 30 trees |
 | | 2e | Heated chains (Metropolis-coupled MCMC): simulation-based calibration; heated against plain chains | Simulated phylogram | Passed on a larger repeat; no difference from plain chains |
 | | 2f | Time-scale moves (`--timescale-move`, off by default): default output unchanged; simulation-based calibration, every clock; exact 3-species prior | No data and simulated phylogram | Passed; default runs byte-identical to the previous release |
-| 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | Bears: fFBD matches MrBayes once MrBayes's move `ExtSprClock` is off; RevBayes and default MrBayes are biased. Vipers running |
-| | 3b | fFBD and RevBayes with one age per fossil | No data | fFBD matches the exact answer in 7 small cases; RevBayes does too, but only without its move `mvNNI`. Published data sets planned |
-| | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Passed on the 7 exact cases (140 quantities, largest z 2.9). Published sets running |
-| 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Running |
+| 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | Bears: fFBD matches MrBayes once MrBayes's move `ExtSprClock` is off; RevBayes and default MrBayes are biased. Vipers: MrBayes's two runs disagree with each other, so no verdict |
+| | 3b | fFBD and RevBayes with one age per fossil | No data | fFBD matches the exact answer in 7 small cases; RevBayes does too, but only without its move `mvNNI`. Vipers: fFBD and RevBayes agree (node ages RMS z 1.01; 23.09 sampled ancestors in both) |
+| | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Passed on the 7 exact cases (140 quantities, largest z 2.9) and on the vipers and cetaceans (largest z 3.8 of 5,070 quantities) |
+| 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Bears and vipers (one model, 13 partitions): median node within 2.1% of full-DNA FBD, every fFBD median inside the DNA 95% interval; cetaceans against the published BEAST2 ages |
 | | 4b | Simulation study, 100 trees of 30 to 120 tips | Phylogram from simulated DNA | Near 95% coverage |
 | | 4c | fFBD against the published ages of the same data sets | Phylogram | Vipers: median node 8.5% younger than published; cetaceans in 4a |
 | 5. Better than phylogram-based node dating | 5a | fFBD and 7 node-dating methods, 10 calibrations per tree | Simulated phylogram | fFBD lowest mean error (0.031 and 0.042, against 0.040 and 0.060) |
@@ -109,9 +109,9 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 5f | Node-dating failures and repairs | Simulated phylogram | treePL repaired in 130 of 480 data sets, chronos in 17, MD-Cat in 18 |
 | | 5g | The fossil records of 5b on 11 harder rate models | Simulated phylogram, 4 models from simulated DNA | fFBD lowest: 0.061 and 0.037, against 0.085 and 0.070 for MD-Cat |
 | | 5h | Poor fossils: the 10 minimum ages of 5a moved to 30 to 60% of the true age | Simulated phylogram | Root interval as in 5a: fFBD lowest at every level (0.025 to 0.029, against 0.035 to 0.037). Root minimum made poor too: fFBD lowest only at 60% |
-| 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.030 for the best MCMCtree or MrBayes setting (rerun with corrected priors; 4 MrBayes runs still resuming) |
+| 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.030 for the best MCMCtree or MrBayes setting (node minimums of at least 1 Ma) |
 | | 6b | UFBD against fFBD on the same data | Simulated DNA | All 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.69 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.23 and 3.52 |
-| 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | Interim, 14 of 26 trees: a tie (fFBD on 1,000 genes -0.07 Myr against RevBayes on 23 genes where its chains agree); exact branch lengths do no better |
+| 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | 26 trees: RevBayes on 23 genes 0.21 Myr more accurate than fFBD on 1,000 genes (se 0.13); a tie on the 18 trees where its chains agree (-0.06 Myr, se 0.05); exact branch lengths do no better |
 | | 7b | The same data under another clock | Phylogram | The clock can move the root by up to 30 Myr (vipers); on the cetaceans relaxed clocks agree, a strict clock is 11 Myr older |
 | | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; vipers: autocorrelated; cetaceans: gamma and exponential tie |
 | | 7d | Sampling fraction (rho) | Phylogram | Vipers: at most 4.5% younger at rho 1 |
@@ -380,12 +380,12 @@ The crown age of the bears (living ingroup) was 23.37 Ma in fFBD, 23.38 in MrBay
 
 So fFBD and MrBayes, written independently, give the same answer once MrBayes's `ExtSprClock` is off, and both match the exact answer. Every MrBayes run with fossils in this project uses `ExtSprClock` off, or is labelled as default MrBayes. Neither fault has yet been confirmed with the MrBayes or RevBayes developers.
 
-**Published data sets (running, 16 December 2026).** The vipers (98 living species, 28 fossils with their published ranges) in the three programs, with speciation 0.095, extinction 0.011 and fossil sampling 0.02 (near the fFBD estimates), rho 0.81 and the root fixed at 60 Ma, the start of the fFBD input. MrBayes runs with `ExtSprClock` off. The cetaceans (448 fossils) are conditioned on the origin, which MrBayes 3.2.7 does not have, so they enter test 3b only. Inputs: `scripts/test3/build_set.py`.
+**Published data sets.** The vipers (98 living species, 28 fossils with their published ranges) in the three programs, with speciation 0.095, extinction 0.011 and fossil sampling 0.02 (near the fFBD estimates), rho 0.81 and the root fixed at 60 Ma, the start of the fFBD input. MrBayes runs with `ExtSprClock` off. The cetaceans (448 fossils) are conditioned on the origin, which MrBayes 3.2.7 does not have, so they enter test 3b only. Inputs: `scripts/test3/build_set.py`.
 
 | Data set | Node ages, fFBD vs MrBayes (`ExtSprClock` off) | Node ages, fFBD vs RevBayes | Mean sampled ancestors, fFBD / MrBayes / RevBayes |
 |---|---|---|---|
 | Bears | RMS z 1.71 | RMS z 45.4 | 10.20 / 10.19 / 10.60 |
-| Vipers | [running] | [running] | [running] |
+| Vipers | RMS z 2.46 (largest 5.72); MrBayes's two runs disagree on 18 of 97 node ages, so no verdict | Not compared: two fossil ranges reach 0 Ma, and RevBayes keeps those fossils at age 0 | 22.96 / 22.93 / - |
 
 **What is known so far.** With estimated rates and a phylogram, RevBayes 1.3.2 and fFBD do not give the same ages on the bears: the node-age medians differ by 9.0% at the median and 12.6% at most, against 1.2% between two RevBayes chains (`validation/bears_ffbd_vs_revbayes.txt`). Both programs assign the same probability to the same tree (test 1), so the difference comes from how one of them moves through trees.
 
@@ -425,7 +425,10 @@ Full table: `validation/revbayes_moves_exact.txt`. To repeat it: `scripts/revbay
 
 **Explanation.** `mvNNI` swaps two subtrees and rescales their ages with `TreeUtilities::rescaleSubtree` (RevBayes 1.3.2). That function skips the parent of a sampled ancestor and every node below it, but the Hastings ratio of the move counts all the nodes of the subtree. It is the same fault as in `mvUpDownScale` on a tree (test 4a). It has no effect without sampled ancestors, and none could be seen with one or two fossils. `mvNarrow` and `mvFNPR`, which do not change ages, pass. This has not yet been confirmed with the RevBayes developers.
 
-**Published data sets (running, 16 December 2026).** The vipers and the cetaceans, with every fossil at the midpoint of its range in both programs (and in MrBayes, with `ExtSprClock` off, for the vipers), and without `mvNNI` in RevBayes. Fixed rates as in test 3a; cetaceans: speciation 0.20, extinction 0.15, fossil sampling 0.26, rho 1, origin fixed at 61.33 Ma. Scoring: `scripts/test3/compare.py`.
+**Published data sets.** The vipers and the cetaceans, with every fossil at the midpoint of its range in both programs (and in MrBayes, with `ExtSprClock` off, for the vipers), and without `mvNNI` in RevBayes. Fixed rates as in test 3a; cetaceans: speciation 0.20, extinction 0.15, fossil sampling 0.26, rho 1, origin fixed at 61.33 Ma. Scoring: `scripts/test3/compare.py`.
+
+- **Vipers: fFBD and RevBayes agree.** Node ages RMS z 1.01 (largest 3.28) over 97 nodes, a mean difference of +0.13%; fossil ages 1.03, sampled ancestors 0.97; 23.09 sampled ancestors in fFBD, RevBayes and MrBayes; crown Viperidae 40.87, 40.93 and 40.90 Ma. Both programs' chains agree (RevBayes ESS at least 3,956). MrBayes's two runs disagree on 11 of 97 node ages, so the fFBD-MrBayes comparison (RMS z 2.10) gives no verdict (`validation/test3b_vipers.txt`).
+- **Cetaceans: no RevBayes result.** RevBayes takes about 55 s per generation with 448 fossils; after 48 hours its chains had about 3,100 generations and node-age ESS of 8 to 10, far from converged. 433 of the 448 fossils share an age with another fossil, which distorts RevBayes (test 10f). A comparison would need ages made different by at most 0.002 Ma in both programs and about 50 days per RevBayes chain.
 
 ### 3c. Tests 3a and 3b again, with the time-scale moves
 
@@ -433,11 +436,11 @@ Full table: `validation/revbayes_moves_exact.txt`. To repeat it: `scripts/revbay
 
 **Small cases (passed, 12 December 2026).** The 7 exact cases of test 3b (1 to 6 fossils) in fast mode with `--no-data`, `--fix-fbd` and `--timescale-move both`, under exp, ln, gam, igr and acln, 1e8 proposals each. Of 140 quantities (three node ages and the number of sampled ancestors, per case and clock), the root mean square of z against the exact answer was 0.95 and the largest |z| 2.9. Full table: `validation/test3c_exact_cases.txt`.
 
-**Published data sets (running, 16 December 2026).** The vipers of tests 3a and 3b and the cetaceans of test 3b, one chain per clock, compared with the fFBD chains of tests 3a and 3b.
+**Published data sets (passed).** The vipers of tests 3a and 3b and the cetaceans of test 3b, one chain per clock, compared with the fFBD chains of tests 3a and 3b. Every clock agrees: vipers with ranges RMS z 1.02 (largest 3.38; 3 of 760 quantities above 3), vipers with one age per fossil 0.91 (2.79; 0 of 685), cetaceans 0.80 (3.80; 6 of 3,625); sampled ancestors on the cetaceans 262.85 to 262.91 against 262.89 (`validation/test3c_published_sets.txt`).
 
 ## 4. Shortcut = DNA
 
-### 4a. fFBD against full-DNA FBD on published data sets (running)
+### 4a. fFBD against full-DNA FBD on published data sets
 
 *Data: DNA (RevBayes) against a phylogram from the same DNA (fFBD).*
 
@@ -446,34 +449,32 @@ Full table: `validation/revbayes_moves_exact.txt`. To repeat it: `scripts/revbay
 - **Shared settings.** The same fixed tree of living species, fossils, age windows, clade constraints, sampling fraction, root or origin prior, rate priors and exponential clock. The only intended difference is the branch-length shortcut.
 - **RevBayes script.** `scripts/dna_fbd.Rev`, run by `scripts/dna_fbd.sh`. It keeps `mvCollapseExpandFossilBranch`, which is exact when every fossil has one age, adds a local node-age move (`mvNodeTimeSlideBeta`), and samples branch lengths (rate x time) instead of rates: the same model with the exponential clock, with far better mixing.
 - **Fossil ages.** One age per fossil in both programs, the midpoint of its range, because the RevBayes move that changes sampled ancestors is not reversible with age ranges (test 3a).
-- **Corrections, 10 December 2026.** Earlier versions of this script had three faults, and all runs made with them were stopped and discarded. No result of theirs was reported.
-    - *Sampled ancestors never changed.* We had left out `mvCollapseExpandFossilBranch` to avoid the problem of test 3a. Without it, the same fossils stay sampled ancestors for the whole run (9 of 19 in one simulated tree, against a mean of 13.6 in fFBD on the same data).
-    - *A wrong scaling move.* We had added `mvUpDownScale` on the tree. In RevBayes 1.3.2 it skips the parent of every sampled ancestor and all nodes below it (`TreeUtilities::rescaleSubtree`), but its Hastings ratio counts all interior nodes, so it samples wrong ages.
-    - *A wrong tree-swap move.* The second version still had `mvNNI`, which has the same fault (test 3b). The check below caught it: without DNA, the RevBayes ages of the 26 trees were 5.7% older than those of fFBD on average.
-    - *Check of the corrected script (passed).* RevBayes and fFBD ran on the exact branch lengths of the 26 trees of test 7a, without DNA. Both give the same node ages: over 951 nodes the mean difference is -0.01%, the median absolute difference 0.9%, and the z scores have a root mean square of 1.04 (1 is expected from Monte Carlo error alone). The numbers of sampled ancestors also agree (root mean square 1.02 over 26 trees). Full table: `validation/revbayes_no_dna_check.txt`.
+- **Moves.** Three choices are needed for RevBayes 1.3.2 to sample the right ages:
+    - *`mvCollapseExpandFossilBranch` stays.* Without it the same fossils stay sampled ancestors for the whole run (9 of 19 in one simulated tree, against a mean of 13.6 in fFBD on the same data).
+    - *No `mvUpDownScale` on the tree.* It skips the parent of every sampled ancestor and all nodes below it (`TreeUtilities::rescaleSubtree`), but its Hastings ratio counts all interior nodes, so it samples wrong ages.
+    - *No `mvNNI`.* It has the same fault (test 3b): with it, the RevBayes ages of the 26 trees below, without DNA, are 5.7% older than those of fFBD on average.
+    - *Check of the script (passed).* RevBayes and fFBD ran on the exact branch lengths of the 26 trees of test 7a, without DNA. Both give the same node ages: over 951 nodes the mean difference is -0.01%, the median absolute difference 0.9%, and the z scores have a root mean square of 1.04 (1 is expected from Monte Carlo error alone). The numbers of sampled ancestors also agree (root mean square 1.02 over 26 trees). Full table: `validation/revbayes_no_dna_check.txt`.
 - **Substitution model.** The same on both sides. Coding genes are partitioned by gene and codon position, then merged by ModelFinder; each subset has its own GTR+G4 model and rate multiplier. The vipers are also run with one model for all sites, to see what the partition changes.
-- **Scoring.** Two chains per program. Node-age medians and 95% intervals are compared node by node, next to the difference between the two DNA chains (`scripts/compare_dna_ffbd.py`). A DNA run counts only when its two chains agree.
-
-Status on 14 December 2026. Numbers will replace the placeholders as runs converge.
+- **Scoring.** Two to four chains per program. Node-age medians and 95% intervals are compared node by node, next to the difference between the two DNA chains (`scripts/compare_dna_ffbd.py`). A DNA run counts only when its chains agree.
 
 | Data set | Reference | Living species | Fossils | Sequence data | Full-DNA FBD | fFBD | Median difference | Chain noise |
 |---|---|---|---|---|---|---|---|---|
 | Bears | Heath et al. 2014 | 8 | 14 | cytochrome b | done | done | +2.1% (7 of 7 nodes inside the DNA 95% HPD) | 1.1% |
 | Vipers, one model | Šmíd & Tolley 2019 | 98 | 28 | 13 markers, 10,418 sites | done (4 chains, 48 h each) | done | +1.3% (97 of 97) | 2.8% |
-| Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | running (interim) | done | -0.1% (97 of 97) | 1.9% |
-| Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | published (BEAST2) | done, strict clock | crown only, see below | not given |
-| Pines | Saladin et al. 2017 | 115 | 14 or 21 | 8 plastid genes, 5,866 sites | planned | planned | [pending] | [pending] |
-| New World monkeys | Silvestro et al. 2019 | 87 | 34 | 55 genes, 36,065 sites | planned | planned | [pending] | [pending] |
-| Pufferfishes and allies | Arcila et al. 2015 | 95 | 36 | 16 loci | planned | planned | [pending] | [pending] |
-| Ants | Economo et al. 2018 | 512 to 679 | about 510 | 11 nuclear loci | not planned (size) | planned | [pending] | [pending] |
+| Vipers, partitioned | the same | 98 | 28 | the same, 13 merged subsets | done (3 chains, 48 h each) | done | +0.1% (97 of 97) | 2.3% |
+| Cetaceans | Barido-Sottani et al. 2019 | 87 | 448 occurrences | 15 genes, 16,175 sites | published BEAST2 ages (the reference) | done, strict clock | crown only, see below | not given |
+| Pines | Saladin et al. 2017 | 115 | 14 or 21 | 8 plastid genes, 5,866 sites | not run | not run | | |
+| New World monkeys | Silvestro et al. 2019 | 87 | 34 | 55 genes, 36,065 sites | not run | not run | | |
+| Pufferfishes and allies | Arcila et al. 2015 | 95 | 36 | 16 loci | not run | not run | | |
+| Ants | Economo et al. 2018 | 512 to 679 | about 510 | 11 nuclear loci | not run | not run | | |
 
-Counts for data sets not yet run are from the papers and will be checked against the files.
+Counts for the data sets not run are from the papers.
 
 ![fFBD against full-DNA FBD on published data](validation/ffbd_vs_dna_fbd_published.png)
 
-*Test 4a, bears and vipers.* Node-age medians of fFBD (vertical) against full-DNA FBD in RevBayes (horizontal), with 95% HPD intervals; dashed line: equal ages. Both programs got the same tree, fossils, fossil ages, constraints, sampling fraction, priors and exponential clock. 25% burn-in per chain, chains pooled. "Median difference" is the median over nodes of (fFBD - DNA) / DNA; "chain noise" is the median difference between the DNA chains. Vipers with one model: 4 DNA chains, each stopped at the 48-hour limit of the cluster after 50,000 to 69,000 generations (RevBayes 1.3.2 cannot restart these runs from a checkpoint). Vipers partitioned: interim, 2 chains so far. Root ages: bears 20.2 Ma in both; vipers 42.1 (DNA) and 41.2 (fFBD); vipers partitioned 46.0 and 45.6. Node table: `validation/ffbd_vs_dna_fbd_published.tsv`.
+*Test 4a, bears and vipers.* Node-age medians of fFBD (vertical) against full-DNA FBD in RevBayes (horizontal), with 95% HPD intervals; dashed line: equal ages. Both programs got the same tree, fossils, fossil ages, constraints, sampling fraction, priors and exponential clock. 25% burn-in per chain, chains pooled. "Median difference" is the median over nodes of (fFBD - DNA) / DNA; "chain noise" is the median difference between the DNA chains. Vipers with one model: 4 DNA chains, each stopped at the 48-hour limit of the cluster after 50,000 to 69,000 generations (RevBayes 1.3.2 cannot restart these runs from a checkpoint). Vipers partitioned: 3 DNA chains, each stopped at the 48-hour limit after 30,700 to 42,700 generations; they agree (largest spread of the chain means 0.25 posterior standard deviations), but the effective sample size is low (smallest per chain and node 23, median 112). Root ages: bears 20.2 Ma in both; vipers 42.1 (DNA) and 41.2 (fFBD); vipers partitioned 45.9 and 45.6. Node table: `validation/ffbd_vs_dna_fbd_published.tsv`.
 
-**UFBD on the same data (14 December 2026).** UFBD 0.1.7 (full sequence likelihood) got the same tree, alignment, fossils, fossil ages, constraints, origin prior and sampling fraction, and the same prior on the mean rate as RevBayes and fFBD (exponential, mean 0.1). UFBD has no exponential clock, so it ran with its two relaxed clocks (ucln, gbm); 4 chains each, stopped by its own rule (R-hat 1.01, ESS 400), 10 to 13 minutes per run on the bears, 13.5 hours on the vipers. Bears and vipers (one model, ucln clock) are done. Vipers gbm, vipers partitioned and cetaceans are running; the last two had not converged after 1 to 2.6 million steps (R-hat 1.3 to 2.2).
+**UFBD on the same data (14 December 2026).** UFBD 0.1.7 (full sequence likelihood) got the same tree, alignment, fossils, fossil ages, constraints, origin prior and sampling fraction, and the same prior on the mean rate as RevBayes and fFBD (exponential, mean 0.1). UFBD has no exponential clock, so it ran with its two relaxed clocks (ucln, gbm); 4 chains each, stopped by its own rule (R-hat 1.01, ESS 400), 10 to 13 minutes per run on the bears, 13.5 hours on the vipers. Bears and vipers (one model, ucln clock) met UFBD's stopping rule. Vipers gbm, vipers partitioned (both clocks) and cetaceans (both clocks) stopped at the cluster's 47.5-hour limit without meeting it (largest R-hat 1.02 to 1.82, smallest ESS 6 to 254, mostly in substitution parameters); their ages are not used.
 
 | Bears, node age (Ma) | Full-DNA FBD | fFBD | UFBD ucln | UFBD gbm |
 |---|---|---|---|---|
@@ -503,7 +504,7 @@ Vipers, one model, UFBD ucln: median node +40% against full-DNA FBD (fFBD +1.3%)
 - **The clock matters more than the program.** With a relaxed clock (lognormal or exponential), fFBD gives 33 Ma for the same node and the first kind of fossil ages.
 - **Not identical:** fFBD's tree of living species was estimated with IQ-TREE under the same constraints, and the priors on the FBD rates differ.
 
-We stopped our own RevBayes runs on this data set: with a relaxed clock and 448 fossils they could not finish in 48 hours.
+The published BEAST2 ages are the reference for this data set: RevBayes with 448 fossils cannot finish a run in the cluster's 48-hour limit.
 
 ### 4b. Simulation study at realistic size
 
@@ -754,7 +755,7 @@ Result files (in `validation/`):
 
 ### 6a. Simulated DNA: MCMCtree and MrBayes from the alignment, fFBD from the phylogram
 
-> **Rerun with corrected priors (10 to 15 December 2026).** In the first run, both node-age prior settings scaled with the node's minimum age. In 72 of the 80 data sets some node's oldest fossil has an age window that reaches the present, so its minimum was about 0.01 Ma and the prior pulled that node to about 0; MrBayes dated those nodes 9 to 19 Myr too young. MCMCtree and MrBayes were rerun on those 72 data sets without minimums below 1 Ma; the other 8 (sparse fossils) keep their first-run results. The tables below are from the rerun. **Final except 4 MrBayes runs** (sparse fossils: 1 with the loose prior, 3 with the tight one) that stopped at the cluster's 36-hour limit and are resuming from their checkpoints; they can only add data sets to the comparisons.
+> **Node priors in MCMCtree and MrBayes.** Both prior settings scale with the node's minimum age. In 72 of the 80 data sets some node's oldest fossil has an age window that reaches the present, so its minimum is about 0.01 Ma, and such a minimum pulls the node to about 0 (MrBayes then dates those nodes 9 to 19 Myr too young). Minimums below 1 Ma are therefore not used in either program. Every MrBayes run reached its 50 million generations; runs stopped by the cluster's 36-hour limit were continued from their checkpoints.
 
 **Question.** The methods of test 5 date a phylogram. The usual alternative is Bayesian node dating from the DNA itself, which models the substitution process and the rates jointly. Is fFBD, from a phylogram, as accurate as that?
 
@@ -767,7 +768,7 @@ Result files (in `validation/`):
 
 **MCMCtree settings** (PAML 4.10.10): approximate likelihood (in.BV from baseml), GTR+G4. Two clocks: independent rates and correlated rates. Each minimum age needs a prior for how far above the minimum the node may be; two were run: **loose** (the PAML default, a Cauchy tail with c = 1) and **tight** (c = 0.1). Two chains per run. Agreement check on every node age: R-hat at most 1.05 and effective sample size at least 200. Runs that failed were rerun 4 times longer.
 
-**MrBayes settings** (3.2.7): GTR+G4, the IGR clock, the same two prior settings for how far a node may sit above its minimum (loose and tight), 2 runs of 1 chain each, BEAGLE off. Same agreement check as MCMCtree. A likelihood check was added: no sample may have a log-likelihood more than 20 above the maximum likelihood of the alignment (from IQ-TREE); every run passed it. Each run had 50 million generations (in the first run, runs that failed the agreement check were extended to 150 million). BEAST2 was not run; it is the same kind of method as MrBayes here.
+**MrBayes settings** (3.2.7): GTR+G4, the IGR clock, the same two prior settings for how far a node may sit above its minimum (loose and tight), 2 runs of 1 chain each, BEAGLE off. Same agreement check as MCMCtree. A likelihood check was added: no sample may have a log-likelihood more than 20 above the maximum likelihood of the alignment (from IQ-TREE); every run passed it. Each run had 50 million generations. BEAST2 was not run; it is the same kind of method as MrBayes here.
 
 **Result.** Mean error on all nodes (a share of the root age; the root itself is left out), with the share of nodes whose true age is inside the 95% interval in brackets:
 
@@ -781,7 +782,7 @@ The data sets compared are those where every method shown has a passed run. RelT
 - **fFBD had the lowest error with both fossil densities.** With sparse fossils its lead is small: 0.032 against 0.036 for the best MCMCtree setting (independent rates, loose prior), and fFBD was the most accurate method in only 6 of 23 data sets. With dense fossils it is 1.4 times less than the best other method (0.022 against 0.030 for MCMCtree with correlated rates and the tight prior, and for MrBayes loose), and fFBD was best in 29 of 33.
 - **MCMCtree and MrBayes (loose prior) are the closest competitors.** After the prior correction, MrBayes loose is about as accurate as the best MCMCtree setting.
 - **Interval coverage.** fFBD's 95% intervals held the true age at 86 and 89% of nodes. With sparse fossils, MCMCtree with independent rates and the loose prior did as well (87%); with dense fossils fFBD was highest. Tight node priors gave intervals that held the true age at only 66 to 68% of nodes, MrBayes loose 74 to 78%.
-- **Run checks.** All fFBD runs passed. In the rerun, MCMCtree passed 285 of 288 runs (one failed per setting except independent rates with the loose prior). MrBayes passed 61 of 72 runs with the loose prior and 46 of 72 with the tight prior; 4 are still running (above). The runs that failed did so on effective sample size or R-hat, not on the likelihood check.
+- **Run checks.** All fFBD runs passed. In the rerun, MCMCtree passed 285 of 288 runs (one failed per setting except independent rates with the loose prior). MrBayes passed 62 of 72 runs with the loose prior and 46 of 72 with the tight prior. The runs that failed did so on effective sample size or R-hat, not on the likelihood check.
 
 **MrBayes against fFBD and MCMCtree**, on the data sets where fFBD, MrBayes with that prior and all 4 MCMCtree settings have a passed run:
 
@@ -800,7 +801,7 @@ On every data set where both fFBD and MrBayes passed, fFBD was more accurate tha
 |---|---|---|---|---|---|
 | loose | sparse | 33 | **0.036** (0.88) | 0.043 (0.75) | 20 of 33 |
 | loose | dense | 39 | **0.022** (0.90) | 0.031 (0.78) | 35 of 39 |
-| tight | sparse | 32 | **0.036** (0.88) | 0.063 (0.57) | 30 of 32 |
+| tight | sparse | 33 | **0.036** (0.88) | 0.063 (0.56) | 31 of 33 |
 | tight | dense | 39 | **0.022** (0.90) | 0.049 (0.46) | 39 of 39 |
 
 fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, on the same data sets, 0.030 to 0.066). Tables: `validation/ffbd_vs_dna_node_dating_rerun.txt`; one row per data set and method: `validation/ffbd_vs_dna_node_dating_rerun_per_dataset.csv`.
@@ -811,11 +812,11 @@ fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, 
 
 *Test 6a.* **Left:** mean error on all nodes (lower is better) for every method, with sparse and dense fossil records; the horizontal axis is the number of fossils per node of the tree (MRCA). Each point is the mean over the data sets where every method has a passed result (counts at the top). MCMCtree (purple) and MrBayes (teal) ran on the alignment; fFBD (blue) and the phylogram-based methods ran on the phylogram that IQ-TREE estimated from it. UFBD (orange, test 6b) and fFBD with UFBD's fossil rule (blue, dashed) are drawn too. **Right:** the share of nodes whose true age lies inside the 95% interval, for the methods that give intervals; the dashed line is the 95% target. MrBayes with the tight prior is not drawn: too few of its runs passed. fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
 
-**Figures (13 December 2026).** The three test 6a figures (this one, the one below and `ffbd_vs_dna_true_vs_estimated.png`) use MCMCtree and MrBayes from the corrected-prior rerun and add UFBD from test 6b. Data sets compared: 18 sparse and 20 dense, those where every method drawn has a passed result (`validation/ffbd_vs_dna_node_dating_with_ufbd.csv`). fFBD is the most accurate method with both fossil densities (0.029 and 0.022, against 0.037 and 0.030 for the best MCMCtree setting and 0.039 and 0.031 for MrBayes loose). They will be redrawn when the last 4 MrBayes runs end.
+**Figures.** The three test 6a figures (this one, the one below and `ffbd_vs_dna_true_vs_estimated.png`) use MCMCtree and MrBayes with no node minimum below 1 Ma and add UFBD from test 6b. Data sets compared: 19 sparse and 20 dense, those where every method drawn has a passed result (`validation/ffbd_vs_dna_node_dating_with_ufbd.csv`). fFBD is the most accurate method with both fossil densities (0.030 and 0.022, against 0.037 and 0.030 for the best MCMCtree setting and 0.038 and 0.031 for MrBayes loose).
 
 ### Test 6a by node age
 
-Mean error in Myr, with the median error as a percentage of the true age in brackets (root at 100 Ma; the root itself is left out), from the rerun. Data sets where every method shown has a passed run: 22 with sparse and 20 with dense fossils. Nodes per column: 415, 332, 506, 662, 284, 30 (sparse) and 395, 283, 486, 586, 246, 37 (dense); nodes of the same tree under different rate models are not independent. fFBD has the lowest error at nodes older than 10 Ma with both fossil densities; at the youngest nodes MCMCtree with tight priors is as good or slightly better.
+Mean error in Myr, with the median error as a percentage of the true age in brackets (root at 100 Ma; the root itself is left out), from the rerun. Data sets where every method shown has a passed run: 22 with sparse and 20 with dense fossils. Nodes per column: 415, 332, 506, 662, 284, 30 (sparse) and 395, 283, 486, 586, 246, 37 (dense); nodes of the same tree under different rate models are not independent. fFBD has the lowest error at nodes older than 20 Ma with both fossil densities, and older than 5 Ma with dense fossils; at 10 to 20 Ma with sparse fossils MCMCtree with independent rates and the loose prior is as good (2.8 against 2.9 Myr). At the youngest nodes MCMCtree with tight priors is as good or slightly better.
 
 | Fossils | Method | 0-5 Ma | 5-10 | 10-20 | 20-40 | 40-60 | 60-100 |
 |---|---|---|---|---|---|---|---|
@@ -840,11 +841,11 @@ Mean error in Myr, with the median error as a percentage of the true age in brac
 | dense | treePL | 4.0 (108%) | 8.1 (66%) | 13.5 (70%) | 19.4 (57%) | 39.8 (77%) | 19.1 (21%) |
 | dense | chronos clock | 2.3 (64%) | 3.9 (44%) | 7.0 (37%) | 11.9 (32%) | 23.8 (54%) | 13.9 (15%) |
 
-The first-run table file (`validation/ffbd_vs_dna_error_by_age.csv`) also has the mean signed error and the interval coverage. Figures: [README, question 6](README.md#6-is-ffbd-as-accurate-as-bayesian-node-dating-from-the-dna-ffbd-from-the-phylogram-against-mcmctree-and-mrbayes-from-the-alignment).
+The table file `validation/ffbd_vs_dna_error_by_age.csv`, made with every minimum including those below 1 Ma, also has the mean signed error and the interval coverage. Figures: [README, question 6](README.md#6-is-ffbd-as-accurate-as-bayesian-node-dating-from-the-dna-ffbd-from-the-phylogram-against-mcmctree-and-mrbayes-from-the-alignment).
 
 ### Limits of test 6
 
-- **Not every run converged.** The tables use only runs that passed the agreement check (in the rerun, MrBayes failed it on 33 of 140 finished runs, MCMCtree on 3 of 288), so 23 and 33 of the 40 data sets have a result from every method in the main table. Scoring the failed runs too does not change the answer (robustness table above).
+- **Not every run converged.** The tables use only runs that passed the agreement check (in the rerun, MrBayes failed it on 36 of 144 runs, MCMCtree on 3 of 288), so 23 and 33 of the 40 data sets have a result from every method in the main table. Scoring the failed runs too does not change the answer (robustness table above).
 - **Same limits as test 5:** the fossils follow fFBD's own model, node dating got minimum ages only (plus the root interval), and all methods used the true topology.
 - **One kind of sequence data.** One alignment of 1,000 sites per data set, simulated under GTR+G, the model that MCMCtree and IQ-TREE fit. Real genes are more varied (test 7e).
 - **Approximate likelihood.** MCMCtree used its approximate likelihood (in.BV), as is usual for large trees.
@@ -854,10 +855,10 @@ Result files (in `validation/`):
 
 | File | Contents |
 |---|---|
-| `ffbd_vs_dna_node_dating_rerun.txt`, `ffbd_vs_dna_node_dating_rerun_per_dataset.csv` | Test 6a, corrected-prior rerun: the tables above, and one row per data set and method (error, coverage, run passed) |
-| `ffbd_vs_dna_node_dating.csv` | Test 6a, first run: mean error and 95% interval coverage per method and fossil density, the data sets compared, and fFBD runs under the check |
-| `ffbd_vs_dna_node_dating_per_dataset.csv` | Test 6a, first run: one row per data set and method, passed runs only (error, signed error, root error, 95% interval coverage and width, run check) |
-| `ffbd_vs_dna_node_dating_mrbayes.csv` | Test 6a, first run: MrBayes against fFBD and MCMCtree, per MrBayes prior, on the data sets where every one of them passed (runs: passed the check) and with every run scored (runs: all) |
+| `ffbd_vs_dna_node_dating_rerun.txt`, `ffbd_vs_dna_node_dating_rerun_per_dataset.csv` | Test 6a, no minimum below 1 Ma in MCMCtree and MrBayes: the tables above, and one row per data set and method (error, coverage, run passed) |
+| `ffbd_vs_dna_node_dating.csv` | Test 6a with every minimum, including those below 1 Ma: mean error and 95% interval coverage per method and fossil density, the data sets compared, and fFBD runs under the check |
+| `ffbd_vs_dna_node_dating_per_dataset.csv` | Test 6a with every minimum, including those below 1 Ma: one row per data set and method, passed runs only (error, signed error, root error, 95% interval coverage and width, run check) |
+| `ffbd_vs_dna_node_dating_mrbayes.csv` | Test 6a with every minimum, including those below 1 Ma: MrBayes against fFBD and MCMCtree, per MrBayes prior, on the data sets where every one of them passed (runs: passed the check) and with every run scored (runs: all) |
 | `ffbd_vs_dna_node_dating.png` | The figure of test 6a |
 | `ffbd_vs_dna_true_vs_estimated.png` | Test 6a: estimated against true age of every node, per method (sparse fossils) |
 | `ffbd_vs_dna_error_by_age.png`, `ffbd_vs_dna_error_by_age.csv` | Test 6a: error, relative error and interval coverage by node age |
@@ -873,7 +874,7 @@ Result files (in `validation/`):
 - **Runs:** 4 chains, stopped by UFBD's own rule (R-hat at most 1.01, bulk and tail effective sample size at least 400).
 - **Large tree:** the tree of test 8a with 1,153 living species and 599 fossils, with the branch lengths and errors that fFBD got (a diagonal Hessian), for speed.
 
-Result (14 December 2026: all 80 data sets; on the large tree UFBD had not converged after about 4 days, and a second run is going; speed: test 8c). Mean error of node ages in Myr, mean over 40 (dense) and 40 (sparse) data sets:
+Result (14 December 2026: all 80 data sets; on the large tree UFBD had not met its stopping rule after 142.5 hours, about 6 days (R-hat 1.08, ESS 54); speed: test 8c). Mean error of node ages in Myr, mean over 40 (dense) and 40 (sparse) data sets:
 
 | Method | Dense fossils | Sparse fossils | 95% coverage (dense, sparse) |
 |---|---|---|---|
@@ -891,7 +892,7 @@ Numbers: [`validation/ufbd_vs_ffbd.txt`](validation/ufbd_vs_ffbd.txt).
 
 ## 7. What matters more than the shortcut
 
-### 7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages (running)
+### 7a. 1,000 genes in fFBD against 23 genes in full-DNA FBD, with known true ages
 
 *Data: simulated DNA. Full-DNA FBD reads the alignment; fFBD reads a phylogram estimated from it.* Test 7e compares two phylograms. This test asks the question a user faces: is it better to date with full-DNA FBD on the few genes it can afford, or with fFBD on a genome-scale phylogram?
 
@@ -914,23 +915,24 @@ Numbers: [`validation/ufbd_vs_ffbd.txt`](validation/ufbd_vs_ffbd.txt).
 - **Bootstrap errors with one model per gene.** On the first tree (45 species), one nearly invariant gene got a relative rate of 258 (true value 0.1), and the total tree length varied by 40% among the bootstrap replicates of the 23 genes and by 12% for the 1,000 genes. The total length sets only the mean clock rate, but it made the branch errors about 7 and 11 times too large. All bootstrap arms therefore use `fish_fast.py table --same-length`, which scales each replicate to the length of the ML tree; the plain errors are also run, to show the difference. This was decided from the branch errors, before any dates of this test were seen.
 - The simulated genes have no codon structure, so one model per gene is the true scheme here.
 
-**Status: interim (14 December 2026), 14 of 26 trees; the other 12 wait for their 1,000-gene phylograms.** RevBayes: 4 chains per tree and model, each stopped at the 48-hour limit (6,500 to 23,000 generations). fFBD: 2 chains per arm, under a minute each. Arms 3 to 6: `scripts/ffbd_arms_pt.sh`; scoring: `scripts/score_7a.py`.
+**Runs.** All 26 trees. RevBayes: 4 chains per tree and model; chains 1 and 2 stopped at the cluster's 48-hour limit, chains 3 and 4 ran to 30,000 generations or to the limit (one stopped at generation 16,740 and is used as it stands); the shortest chain of a tree has 5,850 to 23,830 generations. RevBayes 1.3.2 cannot continue these runs from a checkpoint. fFBD: 2 chains per arm, under a minute each. Arms 3 to 6: `scripts/ffbd_arms_pt.sh`; scoring: `scripts/score_7a.py`.
 
 | Arm | Mean error (Myr) | Signed | 95% coverage |
 |---|---|---|---|
-| 1 RevBayes, 23 genes, one model | 5.02 | +3.24 | 95% |
-| 2 RevBayes, 23 genes, by gene | 4.75 | +2.65 | 92% |
-| 3 fFBD, 23 genes, one model | 5.16 | +3.25 | 95% |
-| 4 fFBD, 23 genes, by gene | 4.89 | +2.65 | 96% |
-| 5 fFBD, 1,000 genes, one model | 5.03 | +2.96 | 96% |
-| 6 fFBD, 1,000 genes, by gene | 4.89 | +2.66 | 96% |
-| 7 fFBD, exact branch lengths | 4.94 | +2.61 | 96% |
+| 1 RevBayes, 23 genes, one model | 4.74 | +2.82 | 96% |
+| 2 RevBayes, 23 genes, by gene | 4.50 | +2.21 | 92% |
+| 3 fFBD, 23 genes, one model | 4.95 | +2.90 | 96% |
+| 4 fFBD, 23 genes, by gene | 4.71 | +2.33 | 97% |
+| 5 fFBD, 1,000 genes, one model | 4.80 | +2.60 | 97% |
+| 6 fFBD, 1,000 genes, by gene | 4.71 | +2.35 | 96% |
+| 7 fFBD, exact branch lengths | 4.74 | +2.26 | 96% |
 
-- **Main comparison (arm 6 against arm 2): a tie.** +0.13 Myr (se 0.16) over the 14 trees, fFBD lower on 7. On the 11 trees where the RevBayes chains agree (every node within 1 posterior standard deviation), -0.07 Myr (se 0.07), fFBD lower on 6.
-- **The clock sets the error here, not the data.** All arms are within 0.4 Myr, and exact branch lengths do no better than 23 genes. Under the exponential clock every branch has its own rate, so more sequence cannot pin down the ages.
-- **Cost.** fFBD needs under a minute per chain. RevBayes chains ran 48 hours and still disagreed on 3 of 14 trees (up to 3.5 standard deviations at a node).
+- **Main comparison (arm 6 against arm 2).** Over all 26 trees RevBayes by gene is 0.21 Myr more accurate (se 0.13); fFBD is lower on 13 of 26. On the 18 trees where the RevBayes chains agree (in both DNA arms, every node within 1 posterior standard deviation), the two tie: -0.06 Myr (se 0.05), fFBD lower on 11 of 18.
+- **Other comparisons.** Arm 5 against arm 1 +0.06 Myr (se 0.12); arm 6 against arm 1 -0.03 (se 0.13); the shortcut alone, arm 3 against arm 1 +0.21 (se 0.12) and arm 4 against arm 2 +0.21 (se 0.13).
+- **The clock sets most of the error here, not the data.** All arms are within 0.45 Myr, and exact branch lengths (4.74) do no better than the phylograms. Under the exponential clock every branch has its own rate, so more sequence cannot pin down the ages.
+- **Cost.** fFBD needs under a minute per chain. RevBayes chains ran up to 48 hours and still disagreed by more than 1 standard deviation at some node on 8 of 26 trees (up to 4.4); fFBD chains at most 0.7.
 
-Numbers: [`validation/t7a_interim.txt`](validation/t7a_interim.txt).
+Numbers: [`validation/t7a_summary.txt`](validation/t7a_summary.txt); per tree `validation/t7a_trees.tsv`, per node `validation/t7a_nodes.tsv`.
 
 ### 7b. The same data under another clock
 
@@ -1136,9 +1138,9 @@ Writing trees to disk costs time, and more on larger trees. With a tree every 10
 | Test 6b, 80 simulated (DNA) | 46 min (longest 19 h) | 2.5 h (longest 36 h) | 20 min (longest 76 min) | 2.4 and 7.7 |
 | Tests 5c and 5g, 588 simulated phylograms | 17 min (longest 7.8 h) | 51 min (longest 46 h) | 7 min (longest 76 min) | 2.4 and 7.2 |
 | Bears | 10 min | 13 min | 5 to 6 min per chain of 2 billion proposals | about 2 |
-| Vipers, one model | 13.5 h | not converged after 36 h | 5 to 6 min per chain | over 100 |
-| Vipers, 13 partitions; cetaceans | not converged after 36 h (R-hat 1.04 to 1.8) | not converged after 36 h | 5 to 6 min per chain | |
-| Large tree, 1,153 living species | not converged after about 4 days (R-hat 1.13, ESS 26); second run going | | about 30 min per chain (test 8a) | |
+| Vipers, one model | 13.5 h | not converged after 47.5 h | 5 to 6 min per chain | over 100 |
+| Vipers, 13 partitions; cetaceans | not converged after 47.5 h (R-hat 1.10 and 1.82) | not converged after 47.5 h (R-hat 1.05 and 1.76) | 5 to 6 min per chain | |
+| Large tree, 1,153 living species | not converged after 142.5 h, about 6 days (R-hat 1.08, ESS 54) | | about 30 min per chain (test 8a) | |
 
 **Same hardware (15 December 2026).** fFBD was rerun on the same cluster nodes and data sets as UFBD, with 4 chains on 4 cores and the clocks closest to UFBD's (lognormal `ln` against UFBD's ucln; autocorrelated `acln` against gbm). Each fFBD chain ran a fixed 500 million proposals (simulations) or 2 billion (published data sets). Its node ages were then checked against UFBD's own stopping rule (R-hat at most 1.01, ESS at least 400). Results: `validation/ufbd_vs_ffbd_speed_same_hw.txt`, one row per run in `validation/ufbd_vs_ffbd_speed_same_hw_runs.tsv`, script `scripts/ufbd_speed_same_hw.py`.
 
@@ -1157,7 +1159,7 @@ Writing trees to disk costs time, and more on larger trees. With a tree every 10
   - Vipers, one model: UFBD 13.5 h (lognormal); fFBD 17 and 24 min, converged.
   - Vipers, 13 partitions: fFBD 16 and 22 min, converged.
   - Cetaceans: fFBD lognormal 12.5 min, converged; fFBD autocorrelated did not converge (R-hat 1.55, ESS 23).
-  - UFBD on the partitioned vipers and the cetaceans, and its autocorrelated vipers run, had not converged when this was written; those runs stop at their 47.5-hour limit tonight.
+  - UFBD on the partitioned vipers and the cetaceans, and its autocorrelated vipers run, stopped at the 47.5-hour limit without meeting its stopping rule.
 
 ### 8d. Automatic starting tree (passed)
 

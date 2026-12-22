@@ -842,6 +842,7 @@ sparse,rep06_ucln_fbd_dna,MCMCtree ind loose,True,95,0.0349,0.9579
 sparse,rep06_ucln_fbd_dna,MCMCtree ind tight,True,95,0.0269,0.8105
 sparse,rep06_ucln_fbd_dna,MD-Cat,True,95,0.0872,
 sparse,rep06_ucln_fbd_dna,MrBayes loose,True,95,0.0342,0.8947
+sparse,rep06_ucln_fbd_dna,MrBayes tight,False,95,0.0548,0.5263
 sparse,rep06_ucln_fbd_dna,RelTime,True,95,0.1158,
 sparse,rep06_ucln_fbd_dna,chronos_clock,True,95,0.1246,
 sparse,rep06_ucln_fbd_dna,chronos_correlated,True,95,0.163,
