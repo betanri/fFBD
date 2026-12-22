@@ -774,37 +774,37 @@ Result files (in `validation/`):
 
 | Fossils | Data sets compared | fFBD (best-fit clock) | MCMCtree ind., loose | MCMCtree corr., tight | MCMCtree ind., tight | MCMCtree corr., loose | MrBayes loose | RelTime | MD-Cat |
 |---|---|---|---|---|---|---|---|---|---|
-| sparse | 23 of 40 | **0.032** (0.86) | 0.036 (0.87) | 0.038 (0.68) | 0.039 (0.66) | 0.049 (0.83) | 0.039 (0.74) | 0.052 | 0.051 |
-| dense | 33 of 40 | **0.022** (0.89) | 0.043 (0.80) | 0.030 (0.67) | 0.032 (0.67) | 0.049 (0.79) | 0.030 (0.78) | 0.064 | 0.049 |
+| sparse | 29 of 40 | **0.032** (0.86) | 0.041 (0.83) | 0.036 (0.69) | 0.040 (0.66) | 0.045 (0.85) | 0.039 (0.74) | 0.051 | 0.054 |
+| dense | 34 of 40 | **0.022** (0.89) | 0.046 (0.80) | 0.030 (0.67) | 0.032 (0.67) | 0.049 (0.79) | 0.031 (0.78) | 0.067 | 0.052 |
 
 The data sets compared are those where every method shown has a passed run. RelTime and MD-Cat give no intervals here. The other phylogram-based methods were further behind (treePL and chronos, by node age below). MrBayes with the tight prior is in the MrBayes table below.
 
-- **fFBD had the lowest error with both fossil densities.** With sparse fossils its lead is small: 0.032 against 0.036 for the best MCMCtree setting (independent rates, loose prior), and fFBD was the most accurate method in only 6 of 23 data sets. With dense fossils it is 1.4 times less than the best other method (0.022 against 0.030 for MCMCtree with correlated rates and the tight prior, and for MrBayes loose), and fFBD was best in 29 of 33.
-- **MCMCtree and MrBayes (loose prior) are the closest competitors.** After the prior correction, MrBayes loose is about as accurate as the best MCMCtree setting.
-- **Interval coverage.** fFBD's 95% intervals held the true age at 86 and 89% of nodes. With sparse fossils, MCMCtree with independent rates and the loose prior did as well (87%); with dense fossils fFBD was highest. Tight node priors gave intervals that held the true age at only 66 to 68% of nodes, MrBayes loose 74 to 78%.
-- **Run checks.** All fFBD runs passed. In the rerun, MCMCtree passed 285 of 288 runs (one failed per setting except independent rates with the loose prior). MrBayes passed 62 of 72 runs with the loose prior and 46 of 72 with the tight prior. The runs that failed did so on effective sample size or R-hat, not on the likelihood check.
+- **fFBD had the lowest error with both fossil densities.** With sparse fossils its lead is small: 0.032 against 0.036 for the best MCMCtree setting (correlated rates, tight prior), and fFBD was the most accurate method in only 8 of 29 data sets. With dense fossils it is 1.4 times less than the best other method (0.022 against 0.030 for MCMCtree with correlated rates and the tight prior, and 0.031 for MrBayes loose), and fFBD was best in 30 of 34.
+- **MCMCtree and MrBayes (loose prior) are the closest competitors.** MrBayes loose is about as accurate as the best MCMCtree setting.
+- **Interval coverage.** fFBD's 95% intervals held the true age at 86 and 89% of nodes. That is the highest of all methods with both fossil densities; the closest was MCMCtree with the loose prior (83 to 85% with sparse fossils). Tight node priors gave intervals that held the true age at only 66 to 69% of nodes, MrBayes loose 74 to 78%.
+- **Run checks.** All fFBD runs passed. MCMCtree passed 285 of 288 runs (one failed per setting except independent rates with the loose prior). MrBayes passed 62 of 72 runs with the loose prior and 46 of 72 with the tight prior. The runs that failed did so on effective sample size or R-hat, not on the likelihood check.
 
 **MrBayes against fFBD and MCMCtree**, on the data sets where fFBD, MrBayes with that prior and all 4 MCMCtree settings have a passed run:
 
 | MrBayes prior | Fossils | Data sets | fFBD (best-fit clock) | MrBayes | MCMCtree corr., tight | MCMCtree ind., tight | MCMCtree ind., loose | MCMCtree corr., loose |
 |---|---|---|---|---|---|---|---|---|
-| loose | sparse | 23 | **0.032** (0.86) | 0.039 (0.74) | 0.038 (0.68) | 0.039 (0.66) | 0.036 (0.87) | 0.049 (0.83) |
-| loose | dense | 36 | **0.022** (0.89) | 0.031 (0.78) | 0.030 (0.67) | 0.032 (0.67) | 0.044 (0.80) | 0.049 (0.79) |
+| loose | sparse | 29 | **0.032** (0.86) | 0.039 (0.74) | 0.036 (0.69) | 0.040 (0.66) | 0.041 (0.83) | 0.045 (0.85) |
+| loose | dense | 37 | **0.022** (0.89) | 0.031 (0.78) | 0.030 (0.67) | 0.033 (0.68) | 0.046 (0.80) | 0.049 (0.79) |
 | tight | sparse | 16 | **0.032** (0.87) | 0.062 (0.55) | 0.037 (0.69) | 0.041 (0.65) | 0.040 (0.86) | 0.050 (0.81) |
-| tight | dense | 36 | **0.022** (0.89) | 0.049 (0.46) | 0.030 (0.67) | 0.032 (0.67) | 0.044 (0.81) | 0.050 (0.78) |
+| tight | dense | 37 | **0.022** (0.89) | 0.049 (0.46) | 0.030 (0.67) | 0.032 (0.68) | 0.046 (0.80) | 0.050 (0.78) |
 
-On every data set where both fFBD and MrBayes passed, fFBD was more accurate than MrBayes in 17 of 27 (loose, sparse), 32 of 36 (loose, dense), 15 of 17 (tight, sparse) and 36 of 36 (tight, dense). The tight prior still gives MrBayes intervals that hold the true age at only 46 to 55% of nodes.
+On every data set where both fFBD and MrBayes passed, fFBD was more accurate than MrBayes in 21 of 33 (loose, sparse), 33 of 37 (loose, dense), 15 of 17 (tight, sparse) and 37 of 37 (tight, dense). The tight prior still gives MrBayes intervals that hold the true age at only 46 to 55% of nodes.
 
 **Robustness: every finished run, failed ones included.** The data sets where a run failed might be the harder ones, so every finished MrBayes and MCMCtree run was also scored.
 
 | MrBayes prior | Fossils | Data sets | fFBD (best-fit clock) | MrBayes | fFBD more accurate than MrBayes in |
 |---|---|---|---|---|---|
-| loose | sparse | 33 | **0.036** (0.88) | 0.043 (0.75) | 20 of 33 |
-| loose | dense | 39 | **0.022** (0.90) | 0.031 (0.78) | 35 of 39 |
-| tight | sparse | 33 | **0.036** (0.88) | 0.063 (0.56) | 31 of 33 |
-| tight | dense | 39 | **0.022** (0.90) | 0.049 (0.46) | 39 of 39 |
+| loose | sparse | 40 | **0.035** (0.87) | 0.042 (0.75) | 25 of 40 |
+| loose | dense | 40 | **0.022** (0.89) | 0.032 (0.78) | 36 of 40 |
+| tight | sparse | 40 | **0.035** (0.87) | 0.063 (0.56) | 38 of 40 |
+| tight | dense | 40 | **0.022** (0.89) | 0.050 (0.46) | 40 of 40 |
 
-fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, on the same data sets, 0.030 to 0.066). Tables: `validation/ffbd_vs_dna_node_dating_rerun.txt`; one row per data set and method: `validation/ffbd_vs_dna_node_dating_rerun_per_dataset.csv`.
+fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, on the same data sets, 0.030 to 0.060). Tables: `validation/ffbd_vs_dna_node_dating_rerun.txt`; one row per data set and method: `validation/ffbd_vs_dna_node_dating_rerun_per_dataset.csv`.
 
 ### Test 6a in one figure
 
@@ -816,20 +816,20 @@ fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, 
 
 ### Test 6a by node age
 
-Mean error in Myr, with the median error as a percentage of the true age in brackets (root at 100 Ma; the root itself is left out), from the rerun. Data sets where every method shown has a passed run: 22 with sparse and 20 with dense fossils. Nodes per column: 415, 332, 506, 662, 284, 30 (sparse) and 395, 283, 486, 586, 246, 37 (dense); nodes of the same tree under different rate models are not independent. fFBD has the lowest error at nodes older than 20 Ma with both fossil densities, and older than 5 Ma with dense fossils; at 10 to 20 Ma with sparse fossils MCMCtree with independent rates and the loose prior is as good (2.8 against 2.9 Myr). At the youngest nodes MCMCtree with tight priors is as good or slightly better.
+Mean error in Myr, with the median error as a percentage of the true age in brackets (root at 100 Ma; the root itself is left out). Data sets where every method shown has a passed run: 26 with sparse and 20 with dense fossils. Nodes per column: 498, 389, 606, 780, 333, 34 (sparse) and 395, 283, 486, 586, 246, 37 (dense); nodes of the same tree under different rate models are not independent. fFBD has the lowest error at nodes older than 10 Ma with both fossil densities, and older than 5 Ma with dense fossils. At the youngest nodes MCMCtree with tight priors is as good or slightly better.
 
 | Fossils | Method | 0-5 Ma | 5-10 | 10-20 | 20-40 | 40-60 | 60-100 |
 |---|---|---|---|---|---|---|---|
-| sparse | **fFBD** | 1.5 (51%) | 2.3 (27%) | 2.9 (16%) | 4.0 (11%) | 4.7 (8%) | 5.4 (6%) |
-| sparse | MCMCtree corr., tight | 1.3 (44%) | 2.3 (23%) | 3.1 (18%) | 4.7 (14%) | 7.5 (13%) | 9.9 (12%) |
-| sparse | MCMCtree ind., tight | 1.2 (40%) | 1.8 (20%) | 3.2 (20%) | 5.2 (16%) | 8.6 (14%) | 12.7 (18%) |
-| sparse | MCMCtree ind., loose | 1.6 (59%) | 2.4 (27%) | 2.8 (15%) | 4.4 (10%) | 7.4 (8%) | 5.9 (6%) |
-| sparse | MCMCtree corr., loose | 2.1 (76%) | 3.7 (35%) | 4.7 (24%) | 5.8 (17%) | 7.6 (12%) | 5.8 (6%) |
-| sparse | MrBayes loose | 1.8 (79%) | 1.8 (20%) | 2.9 (17%) | 4.9 (14%) | 8.0 (14%) | 11.0 (13%) |
-| sparse | MD-Cat | 1.5 (52%) | 2.7 (29%) | 4.1 (22%) | 6.2 (17%) | 12.3 (20%) | 7.8 (6%) |
-| sparse | RelTime | 1.5 (59%) | 2.8 (28%) | 4.2 (22%) | 6.7 (18%) | 11.9 (17%) | 6.7 (7%) |
-| sparse | treePL | 3.0 (91%) | 5.3 (49%) | 9.5 (35%) | 12.7 (26%) | 25.6 (55%) | 10.5 (12%) |
-| sparse | chronos clock | 1.9 (68%) | 3.7 (43%) | 5.8 (29%) | 9.0 (25%) | 19.6 (31%) | 10.6 (13%) |
+| sparse | **fFBD** | 1.4 (47%) | 2.2 (25%) | 2.8 (15%) | 4.0 (12%) | 4.6 (8%) | 5.1 (6%) |
+| sparse | MCMCtree corr., tight | 1.2 (41%) | 2.3 (23%) | 3.1 (18%) | 4.6 (13%) | 7.5 (14%) | 9.6 (11%) |
+| sparse | MCMCtree ind., tight | 1.1 (39%) | 1.9 (21%) | 3.3 (20%) | 5.4 (17%) | 8.4 (13%) | 13.4 (18%) |
+| sparse | MCMCtree ind., loose | 1.6 (55%) | 2.5 (26%) | 3.1 (16%) | 4.9 (11%) | 8.9 (10%) | 7.6 (7%) |
+| sparse | MCMCtree corr., loose | 1.9 (65%) | 3.4 (31%) | 4.3 (21%) | 5.6 (16%) | 7.3 (12%) | 6.5 (6%) |
+| sparse | MrBayes loose | 1.7 (73%) | 1.8 (20%) | 3.0 (17%) | 5.1 (14%) | 7.8 (13%) | 11.6 (13%) |
+| sparse | MD-Cat | 1.5 (51%) | 2.7 (29%) | 4.5 (23%) | 6.6 (18%) | 14.1 (22%) | 8.1 (6%) |
+| sparse | RelTime | 1.4 (54%) | 2.7 (27%) | 4.2 (22%) | 6.6 (18%) | 12.4 (17%) | 6.5 (7%) |
+| sparse | treePL | 2.9 (88%) | 5.4 (50%) | 10.3 (40%) | 13.4 (29%) | 27.2 (56%) | 11.3 (13%) |
+| sparse | chronos clock | 1.8 (64%) | 3.6 (42%) | 6.1 (31%) | 9.3 (25%) | 21.3 (35%) | 11.5 (13%) |
 | dense | **fFBD** | 1.2 (41%) | 1.8 (21%) | 2.1 (11%) | 2.7 (7%) | 2.7 (4%) | 3.6 (4%) |
 | dense | MCMCtree corr., tight | 1.2 (39%) | 2.3 (25%) | 3.0 (19%) | 4.3 (12%) | 3.2 (5%) | 5.7 (6%) |
 | dense | MCMCtree ind., tight | 1.0 (35%) | 2.0 (22%) | 3.4 (22%) | 5.0 (14%) | 3.7 (5%) | 6.1 (7%) |
@@ -845,7 +845,7 @@ The table file `validation/ffbd_vs_dna_error_by_age.csv`, made with every minimu
 
 ### Limits of test 6
 
-- **Not every run converged.** The tables use only runs that passed the agreement check (in the rerun, MrBayes failed it on 36 of 144 runs, MCMCtree on 3 of 288), so 23 and 33 of the 40 data sets have a result from every method in the main table. Scoring the failed runs too does not change the answer (robustness table above).
+- **Not every run converged.** The tables use only runs that passed the agreement check (MrBayes failed it on 36 of 144 runs, MCMCtree on 3 of 288), so 29 and 34 of the 40 data sets have a result from every method in the main table. Scoring the failed runs too does not change the answer (robustness table above).
 - **Same limits as test 5:** the fossils follow fFBD's own model, node dating got minimum ages only (plus the root interval), and all methods used the true topology.
 - **One kind of sequence data.** One alignment of 1,000 sites per data set, simulated under GTR+G, the model that MCMCtree and IQ-TREE fit. Real genes are more varied (test 7e).
 - **Approximate likelihood.** MCMCtree used its approximate likelihood (in.BV), as is usual for large trees.

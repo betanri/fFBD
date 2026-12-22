@@ -111,7 +111,13 @@ dense,rep02_ucln_fbd_dense_dna,chronos_discrete,True,95,0.1544,
 dense,rep02_ucln_fbd_dense_dna,chronos_relaxed,True,95,0.283,
 dense,rep02_ucln_fbd_dense_dna,fFBD,True,95,0.0208,0.9474
 dense,rep02_ucln_fbd_dense_dna,treePL,True,95,0.2501,
+dense,rep03_acln_fbd_dense_dna,MCMCtree cor loose,True,108,0.0413,0.8148
+dense,rep03_acln_fbd_dense_dna,MCMCtree cor tight,True,108,0.0314,0.6296
+dense,rep03_acln_fbd_dense_dna,MCMCtree ind loose,True,108,0.1226,0.6296
+dense,rep03_acln_fbd_dense_dna,MCMCtree ind tight,True,108,0.0393,0.75
 dense,rep03_acln_fbd_dense_dna,MD-Cat,True,108,0.1512,
+dense,rep03_acln_fbd_dense_dna,MrBayes loose,True,108,0.0559,0.7685
+dense,rep03_acln_fbd_dense_dna,MrBayes tight,True,108,0.0589,0.4259
 dense,rep03_acln_fbd_dense_dna,RelTime,True,108,0.153,
 dense,rep03_acln_fbd_dense_dna,chronos_clock,True,108,0.1957,
 dense,rep03_acln_fbd_dense_dna,chronos_correlated,True,108,0.1869,
@@ -588,7 +594,13 @@ sparse,rep01_ucln_fbd_dna,chronos_discrete,True,100,0.0364,
 sparse,rep01_ucln_fbd_dna,chronos_relaxed,True,100,0.1004,
 sparse,rep01_ucln_fbd_dna,fFBD,True,100,0.0505,0.84
 sparse,rep01_ucln_fbd_dna,treePL,True,100,0.0437,
+sparse,rep02_acln_fbd_dna,MCMCtree cor loose,True,95,0.0263,0.9368
+sparse,rep02_acln_fbd_dna,MCMCtree cor tight,True,95,0.04,0.6
+sparse,rep02_acln_fbd_dna,MCMCtree ind loose,True,95,0.0841,0.7053
+sparse,rep02_acln_fbd_dna,MCMCtree ind tight,True,95,0.0382,0.5789
 sparse,rep02_acln_fbd_dna,MD-Cat,True,95,0.1678,
+sparse,rep02_acln_fbd_dna,MrBayes loose,True,95,0.04,0.7684
+sparse,rep02_acln_fbd_dna,MrBayes tight,False,95,0.0786,0.4632
 sparse,rep02_acln_fbd_dna,RelTime,True,95,0.091,
 sparse,rep02_acln_fbd_dna,chronos_clock,True,95,0.1656,
 sparse,rep02_acln_fbd_dna,chronos_correlated,True,95,0.3379,
@@ -750,7 +762,13 @@ sparse,rep04_ucln_fbd_dna,chronos_discrete,True,91,0.0489,
 sparse,rep04_ucln_fbd_dna,chronos_relaxed,True,91,0.1447,
 sparse,rep04_ucln_fbd_dna,fFBD,True,91,0.0287,0.978
 sparse,rep04_ucln_fbd_dna,treePL,True,91,0.0505,
+sparse,rep05_acln_fbd_dna,MCMCtree cor loose,True,115,0.0384,0.8087
+sparse,rep05_acln_fbd_dna,MCMCtree cor tight,True,115,0.027,0.7565
+sparse,rep05_acln_fbd_dna,MCMCtree ind loose,True,115,0.0762,0.4435
+sparse,rep05_acln_fbd_dna,MCMCtree ind tight,True,115,0.0683,0.5652
 sparse,rep05_acln_fbd_dna,MD-Cat,True,115,0.0711,
+sparse,rep05_acln_fbd_dna,MrBayes loose,True,115,0.0599,0.6609
+sparse,rep05_acln_fbd_dna,MrBayes tight,False,115,0.0643,0.5565
 sparse,rep05_acln_fbd_dna,RelTime,True,115,0.0337,
 sparse,rep05_acln_fbd_dna,chronos_clock,True,115,0.0728,
 sparse,rep05_acln_fbd_dna,chronos_correlated,True,115,0.1232,
@@ -800,7 +818,13 @@ sparse,rep05_ucln_fbd_dna,chronos_discrete,True,115,0.0752,
 sparse,rep05_ucln_fbd_dna,chronos_relaxed,True,115,0.1348,
 sparse,rep05_ucln_fbd_dna,fFBD,True,115,0.0332,0.9304
 sparse,rep05_ucln_fbd_dna,treePL,True,115,0.0802,
+sparse,rep06_acln_fbd_dna,MCMCtree cor loose,True,95,0.0284,1.0
+sparse,rep06_acln_fbd_dna,MCMCtree cor tight,True,95,0.0264,0.7368
+sparse,rep06_acln_fbd_dna,MCMCtree ind loose,True,95,0.0605,0.7158
+sparse,rep06_acln_fbd_dna,MCMCtree ind tight,True,95,0.0346,0.6737
 sparse,rep06_acln_fbd_dna,MD-Cat,True,95,0.0645,
+sparse,rep06_acln_fbd_dna,MrBayes loose,True,95,0.0293,0.8632
+sparse,rep06_acln_fbd_dna,MrBayes tight,False,95,0.0593,0.4526
 sparse,rep06_acln_fbd_dna,RelTime,True,95,0.0667,
 sparse,rep06_acln_fbd_dna,chronos_clock,True,95,0.1191,
 sparse,rep06_acln_fbd_dna,chronos_correlated,True,95,0.2247,
@@ -850,7 +874,13 @@ sparse,rep06_ucln_fbd_dna,chronos_discrete,True,95,0.1183,
 sparse,rep06_ucln_fbd_dna,chronos_relaxed,True,95,0.163,
 sparse,rep06_ucln_fbd_dna,fFBD,True,95,0.0418,0.8632
 sparse,rep06_ucln_fbd_dna,treePL,True,95,0.1155,
+sparse,rep07_acln_fbd_dna,MCMCtree cor loose,True,106,0.02,0.9623
+sparse,rep07_acln_fbd_dna,MCMCtree cor tight,True,106,0.0369,0.5472
+sparse,rep07_acln_fbd_dna,MCMCtree ind loose,True,106,0.0268,0.8962
+sparse,rep07_acln_fbd_dna,MCMCtree ind tight,True,106,0.0357,0.5849
 sparse,rep07_acln_fbd_dna,MD-Cat,True,106,0.0188,
+sparse,rep07_acln_fbd_dna,MrBayes loose,True,106,0.0265,0.7453
+sparse,rep07_acln_fbd_dna,MrBayes tight,False,106,0.0641,0.5566
 sparse,rep07_acln_fbd_dna,RelTime,True,106,0.0188,
 sparse,rep07_acln_fbd_dna,chronos_clock,True,106,0.0354,
 sparse,rep07_acln_fbd_dna,chronos_correlated,True,106,0.1175,
@@ -956,7 +986,13 @@ sparse,rep08_ucln_fbd_dna,chronos_discrete,True,97,0.1118,
 sparse,rep08_ucln_fbd_dna,chronos_relaxed,True,97,0.3227,
 sparse,rep08_ucln_fbd_dna,fFBD,True,97,0.0276,0.9588
 sparse,rep08_ucln_fbd_dna,treePL,True,97,0.2826,
+sparse,rep09_acln_fbd_dna,MCMCtree cor loose,True,109,0.0287,0.9541
+sparse,rep09_acln_fbd_dna,MCMCtree cor tight,True,109,0.0216,0.9083
+sparse,rep09_acln_fbd_dna,MCMCtree ind loose,True,109,0.0624,0.7156
+sparse,rep09_acln_fbd_dna,MCMCtree ind tight,True,109,0.0383,0.7615
 sparse,rep09_acln_fbd_dna,MD-Cat,True,109,0.0597,
+sparse,rep09_acln_fbd_dna,MrBayes loose,True,109,0.0484,0.7339
+sparse,rep09_acln_fbd_dna,MrBayes tight,False,109,0.0644,0.5321
 sparse,rep09_acln_fbd_dna,RelTime,True,109,0.0344,
 sparse,rep09_acln_fbd_dna,chronos_clock,True,109,0.0986,
 sparse,rep09_acln_fbd_dna,chronos_correlated,True,109,0.0844,
@@ -976,7 +1012,13 @@ sparse,rep09_discrete_fbd_dna,chronos_correlated,True,109,0.1571,
 sparse,rep09_discrete_fbd_dna,chronos_discrete,True,109,0.0958,
 sparse,rep09_discrete_fbd_dna,chronos_relaxed,True,109,0.1571,
 sparse,rep09_discrete_fbd_dna,fFBD,True,109,0.0498,0.9174
+sparse,rep09_punct_fbd_dna,MCMCtree cor loose,True,109,0.051,0.6697
+sparse,rep09_punct_fbd_dna,MCMCtree cor tight,True,109,0.0291,0.7339
+sparse,rep09_punct_fbd_dna,MCMCtree ind loose,True,109,0.0332,0.7615
+sparse,rep09_punct_fbd_dna,MCMCtree ind tight,True,109,0.0254,0.7156
 sparse,rep09_punct_fbd_dna,MD-Cat,True,109,0.0246,
+sparse,rep09_punct_fbd_dna,MrBayes loose,True,109,0.0261,0.7798
+sparse,rep09_punct_fbd_dna,MrBayes tight,False,109,0.0572,0.5596
 sparse,rep09_punct_fbd_dna,RelTime,True,109,0.0381,
 sparse,rep09_punct_fbd_dna,chronos_clock,True,109,0.0648,
 sparse,rep09_punct_fbd_dna,chronos_correlated,True,109,0.0856,
@@ -996,6 +1038,12 @@ sparse,rep09_ucln_fbd_dna,chronos_correlated,True,109,0.0847,
 sparse,rep09_ucln_fbd_dna,chronos_discrete,True,109,0.0548,
 sparse,rep09_ucln_fbd_dna,chronos_relaxed,True,109,0.0847,
 sparse,rep09_ucln_fbd_dna,fFBD,True,109,0.0513,0.8532
+sparse,rep10_acln_fbd_dna,MCMCtree cor loose,True,116,0.0265,0.9914
+sparse,rep10_acln_fbd_dna,MCMCtree cor tight,True,116,0.0318,0.7672
+sparse,rep10_acln_fbd_dna,MCMCtree ind loose,True,116,0.0573,0.7069
+sparse,rep10_acln_fbd_dna,MCMCtree ind tight,True,116,0.0356,0.7328
+sparse,rep10_acln_fbd_dna,MrBayes loose,False,116,0.0434,0.8017
+sparse,rep10_acln_fbd_dna,MrBayes tight,False,116,0.065,0.6121
 sparse,rep10_acln_fbd_dna,RelTime,True,116,0.0759,
 sparse,rep10_acln_fbd_dna,chronos_clock,True,116,0.174,
 sparse,rep10_acln_fbd_dna,chronos_correlated,True,116,0.2834,
