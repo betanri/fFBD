@@ -16,7 +16,7 @@ The tree of the living species stays fixed. fFBD reads the characters (exact Mk 
 characters during the run, within the clades of --constraints (name, comma-separated taxa; use them for fossils with much
 missing data). Date several genomic trees to include the uncertainty of the living species' topology.
 
-Option (--fossils placed): the first design, from a combined matrix: fossils fixed where the total-evidence ML tree puts them
+Option (--fossils placed), from a combined matrix: fossils fixed where the total-evidence ML tree puts them
 (--tree, --topology-constraint, --release-below); with --morph-likelihood profile or normal it does not read the characters
 during the run. Use it only when run time is the bottleneck.
 
@@ -51,11 +51,11 @@ ap.add_argument("--iqtree", default="iqtree3"); ap.add_argument("--seed", type=i
 ap.add_argument("--no-left-se", action="store_true", help="no left_se sections (Normal terms only; for comparison)")
 ap.add_argument("--morph-states", type=int, default=0, help="number of states of the Mk model (exact likelihood; default: highest state + 1)")
 ap.add_argument("--morph-likelihood", choices=["exact", "profile", "normal"], default="exact",
-                help="exact (default since 16 December 2026): fFBD reads the characters (Mk + gamma, variable characters, as RevBayes); "
+                help="exact (default): fFBD reads the characters (Mk + gamma, variable characters, as RevBayes); "
                      "profile = exact log-likelihood of each edge on a grid of lengths, other edges fixed; normal = Normal term with bootstrap error. "
                      "profile and normal are approximations, faster on large matrices: use them only when run time is the bottleneck (TIP_DATING.md)")
 ap.add_argument("--fossils", choices=["free", "placed"], default="free",
-                help="free (default since 16 December 2026): fossils with characters move during the run, placed by their characters and the FBD "
+                help="free (default): fossils with characters move during the run, placed by their characters and the FBD "
                      "prior on the fixed tree of living species, within the clades of --constraints (morph_free); placed: fixed where the "
                      "total-evidence tree puts them (exact likelihood only with --morph-likelihood exact; profile and normal need placed)")
 ap.add_argument("--living-tree", help="tree of the living species from genomic data (--fossils free). With --living-boot it is the phylogram itself "
