@@ -127,7 +127,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 9b | Dates and fossil placement under constant rates, independent intervals and diffusion, 60 simulated trees | Simulated phylogram | Same age error, coverage and placement accuracy for the three rate models |
 | | 9c | Choosing diffusion by marginal likelihood, 60 simulated trees | Simulated phylogram | Diffusion picked on 14 of 15 trees where speciation falls; constant rates on 12 of 15 constant-rate trees |
 | 10. Tip dating (TD-fFBD) | 10a | Bears: TD-fFBD against RevBayes total-evidence FBD, same combined matrix and model | DNA + morphology vs two phylograms | Living-clade ages 0.57 Ma from RevBayes on average; 7 of 7 RevBayes medians inside TD-fFBD's 95% HPD |
-| | 10.0 | 10 simulated data sets, known true ages, fossils moving; checks against exact values | Simulated DNA + morphology | TD-fFBD 96.0% coverage, mean error 0.94 Ma; RevBayes 97.1%, 0.92 Ma; medians 0.12 Ma apart |
+| | 10.0 | 10 simulated data sets, known true ages, fossils moving; checks against exact values | Simulated DNA + morphology | TD-fFBD 96.8% coverage, mean error 0.92 Ma; RevBayes 97.1%, 0.92 Ma; medians 0.06 Ma apart; same most probable fossil place for 144 of 147 fossils |
 | | 10b | The same sets, fossils placed at their true places | Simulated DNA + morphology vs two phylograms | 91% coverage with the profile curves, 97.5% with the exact likelihood |
 | | 10c | Tetraodontiformes (Bannikov et al. 2017 matrix) against the published ages of Troyer et al. 2022 | Published DNA + morphology vs two phylograms | Default: crown 94 Ma against 104, intervals overlap for 87 of 88 clades. Placed fossils: 102 Ma with published placements, 129 Ma with the combined ML-tree placements |
 | | 10d | The same matrix, reduced, against RevBayes total-evidence FBD | DNA + morphology | Same best place for 34 of 37 fossils; ages 1.20 Ma apart (tied fossil ages; repeated in 10f) |
@@ -1357,15 +1357,17 @@ Scored on the 278 clades of living species (`validation/tipdate_sim_free_clade_a
 
 | | Coverage of 95% HPD | Mean error | Crown: in HPD | Crown: bias | HPD width |
 |---|---|---|---|---|---|
-| TD-fFBD, fossils move (default) | 96.0% | 0.94 Ma | 10 of 10 | -0.8 Ma | 4.9 Ma |
+| TD-fFBD, fossils move (default) | 96.8% | 0.92 Ma | 10 of 10 | -0.8 Ma | 4.8 Ma |
 | RevBayes total-evidence FBD | 97.1% | 0.92 Ma | 10 of 10 | -0.9 Ma | 4.8 Ma |
 | TD-fFBD, fossils placed, exact likelihood | 97.5% | 0.74 Ma | 10 of 10 | -0.2 Ma | 4.1 Ma |
 | TD-fFBD, fossils placed, profile curves | 91.4% | 0.97 Ma | 9 of 10 | +1.4 Ma | 4.1 Ma |
 
 The placed rows get the true fossil places, which no real analysis has; they show the cost of not knowing them. The TD-fFBD and
-RevBayes medians are 0.12 Ma apart on average (median 0.05 Ma), and every RevBayes median is inside TD-fFBD's 95% interval. Over the
-147 fossils, the probability of the true place (the branch of the living tree the fossil attaches to) is 0.66 in TD-fFBD and 0.67 in RevBayes,
-the same place is the most probable for 142 of 147, and the probability of being a sampled ancestor differs by 0.01 on average.
+RevBayes medians are 0.06 Ma apart on average (median 0.03 Ma), and every RevBayes median is inside TD-fFBD's 95% interval. Over the
+147 fossils, the probability of the true place (the branch of the living tree the fossil attaches to) is 0.68 in TD-fFBD and 0.67 in RevBayes,
+the same place is the most probable for 144 of 147, and the probability of being a sampled ancestor differs by less than 0.01 on average.
+In every set the pooled effective sample size of every clade age is at least 252, and the place probabilities of the two chains differ by
+at most 0.09 (total variation).
 
 **Bears** (software check only: their only DNA is cytb, one mitochondrial gene, so their tree of living species is not a
 genomic tree). RevBayes with the same fixed
