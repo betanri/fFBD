@@ -110,7 +110,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 5g | The fossil records of 5b on 11 harder rate models | Simulated phylogram, 4 models from simulated DNA | fFBD lowest: 0.061 and 0.037, against 0.085 and 0.070 for MD-Cat |
 | | 5h | Poor fossils: the 10 minimum ages of 5a moved to 30 to 60% of the true age | Simulated phylogram | Root interval as in 5a: fFBD lowest at every level (0.025 to 0.029, against 0.035 to 0.037). Root minimum made poor too: fFBD lowest only at 60% |
 | 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.030 for the best MCMCtree or MrBayes setting (node minimums of at least 1 Ma) |
-| | 6b | UFBD against fFBD on the same data | Simulated DNA | All 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.69 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.23 and 3.52 |
+| | 6b | UFBD against fFBD on the same data | Simulated DNA | All 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.69 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.23 and 3.47 |
 | 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | 26 trees: RevBayes on 23 genes 0.21 Myr more accurate than fFBD on 1,000 genes (se 0.13); a tie on the 18 trees where its chains agree (-0.06 Myr, se 0.05); exact branch lengths do no better |
 | | 7b | The same data under another clock | Phylogram | The clock can move the root by up to 30 Myr (vipers); on the cetaceans relaxed clocks agree, a strict clock is 11 Myr older |
 | | 7c | Clock models by marginal likelihood (`ffbd --ss`): checks of the code; fit on real data | Phylogram | Checks passed; on the bears three clocks tie; vipers: autocorrelated; cetaceans: gamma and exponential tie |
@@ -881,11 +881,11 @@ Result (14 December 2026: all 80 data sets; on the large tree UFBD had not met i
 | UFBD, autocorrelated clock | 4.63 | 5.67 | 73%, 78% |
 | UFBD, lognormal clock | 4.36 | 5.43 | 74%, 76% |
 | fFBD with UFBD's fossil rule | 3.69 | 4.25 | 78%, 84% |
-| fFBD | 2.23 | 3.52 | 90%, 87% |
+| fFBD | 2.23 | 3.47 | 89%, 87% |
 
 - **Like for like, fFBD is more accurate.** With UFBD's fossil rule, fFBD had the lower error in 33 of 40 and 31 of 40 data sets against UFBD's lognormal clock, and in 37 of 40 and 33 of 40 against its autocorrelated clock. UFBD's ages were too old on average (by 3.6 to 5.0 Myr, against 3.1 and 3.4 for fFBD with the same rule).
 - **Most of the gap is the clock choice.** UFBD does not compare clocks. Taking its better clock for each data set after seeing the true ages leaves fFBD ahead by only 0.16 and 0.13 Myr.
-- **fFBD's own rule adds a lot.** Keeping other fossils out of a clade cut the error by a further 1.46 and 0.73 Myr. This is real information when the clade assignments are right.
+- **fFBD's own rule adds a lot.** Keeping other fossils out of a clade cut the error by a further 1.46 and 0.78 Myr. This is real information when the clade assignments are right.
 - **Mixing.** The four chains of fFBD with UFBD's rule agree less well than fFBD's normal runs (largest spread of the chain means at any node: median 0.26 posterior standard deviations, worst 1.15; 49 of 80 data sets under 0.3).
 
 Numbers: [`validation/ufbd_vs_ffbd.txt`](validation/ufbd_vs_ffbd.txt).
