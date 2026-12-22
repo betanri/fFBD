@@ -288,10 +288,11 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   the fossil, from TD-fFBD's MCMC, matches the exact value from numerical integration (all within 1.4 standard errors).
 - **Groups of fossils:** on a tree of 4 living species and 2 fossils, runs with and without the move of whole clades of fossils
   give the same posterior (the probability that the two fossils form a clade: 0.096 and 0.096).
-- **10 simulated data sets** (known ages; the tree of the living species given, as a genomic tree would be): 96.0% of the true
-  ages inside TD-fFBD's 95% intervals (RevBayes total-evidence FBD on the same sets: 97.1%), mean error 0.94 Ma (RevBayes 0.92),
-  crown of the living species inside the interval in 10 of 10. The TD-fFBD and RevBayes medians are 0.12 Ma apart on average; the
-  probability that a fossil sits in its true place is 0.66 in TD-fFBD and 0.67 in RevBayes.
+- **10 simulated data sets** (known ages; the tree of the living species given, as a genomic tree would be): 96.8% of the true
+  ages inside TD-fFBD's 95% intervals (RevBayes total-evidence FBD on the same sets: 97.1%), mean error 0.92 Ma (RevBayes 0.92),
+  crown of the living species inside the interval in 10 of 10. The TD-fFBD and RevBayes medians are 0.06 Ma apart on average; the
+  probability that a fossil sits in its true place is 0.68 in TD-fFBD and 0.67 in RevBayes, and the most probable place is the same
+  for 144 of 147 fossils.
 - **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.20 Ma from RevBayes with the same fixed tree of
   living species, at most 0.66 Ma.
 - **Relaxed morphological clock with moving fossils.** With `--morph-clock igr` or `ln`, a node of the full tree that is not a
