@@ -1583,7 +1583,8 @@ The two programs are as good as each other against the truth; both lose accuracy
 characters are few: the true age is inside the 95% interval for 81-96% of clades in TD-fFBD and 86-96% in RevBayes. The largest gap,
 ages under the wrong model (81% against 86%), comes from sets where RevBayes has not passed the stop rule; on the 2 sets where it
 has, both hold the true age for 83% of clades. [PENDING: RevBayes has passed the stop rule in 19 of its 92 sets.]
-[PENDING: sparse sets with few characters and fossils.]
+Sparse sets (10 simulated sets, lognormal morphological clock, characters for a quarter of the living species): TD-fFBD's 95%
+intervals hold 98% of the true ages, and the true fossil place gets probability 0.42 on average [PENDING: RevBayes, 12 heated chains].
 
 **Real data with known answers: living species used as fossils.** Acanthuriformes, 10 sets: in each, 2 living species lose their DNA,
 keep their characters and enter as fossils (age 0.005 Ma) with the 32 real fossils; the genomic tree says where they belong.
@@ -1598,8 +1599,10 @@ RevBayes 0.62; the true place is in the 95% set of places for 16 of the 18 in TD
 Acanthuriformes and Tetraodontiformes; 336 clades, 0.11 Ma apart on average). B: probability of each place of each fossil (same best
 place for 99% of 216 fossils). C: living Acanthuriformes species used as fossils, probability of the true place (mean 0.63 and 0.62).
 D, E: simulated sets of rising difficulty against the truth: share of 95% age intervals that hold the true age, and probability of
-the true fossil place. F: each part of the data [PLACEHOLDER: panel not drawn yet; numbers in the step 1 table]. G: sparse sets
-[PLACEHOLDER: RevBayes runs settling].
+the true fossil place. F: each part of the data (step 1): TD-fFBD minus RevBayes for clade ages and fossil places, by data set;
+hollow where RevBayes has not yet passed the stop rule in every set (`validation/td_parts.tsv`). G: sparse sets against the truth
+(10 simulated sets, lognormal morphological clock, characters for a quarter of the living species): share of 95% age intervals that
+hold the true age, and probability of the true fossil place, each set and the mean (`validation/td_sparse.tsv`) [PENDING: RevBayes].
 
 ### Test 10 in one figure
 
