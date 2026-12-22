@@ -1,0 +1,24 @@
+Test 3c, vipers_win: fFBD fast mode, --no-data --fix-fbd --timescale-move both, one chain per clock, against the two fFBD control chains (tests 3a/3b) pooled. Burn-in 10%.
+control: num_samp_anc 22.958; smallest pooled ESS of a node age 100355
+exp: num_samp_anc 22.951, smallest node-age ESS 27439; node ages RMS z 1.00 max |z| 2.43 over 96; fossil ages RMS z 1.09 max |z| 2.41 over 28; sampled ancestors RMS z 0.92 max |z| 1.72 over 28
+ln: num_samp_anc 22.960, smallest node-age ESS 26533; node ages RMS z 0.90 max |z| 2.34 over 96; fossil ages RMS z 1.08 max |z| 2.33 over 28; sampled ancestors RMS z 1.30 max |z| 3.38 over 28
+gam: num_samp_anc 22.952, smallest node-age ESS 29383; node ages RMS z 0.98 max |z| 2.52 over 96; fossil ages RMS z 1.06 max |z| 2.53 over 28; sampled ancestors RMS z 0.97 max |z| 2.35 over 28
+igr: num_samp_anc 22.957, smallest node-age ESS 16074; node ages RMS z 1.10 max |z| 3.35 over 96; fossil ages RMS z 0.80 max |z| 1.73 over 28; sampled ancestors RMS z 1.21 max |z| 2.47 over 28
+acln: num_samp_anc 22.948, smallest node-age ESS 14227; node ages RMS z 0.93 max |z| 2.29 over 96; fossil ages RMS z 1.07 max |z| 1.86 over 28; sampled ancestors RMS z 1.23 max |z| 3.28 over 28
+ALL clocks and quantities: RMS z 1.02, max |z| 3.38, |z|>3: 3 of 760, |z|>4: 0
+Test 3c, vipers_pt: fFBD fast mode, --no-data --fix-fbd --timescale-move both, one chain per clock, against the two fFBD control chains (tests 3a/3b) pooled. Burn-in 10%.
+control: num_samp_anc 23.090; smallest pooled ESS of a node age 97967
+exp: num_samp_anc 23.087, smallest node-age ESS 29162; node ages RMS z 1.09 max |z| 2.71 over 96; fossil ages RMS z 0.00 max |z| 0.00 over 13; sampled ancestors RMS z 0.98 max |z| 2.30 over 28
+ln: num_samp_anc 23.101, smallest node-age ESS 24080; node ages RMS z 0.89 max |z| 2.44 over 96; fossil ages RMS z 0.00 max |z| 0.00 over 13; sampled ancestors RMS z 1.19 max |z| 2.00 over 28
+gam: num_samp_anc 23.089, smallest node-age ESS 29296; node ages RMS z 0.94 max |z| 2.51 over 96; fossil ages RMS z 0.00 max |z| 0.00 over 13; sampled ancestors RMS z 0.87 max |z| 1.76 over 28
+igr: num_samp_anc 23.084, smallest node-age ESS 15374; node ages RMS z 0.84 max |z| 2.32 over 96; fossil ages RMS z 0.00 max |z| 0.00 over 13; sampled ancestors RMS z 1.06 max |z| 2.68 over 28
+acln: num_samp_anc 23.096, smallest node-age ESS 14576; node ages RMS z 0.96 max |z| 2.79 over 96; fossil ages RMS z 0.00 max |z| 0.00 over 13; sampled ancestors RMS z 0.72 max |z| 2.16 over 28
+ALL clocks and quantities: RMS z 0.91, max |z| 2.79, |z|>3: 0 of 685, |z|>4: 0
+Test 3c, cetaceans_pt: fFBD fast mode, --no-data --fix-fbd --timescale-move both, one chain per clock, against the two fFBD control chains (tests 3a/3b) pooled. Burn-in 10%.
+control: num_samp_anc 262.890; smallest pooled ESS of a node age 1191
+exp: num_samp_anc 262.914, smallest node-age ESS 492; node ages RMS z 1.11 max |z| 2.71 over 86; fossil ages RMS z 0.00 max |z| 0.00 over 267; sampled ancestors RMS z 0.97 max |z| 3.05 over 372
+ln: num_samp_anc 262.851, smallest node-age ESS 564; node ages RMS z 1.04 max |z| 2.01 over 86; fossil ages RMS z 0.00 max |z| 0.00 over 267; sampled ancestors RMS z 1.00 max |z| 2.68 over 372
+gam: num_samp_anc 262.900, smallest node-age ESS 790; node ages RMS z 1.11 max |z| 2.20 over 86; fossil ages RMS z 0.00 max |z| 0.00 over 267; sampled ancestors RMS z 1.02 max |z| 2.77 over 372
+igr: num_samp_anc 262.904, smallest node-age ESS 394; node ages RMS z 0.94 max |z| 2.35 over 86; fossil ages RMS z 0.00 max |z| 0.00 over 267; sampled ancestors RMS z 1.04 max |z| 3.80 over 372
+acln: num_samp_anc 262.914, smallest node-age ESS 739; node ages RMS z 0.84 max |z| 1.95 over 86; fossil ages RMS z 0.00 max |z| 0.00 over 267; sampled ancestors RMS z 0.98 max |z| 2.70 over 372
+ALL clocks and quantities: RMS z 0.80, max |z| 3.80, |z|>3: 6 of 3625, |z|>4: 0

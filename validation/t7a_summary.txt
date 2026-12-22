@@ -1,0 +1,26 @@
+Test 7a: 26 simulated trees (30 to 45 living species), every fossil at its true age; exponential clock; root uniform 90 to 110 Ma;
+scored against the true ages of the living-species nodes (scripts/score_7a.py; per tree: t7a_trees.tsv; per node: t7a_nodes.tsv).
+RevBayes: full DNA, 4 chains per tree and model (2 stopped at the 48-hour limit, 2 run to 30,000 generations or the limit; one chain
+failed at generation 16,740 and is used as it stands), 5,850 to 23,830 generations in the shortest chain of a tree, 25% burn-in.
+fFBD: 2 chains of 2e8 proposals per arm (under a minute each), 10% burn-in. Bootstrap errors scaled to the ML tree length ("same").
+
+Mean over trees of the mean absolute node-age error (Myr), signed error, 95% coverage, interval width:
+arm                                   error  signed  coverage  width
+1 RevBayes, 23 genes, one model        4.74   +2.82     96%    22.6
+2 RevBayes, 23 genes, by gene          4.50   +2.21     92%    20.6
+3 fFBD, 23 genes, one model            4.95   +2.90     96%    23.6
+4 fFBD, 23 genes, by gene              4.71   +2.33     97%    22.9
+5 fFBD, 1,000 genes, one model         4.80   +2.60     97%    23.2
+6 fFBD, 1,000 genes, by gene           4.71   +2.35     96%    22.9
+7 fFBD, exact branch lengths           4.74   +2.26     96%    22.9
+Plain bootstrap errors (not scaled): arms 3 to 6 4.94, 4.94, 4.82, 4.76.
+
+Main comparison (fixed in advance), arm 6 minus arm 2, paired by tree:
+  all 26 trees: +0.21 Myr (se 0.13), fFBD lower on 13 of 26
+  the 18 trees where the RevBayes chains agree (both DNA arms, every node within 1 posterior SD): -0.06 Myr (se 0.05), fFBD lower on 11 of 18
+Other: arm 5 minus arm 1 +0.06 (se 0.12); arm 6 minus arm 1 -0.03 (se 0.13); arm 3 minus arm 1 +0.21 (se 0.12); arm 4 minus arm 2 +0.21 (se 0.13).
+RevBayes chains disagreed by more than 1 posterior SD at some node on 8 of 26 trees (largest 4.35 SD); fFBD chains at most 0.69 SD.
+
+Reading: all arms are within 0.45 Myr of each other, and exact branch lengths (4.74) do no better than phylograms from 23 or 1,000 genes.
+Over all 26 trees RevBayes by gene is 0.21 Myr more accurate than fFBD on 1,000 genes; on the trees where its chains agree the two tie.
+Under the exponential clock (an independent rate on every branch) the error comes mostly from the clock, not from the amount of sequence data.

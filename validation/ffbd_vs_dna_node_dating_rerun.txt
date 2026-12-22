@@ -1,13 +1,13 @@
 Test 6a, corrected-prior rerun. Error = mean |est - true| / root over nodes (root left out), mean over data sets; coverage in brackets.
 Rerun status (72 data sets x 6 Bayesian settings):
-status              failed  not finished  passed
-method                                          
-MCMCtree cor loose       1             0      71
-MCMCtree cor tight       1             0      71
-MCMCtree ind loose       0             0      72
-MCMCtree ind tight       1             0      71
-MrBayes loose           10             1      61
-MrBayes tight           23             3      46
+status              failed  passed
+method                            
+MCMCtree cor loose       1      71
+MCMCtree cor tight       1      71
+MCMCtree ind loose       0      72
+MCMCtree ind tight       1      71
+MrBayes loose           10      62
+MrBayes tight           26      46
 
 Main table (passed runs; MrBayes loose):
   sparse: 23 of 40 data sets; fFBD 0.032 (0.86); MCMCtree cor tight 0.038 (0.68); MCMCtree ind loose 0.036 (0.87); MCMCtree ind tight 0.039 (0.66); MCMCtree cor loose 0.049 (0.83); MrBayes loose 0.039 (0.74); RelTime 0.052 (0.00); MD-Cat 0.051 (0.00); fFBD best in 6 of 23
@@ -29,7 +29,7 @@ MrBayes tight with fFBD and all MCMCtree settings (passed runs):
 Every finished run, failed ones included:
   MrBayes loose, sparse: 33 data sets; fFBD 0.036 (0.88), MrBayes 0.043 (0.75); fFBD more accurate in 20 of 33; MCMCtree 0.040 to 0.066
   MrBayes loose, dense: 39 data sets; fFBD 0.022 (0.90), MrBayes 0.031 (0.78); fFBD more accurate in 35 of 39; MCMCtree 0.030 to 0.051
-  MrBayes tight, sparse: 32 data sets; fFBD 0.036 (0.88), MrBayes 0.063 (0.57); fFBD more accurate in 30 of 32; MCMCtree 0.040 to 0.066
+  MrBayes tight, sparse: 33 data sets; fFBD 0.036 (0.88), MrBayes 0.063 (0.56); fFBD more accurate in 31 of 33; MCMCtree 0.040 to 0.066
   MrBayes tight, dense: 39 data sets; fFBD 0.022 (0.90), MrBayes 0.049 (0.46); fFBD more accurate in 39 of 39; MCMCtree 0.030 to 0.051
 
 By node age (Myr; median error % of true age in brackets), data sets where every method shown passed:
