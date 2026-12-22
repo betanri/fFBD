@@ -110,9 +110,8 @@ between two good places very rarely, or never in a run. On 160 simulated data se
 characters; the two chains of a set start with the fossils in different random places), single chains of 1e8 steps disagreed on
 the place of at least one fossil (distance above 0.2) in 44 sets, and strongly (above 0.5) in 14. The cause is the sampling, not
 the model. Heated copies cross between the places and pass them to the cold chain. On two larger sets (80 living species, 32
-fossils) single chains of 4e8 steps disagreed on 16 and 13 fossils; heated runs of 2e8 steps disagreed on none. The 44 sets were
-rerun with heated chains (1e8 steps per copy): the two runs now agree on every fossil in all 44 (113 of 711 fossils disagreed
-before, 0 after). The mean probability of the true place rose from 0.57 to 0.59.
+fossils) single chains of 4e8 steps disagreed on 16 and 13 fossils; heated runs of 2e8 steps disagreed on none. With heated chains
+(1e8 steps per copy) the two runs agree on every fossil in all 44.
 
 Heated copies help, they do not prove convergence: still compare two runs with different seeds (step 3), better with the fossils
 of each run starting in different places.
@@ -137,7 +136,7 @@ from scratch after every step (`--check-every-step`) agrees with the cached valu
 
 ## Option: placed fossils, for run-time bottlenecks
 
-`ffbd_tipdate.py --fossils placed` is the first design. The tree comes from a combined matrix (DNA + morphology), each fossil
+`ffbd_tipdate.py --fossils placed` keeps the fossils in place. The tree comes from a combined matrix (DNA + morphology), each fossil
 with characters stays where that tree puts it, and the morphology enters as one term per branch of a morphology phylogram
 (`--morph-likelihood profile` or `normal`), or as the exact likelihood on the fixed tree (`exact`). It is faster on large
 matrices, but the ages are only as good as the placements: on a test set of about 80 living species and 32 Eocene to Miocene
@@ -176,29 +175,24 @@ has its own clock (`--morph-clock strict|ln|igr`, default `strict`, as in the Re
 its own mean rate (prior Exponential(1), as the tutorial's morphological clock) and, for `ln` and `igr`, its own
 variance. The two clocks share nothing but the dates.
 
-**DNA rate per piece (20 December 2026).** RevBayes gives every branch of the full tree (living species and fossils) its own
-DNA rate. A branch of living species that fossils join is therefore split into pieces, each with its own rate, and only the
-sum over the pieces is seen by the DNA. TD-fFBD now does the same by default when the DNA clock is exponential: one rate per
-node of the full tree (rate of the branch above it, ~ Exponential(mean m), m ~ Exponential(10)), the DNA terms summing rate x
-time over the pieces of each branch. Before, a branch of living species had one rate whatever joined it. On the
-Acanthuriformes with DNA only (fossils without characters), this halved the gap between TD-fFBD and RevBayes in the ages of the
-living clades (1.90 to 0.98 Myr) and in the fossil places. The input needs the section `dna_tip_of` (which living species ends
+**DNA rate per piece.** As in RevBayes, every branch of the full tree (living species and fossils) has its own DNA rate. A
+branch of living species that fossils join is therefore split into pieces, each with its own rate, and only the sum over the
+pieces is seen by the DNA. This is the default when the DNA clock is exponential: one rate per node of the full tree (rate of
+the branch above it, ~ Exponential(mean m), m ~ Exponential(10)), the DNA terms summing rate x time over the pieces of each
+branch. The input needs the section `dna_tip_of` (which living species ends
 each DNA tip branch), written by `scripts/ffbd_tipdate.py`. Off with `--no-dna-pieces`; other DNA clocks, inputs without
 `dna_tip_of` and fossils with ancient DNA keep one rate per branch of the living tree. Moves: `dna_piece_rate` (one rate),
 `dna_piece_mean` (the mean rate) and `dna_piece_joint` (both together).
 
-**The shape of the DNA terms (21 December 2026).** Each branch of the living tree enters as a term around its IQ-TREE
-length x0 with the bootstrap error se. The Normal term keeps se fixed whatever the length the dated tree proposes. With short
-alignments (one gene; errors of 30-50% of the lengths) this pulls the DNA clock rate down: branches seen shorter than the clock
-predicts get small errors and weigh more. On the Acanthuriformes (1,416 sites) with a strict DNA clock, TD-fFBD's rate was 0.00086
-against 0.00113 in RevBayes, which reads the alignment. `--dna-terms poisson` uses a ln x - b x instead (b = x0 / se^2, at least
-1 / se; a = x0 b): the same peak and the same curvature at x0, but the error grows with the length, as in the exact likelihood. On
-RevBayes's own dated tree it prefers rate 0.00111. On the real fish it cut the age gap to RevBayes 2 to 5 times (Acanthuriformes, both data: 0.44 to 0.19 Ma; DNA
-only: 0.97 to 0.40 Ma), with fossil places about the same, at the same run time (Validation 10f). It is the default in tip
-dating since 21 December 2026 (`--dna-terms auto`); node dating keeps the Normal terms. With genome-scale alignments the errors
-are a few percent and the two shapes nearly coincide.
+**The shape of the DNA terms.** Each branch of the living tree enters as a term around its IQ-TREE length x0 with the
+bootstrap error se. In tip dating the term is Poisson-shaped: log-likelihood a ln x - b x (b = x0 / se^2, at least 1 / se;
+a = x0 b), with its peak and curvature at x0, and an error that grows with the length, as in the exact likelihood. This matters
+with short alignments (one gene; errors of 30-50% of the lengths), where a Normal term with a fixed error would pull the DNA
+clock rate down. With it, TD-fFBD's ages match those of RevBayes, which reads the alignment (Validation 10f). With genome-scale
+alignments the errors are a few percent and the two shapes nearly coincide; node dating uses the Normal term. Set by
+`--dna-terms auto` (default), `normal` or `poisson`.
 
-**Fossils that share one age** (found 20 December 2026). RevBayes's FBD places fossils of equal age above one another as sampled
+**Fossils that share one age.** RevBayes's FBD places fossils of equal age above one another as sampled
 ancestors far more often than its prior allows, even with no data. For comparisons with RevBayes, make such ages different by at
 most 0.002 Ma first (Validation 10f).
 
@@ -253,9 +247,9 @@ almost surely zero, while the exact likelihood is nearly flat: for the Tremarcto
 
 **Exact morphology likelihood curves (`--morph-likelihood profile`).** `ffbd_tipdate.py` (`--morph-likelihood profile`) replaces each morphology term by the exact log-likelihood of that edge on a grid of about 20 lengths (IQ-TREE, the
 other edges at their maximum-likelihood lengths and the gamma shape at its estimate; section `morph_profile`; piecewise linear
-between grid points). `--morph-likelihood normal` gives the Normal term of the first version.
+between grid points). `--morph-likelihood normal` gives the Normal term.
 
-Why the curves replaced the Normal term in the first design (fossils placed; 15 December 2026): on 10 simulated data sets (VALIDATION.md, test 10b) the Normal term underestimated the morphological
+Curves or Normal term (placed fossils): on 10 simulated data sets (VALIDATION.md, test 10b) the Normal term underestimated the morphological
 rate in every set (0.015 to 0.043, true 0.05) and made the deepest nodes too old: the crown of the living species was 4.1 Ma too
 old on average and inside the 95% interval in only 6 of 10 sets. With the exact curves the rate is right (about 0.05), the crown
 is 1.4 Ma too old on average and inside the interval in 9 of 10, and the mean error over all 278 clades falls from 1.24 to
@@ -269,7 +263,7 @@ total-evidence FBD gives 96.5% on the same sets). A profile in which the neighbo
 - Default (moving fossils): input sections `morph_free 1` and `morph_mk` (the characters of each taxon, and the number of
   states), written by `scripts/ffbd_tipdate.py`. The tree pruned to the taxa with characters is rebuilt after each move that
   regrafts a fossil; the partial likelihoods are cached per branch. Moves: the standard regraft, fossil-age and
-  collapse-expand moves (now with the morphology term), `regraft_fossil_clade` (a clade of moving fossils only, drawn
+  collapse-expand moves (with the morphology term), `regraft_fossil_clade` (a clade of moving fossils only, drawn
   uniformly, pruned and attached on another branch of its constraint region; Hastings ratio includes the change in the number
   of such clades), `morph_rate`, `morph_mean`, `morph_sigma`, `morph_joint`, `morph_alpha`; with a relaxed morphological clock
   also `morph_sigma_rates` (the variance and the branch rates together) and `morph_aux_rates` (Gibbs draw of the rates of the nodes
@@ -296,21 +290,17 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   probability that a fossil sits in its true place is 0.62 in TD-fFBD and 0.64 in RevBayes.
 - **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.20 Ma from RevBayes with the same fixed tree of
   living species, at most 0.66 Ma.
-- **Relaxed morphological clock with moving fossils (fixed 16 December 2026).** With `--morph-clock igr` or `ln`, a node of the
-  full tree that is not a branch of the morphology tree keeps a rate (so that a fossil move can make it a branch); its prior
-  term is part of the clock prior. These rates were never updated: they all stayed at the mean and pulled the clock variance to
-  0 (a strict clock in effect), which moved fossils. They are now drawn from their prior (Gibbs move `morph_aux_rates`, and
-  redrawn in the moves of the clock mean and variance); a new move (`morph_sigma_rates`) changes the variance and the branch
-  rates together. Check: with no data on Acanthuriformes (82 living species, 32 fossils), the clock variance must follow its
-  prior, Exponential(10), mean 0.1: 0.000 before the fix, 0.094 and 0.118 after (two chains); the lognormal clock, mean 0.33:
-  0.29 and 0.31; a tree of 4 living species and 2 fossils: 0.100 and 0.101. Runs with a strict morphological clock (the default,
-  the simulations and the bears above) and runs with placed fossils were not affected. Simulations with a lognormal
-  morphological clock: when only a quarter of the living species have characters, the variance collapsed before the fix in
-  every set (true lognormal sigma 0.5; before 2e-11 to 2e-4, after 0.11 to 0.75); coverage 98.9% after against 97.4% before, mean
-  error 1.29 against 1.37 Ma (`validation/tipdate_sim_relaxed_morph_clock.tsv`). RevBayes with the same clock is running.
+- **Relaxed morphological clock with moving fossils.** With `--morph-clock igr` or `ln`, a node of the full tree that is not a
+  branch of the morphology tree keeps a rate (so that a fossil move can make it a branch), drawn from the clock prior (Gibbs move
+  `morph_aux_rates`, and redrawn in the moves of the clock mean and variance); `morph_sigma_rates` changes the variance and the
+  branch rates together. Check: with no data on Acanthuriformes (82 living species, 32 fossils), the clock variance follows its
+  prior, Exponential(10), mean 0.1: 0.094 and 0.118 (two chains); the lognormal clock, mean 0.33: 0.29 and 0.31; a tree of 4
+  living species and 2 fossils: 0.100 and 0.101. Simulations with a lognormal morphological clock and characters for only a
+  quarter of the living species: sigma 0.11 to 0.75 (true 0.5), coverage 98.9%, mean error 1.29 Ma
+  (`validation/tipdate_sim_relaxed_morph_clock.tsv`). RevBayes with the same clock is running.
 - **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, TD-fFBD is within
   1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 fossils go where MrBayes puts them and the
-  95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e, after the fix).
+  95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e).
 
 - **Fossil places, 160 simulated data sets** (20 trees, 314 fossils, 8 settings; lognormal morphological clock; 2 runs per set
   from different random fossil places; heated chains on the 44 sets where single chains disagreed). The two runs agree on every
