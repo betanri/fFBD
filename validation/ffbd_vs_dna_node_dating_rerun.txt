@@ -1,4 +1,4 @@
-Test 6a, corrected-prior rerun. Error = mean |est - true| / root over nodes (root left out), mean over data sets; coverage in brackets.
+Test 6a, MCMCtree and MrBayes with node minimums of at least 1 Ma. Error = mean |est - true| / root over nodes (root left out), mean over data sets; coverage in brackets.
 Rerun status (72 data sets x 6 Bayesian settings):
 status              failed  passed
 method                            
@@ -10,40 +10,40 @@ MrBayes loose           10      62
 MrBayes tight           26      46
 
 Main table (passed runs; MrBayes loose):
-  sparse: 23 of 40 data sets; fFBD 0.032 (0.86); MCMCtree cor tight 0.038 (0.68); MCMCtree ind loose 0.036 (0.87); MCMCtree ind tight 0.039 (0.66); MCMCtree cor loose 0.049 (0.83); MrBayes loose 0.039 (0.74); RelTime 0.052 (0.00); MD-Cat 0.051 (0.00); fFBD best in 6 of 23
-  dense: 33 of 40 data sets; fFBD 0.022 (0.89); MCMCtree cor tight 0.030 (0.67); MCMCtree ind loose 0.043 (0.80); MCMCtree ind tight 0.032 (0.67); MCMCtree cor loose 0.049 (0.79); MrBayes loose 0.030 (0.78); RelTime 0.064 (0.00); MD-Cat 0.049 (0.00); fFBD best in 29 of 33
+  sparse: 29 of 40 data sets; fFBD 0.032 (0.86); MCMCtree cor tight 0.036 (0.69); MCMCtree ind loose 0.041 (0.83); MCMCtree ind tight 0.040 (0.66); MCMCtree cor loose 0.045 (0.85); MrBayes loose 0.039 (0.74); RelTime 0.051 (0.00); MD-Cat 0.054 (0.00); fFBD best in 8 of 29
+  dense: 34 of 40 data sets; fFBD 0.022 (0.89); MCMCtree cor tight 0.030 (0.67); MCMCtree ind loose 0.046 (0.80); MCMCtree ind tight 0.032 (0.67); MCMCtree cor loose 0.049 (0.79); MrBayes loose 0.031 (0.78); RelTime 0.067 (0.00); MD-Cat 0.052 (0.00); fFBD best in 30 of 34
 
 MrBayes loose with fFBD and all MCMCtree settings (passed runs):
-  sparse: 23 of 40 data sets; fFBD 0.032 (0.86); MrBayes loose 0.039 (0.74); MCMCtree cor tight 0.038 (0.68); MCMCtree ind loose 0.036 (0.87); MCMCtree ind tight 0.039 (0.66); MCMCtree cor loose 0.049 (0.83); fFBD best in 7 of 23
-  dense: 36 of 40 data sets; fFBD 0.022 (0.89); MrBayes loose 0.031 (0.78); MCMCtree cor tight 0.030 (0.67); MCMCtree ind loose 0.044 (0.80); MCMCtree ind tight 0.032 (0.67); MCMCtree cor loose 0.049 (0.79); fFBD best in 31 of 36
+  sparse: 29 of 40 data sets; fFBD 0.032 (0.86); MrBayes loose 0.039 (0.74); MCMCtree cor tight 0.036 (0.69); MCMCtree ind loose 0.041 (0.83); MCMCtree ind tight 0.040 (0.66); MCMCtree cor loose 0.045 (0.85); fFBD best in 9 of 29
+  dense: 37 of 40 data sets; fFBD 0.022 (0.89); MrBayes loose 0.031 (0.78); MCMCtree cor tight 0.030 (0.67); MCMCtree ind loose 0.046 (0.80); MCMCtree ind tight 0.033 (0.68); MCMCtree cor loose 0.049 (0.79); fFBD best in 32 of 37
 
-    sparse: fFBD more accurate than MrBayes loose in 17 of 27
-    dense: fFBD more accurate than MrBayes loose in 32 of 36
+    sparse: fFBD more accurate than MrBayes loose in 21 of 33
+    dense: fFBD more accurate than MrBayes loose in 33 of 37
 MrBayes tight with fFBD and all MCMCtree settings (passed runs):
   sparse: 16 of 40 data sets; fFBD 0.032 (0.87); MrBayes tight 0.062 (0.55); MCMCtree cor tight 0.037 (0.69); MCMCtree ind loose 0.040 (0.86); MCMCtree ind tight 0.041 (0.65); MCMCtree cor loose 0.050 (0.81); fFBD best in 6 of 16
-  dense: 36 of 40 data sets; fFBD 0.022 (0.89); MrBayes tight 0.049 (0.46); MCMCtree cor tight 0.030 (0.67); MCMCtree ind loose 0.044 (0.81); MCMCtree ind tight 0.032 (0.67); MCMCtree cor loose 0.050 (0.78); fFBD best in 33 of 36
+  dense: 37 of 40 data sets; fFBD 0.022 (0.89); MrBayes tight 0.049 (0.46); MCMCtree cor tight 0.030 (0.67); MCMCtree ind loose 0.046 (0.80); MCMCtree ind tight 0.032 (0.68); MCMCtree cor loose 0.050 (0.78); fFBD best in 34 of 37
 
     sparse: fFBD more accurate than MrBayes tight in 15 of 17
-    dense: fFBD more accurate than MrBayes tight in 36 of 36
+    dense: fFBD more accurate than MrBayes tight in 37 of 37
 
 Every finished run, failed ones included:
-  MrBayes loose, sparse: 33 data sets; fFBD 0.036 (0.88), MrBayes 0.043 (0.75); fFBD more accurate in 20 of 33; MCMCtree 0.040 to 0.066
-  MrBayes loose, dense: 39 data sets; fFBD 0.022 (0.90), MrBayes 0.031 (0.78); fFBD more accurate in 35 of 39; MCMCtree 0.030 to 0.051
-  MrBayes tight, sparse: 33 data sets; fFBD 0.036 (0.88), MrBayes 0.063 (0.56); fFBD more accurate in 31 of 33; MCMCtree 0.040 to 0.066
-  MrBayes tight, dense: 39 data sets; fFBD 0.022 (0.90), MrBayes 0.049 (0.46); fFBD more accurate in 39 of 39; MCMCtree 0.030 to 0.051
+  MrBayes loose, sparse: 40 data sets; fFBD 0.035 (0.87), MrBayes 0.042 (0.75); fFBD more accurate in 25 of 40; MCMCtree 0.038 to 0.060
+  MrBayes loose, dense: 40 data sets; fFBD 0.022 (0.89), MrBayes 0.032 (0.78); fFBD more accurate in 36 of 40; MCMCtree 0.030 to 0.050
+  MrBayes tight, sparse: 40 data sets; fFBD 0.035 (0.87), MrBayes 0.063 (0.56); fFBD more accurate in 38 of 40; MCMCtree 0.038 to 0.060
+  MrBayes tight, dense: 40 data sets; fFBD 0.022 (0.89), MrBayes 0.050 (0.46); fFBD more accurate in 40 of 40; MCMCtree 0.030 to 0.050
 
 By node age (Myr; median error % of true age in brackets), data sets where every method shown passed:
-  sparse: 22 data sets; nodes per column [415, 332, 506, 662, 284, 30]
-    fFBD                 1.5 (51%) | 2.3 (27%) | 2.9 (16%) | 4.0 (11%) | 4.7 (8%) | 5.4 (6%)
-    MCMCtree cor tight   1.3 (44%) | 2.3 (23%) | 3.1 (18%) | 4.7 (14%) | 7.5 (13%) | 9.9 (12%)
-    MCMCtree ind tight   1.2 (40%) | 1.8 (20%) | 3.2 (20%) | 5.2 (16%) | 8.6 (14%) | 12.7 (18%)
-    MCMCtree ind loose   1.6 (59%) | 2.4 (27%) | 2.8 (15%) | 4.4 (10%) | 7.4 (8%) | 5.9 (6%)
-    MCMCtree cor loose   2.1 (76%) | 3.7 (35%) | 4.7 (24%) | 5.8 (17%) | 7.6 (12%) | 5.8 (6%)
-    MrBayes loose        1.8 (79%) | 1.8 (20%) | 2.9 (17%) | 4.9 (14%) | 8.0 (14%) | 11.0 (13%)
-    MD-Cat               1.5 (52%) | 2.7 (29%) | 4.1 (22%) | 6.2 (17%) | 12.3 (20%) | 7.8 (6%)
-    RelTime              1.5 (59%) | 2.8 (28%) | 4.2 (22%) | 6.7 (18%) | 11.9 (17%) | 6.7 (7%)
-    treePL               3.0 (91%) | 5.3 (49%) | 9.5 (35%) | 12.7 (26%) | 25.6 (55%) | 10.5 (12%)
-    chronos clock        1.9 (68%) | 3.7 (43%) | 5.8 (29%) | 9.0 (25%) | 19.6 (31%) | 10.6 (13%)
+  sparse: 26 data sets; nodes per column [498, 389, 606, 780, 333, 34]
+    fFBD                 1.4 (47%) | 2.2 (25%) | 2.8 (15%) | 4.0 (12%) | 4.6 (8%) | 5.1 (6%)
+    MCMCtree cor tight   1.2 (41%) | 2.3 (23%) | 3.1 (18%) | 4.6 (13%) | 7.5 (14%) | 9.6 (11%)
+    MCMCtree ind tight   1.1 (39%) | 1.9 (21%) | 3.3 (20%) | 5.4 (17%) | 8.4 (13%) | 13.4 (18%)
+    MCMCtree ind loose   1.6 (55%) | 2.5 (26%) | 3.1 (16%) | 4.9 (11%) | 8.9 (10%) | 7.6 (7%)
+    MCMCtree cor loose   1.9 (65%) | 3.4 (31%) | 4.3 (21%) | 5.6 (16%) | 7.3 (12%) | 6.5 (6%)
+    MrBayes loose        1.7 (73%) | 1.8 (20%) | 3.0 (17%) | 5.1 (14%) | 7.8 (13%) | 11.6 (13%)
+    MD-Cat               1.5 (51%) | 2.7 (29%) | 4.5 (23%) | 6.6 (18%) | 14.1 (22%) | 8.1 (6%)
+    RelTime              1.4 (54%) | 2.7 (27%) | 4.2 (22%) | 6.6 (18%) | 12.4 (17%) | 6.5 (7%)
+    treePL               2.9 (88%) | 5.4 (50%) | 10.3 (40%) | 13.4 (29%) | 27.2 (56%) | 11.3 (13%)
+    chronos clock        1.8 (64%) | 3.6 (42%) | 6.1 (31%) | 9.3 (25%) | 21.3 (35%) | 11.5 (13%)
   dense: 20 data sets; nodes per column [395, 283, 486, 586, 246, 37]
     fFBD                 1.2 (41%) | 1.8 (21%) | 2.1 (11%) | 2.7 (7%) | 2.7 (4%) | 3.6 (4%)
     MCMCtree cor tight   1.2 (39%) | 2.3 (25%) | 3.0 (19%) | 4.3 (12%) | 3.2 (5%) | 5.7 (6%)
