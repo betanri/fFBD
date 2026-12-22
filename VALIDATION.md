@@ -1129,6 +1129,17 @@ Scoring: `scripts/young_fix_summary.py` (`validation/young_fix_50reps.txt`) and 
 
 On one core of a laptop (Apple M3 Max, also running other jobs), the simulated trees of test 8a took 0.142 seconds per million proposals at 1,153 living species and 0.148 at 2,478: about 7.0 and 6.8 million proposals per second (100 million proposals, best of 3 runs, exponential clock, a tree printed every 5 million proposals). Each proposal recomputes only the terms it changes, so doubling the tree added 4% to the time. The other clocks took 0.156 (lognormal), 0.203 (gamma), 0.242 (autocorrelated lognormal) and 0.261 seconds (IGR) at 1,153 species.
 
+**Choosing the clock on the large trees.** One stepping-stone run (`--ss 64`: 65 powers of 250 million proposals each, after a
+burn-in of 1 billion; exponential clock) took 2.3 h on the tree of 1,153 living species and 2.5 h on the tree of 2,478, and
+3.4 h with the lognormal clock on the tree of 2,478. Each run used one core of a cluster node (Intel Xeon E5-2650/2670 v3, about
+2.5 million proposals per second, 2.9 times slower than the laptop core above). On the tree of 2,478 the exponential clock, the clock of
+the simulation, fits better than the lognormal by 93 log units. On the tree of 1,153 two seeds differ by 10.5 log units: more than the
+1 unit asked for in README, [Choosing the model](README.md#choosing-the-model), but far less than the difference between the clocks.
+The settings of tests 5 and 6 (33 powers of 4 million proposals, about 1 minute per run here) pick the same clock (exponential, by 119
+log units) but give marginal likelihoods 200 (1,153 species) and 440 log units (2,478) lower than the long runs: on trees of
+thousands of species they are too short to estimate the marginal likelihood itself. Path sampling is not usable on these trees
+(the mean log likelihood at the power 0 is about -5e9), so stepping-stone is the estimate. Values: `validation/large_tree_ss_timing.tsv`.
+
 Writing trees to disk costs time, and more on larger trees. With a tree every 10,000 proposals, the default of `--tree-print`, the same runs took 0.198 and 0.265 seconds. On large trees, print trees rarely.
 
 **Against UFBD (15 December 2026).** The U in UFBD stands for *unresolved* FBD, not for speed. Run times of the runs already done (`validation/ufbd_vs_ffbd_speed.txt`). UFBD ran on cluster nodes with 4 chains on 4 cores, stopped by its own rule (R-hat at most 1.01, ESS at least 400). fFBD ran on one laptop core, and its time includes the choice among 5 clocks (10 stepping-stone runs) and 2 chains of 500 million proposals.
