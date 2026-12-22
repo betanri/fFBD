@@ -1,6 +1,6 @@
 # Tip dating in fFBD (TD-fFBD): design note
 
-Status (21 December 2026): **validated; final reference numbers pending.** The exact morphology likelihood equals
+Status (22 December 2026): **validated; final reference numbers pending.** The exact morphology likelihood equals
 RevBayes, the places of moving fossils match an exact calculation, and on 10 simulated data sets the ages and fossil places match
 full total-evidence FBD in RevBayes. Against RevBayes on the same inputs and against the truth over 10 conditions of rising
 difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation 10f; some RevBayes runs still settling). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips).
@@ -189,7 +189,8 @@ each DNA tip branch), written by `scripts/ffbd_tipdate.py`. Off with `--no-dna-p
 bootstrap error se. In tip dating the term is Poisson-shaped: log-likelihood a ln x - b x (b = x0 / se^2, at least 1 / se;
 a = x0 b), with its peak and curvature at x0, and an error that grows with the length, as in the exact likelihood. This matters
 with short alignments (one gene; errors of 30-50% of the lengths), where a Normal term with a fixed error would pull the DNA
-clock rate down. With it, TD-fFBD's ages match those of RevBayes, which reads the alignment (Validation 10f). With genome-scale
+clock rate down. With it, TD-fFBD's ages match those of RevBayes, which reads the alignment (Validation 10f; Acanthuriformes,
+one gene: clade ages 0.37 Ma apart with DNA only, 0.15 Ma with DNA and characters). With genome-scale
 alignments the errors are a few percent and the two shapes nearly coincide; node dating uses the Normal term. Set by
 `--dna-terms auto` (default), `normal` or `poisson`.
 
@@ -333,6 +334,6 @@ characters say little about the place (the characters alone prefer the true plac
 living tree, where some species have no characters, they hold it for 14 of 19 and 11 of 18. When the Acanthuriformes test species
 could not be direct ancestors (a run in which they could not be sampled ancestors), the counts were 14 and 13 of 18. **With weak characters
 TD-fFBD can be too sure of a fossil's place.** RevBayes does the same: on the same 18 species in a reduced data set (30 living species), the
-probability of the true place is 0.62 in RevBayes and 0.63 in TD-fFBD, and both hold it in their 95% set for 16 of the 18
+probability of the true place is 0.62 in RevBayes and 0.63 in TD-fFBD, and their 95% sets hold it for 15 and 16 of the 18
 (Validation 10f). Still running: RevBayes from wrong starting places on 4 simulated sets. Tetraodontiformes against Troyer et al. (2022; test 10c): with their
 fossil constraints, crown 94 Ma against 104 Ma; intervals overlap for 87 of 88 clades, TD-fFBD younger for 84 (7.5 Ma on average).

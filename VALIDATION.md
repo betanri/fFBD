@@ -1550,51 +1550,56 @@ the fossil places (total variation, 0 = identical, 1 = no overlap):
 | Data | 10 simulated sets | Acanthuriformes | Tetraodontiformes |
 |---|---|---|---|
 | No data | 0.08 Ma; places 0.047 | 0.09 Ma; 0.012 | 0.45 Ma; 0.063 |
-| Characters only | 0.03 Ma; 0.015 (same best place 99%) | 0.09 Ma; 0.014 | 0.58 Ma; 0.040 |
-| DNA only | 0.37 Ma; 0.113 | 0.40 Ma; 0.025 | 0.76 Ma; 0.082 |
-| Both | 0.07 Ma; 0.030 (same best place 97%) | 0.19 Ma; 0.010 | [PENDING] |
-| Both, strict DNA clock | 0.53 Ma; 0.062 (same best place 97%) | 0.98 Ma; 0.015 | [PENDING] |
+| Characters only | 0.03 Ma; 0.015 (same best place 99%) | 0.08 Ma; 0.013 | 0.31 Ma; 0.023 |
+| DNA only | 0.18 Ma; 0.064 | 0.37 Ma; 0.021 | 0.83 Ma; 0.057 |
+| Both | 0.06 Ma; 0.027 (same best place 98%) | 0.15 Ma; 0.005 (100%) | 0.49 Ma; 0.033 (100%) |
+| Both, strict DNA clock | 0.55 Ma; 0.064 (same best place 96%) | 1.00 Ma; 0.016 | [PENDING] |
+
+RevBayes has passed the stop rule for every Acanthuriformes row with data, for Tetraodontiformes with both data, for 6 of the 10
+simulated sets with both data and 3 of 10 with a strict DNA clock; the other cells use RevBayes runs still settling.
 
 Without DNA the two programs agree within their own chain-to-chain noise. With DNA, two defaults of tip dating match how
 RevBayes treats it (TIP_DATING.md): *one DNA rate per piece* of a living branch that fossils join, and *DNA terms whose error grows
 with the branch length* (Poisson-shaped). The second matters with short alignments (Acanthuriformes: one gene, 1,416 sites, errors
 30-50% of the lengths); with genome-scale alignments the errors are a few percent and the shape of the term barely matters.
-[PENDING: check on node dating, which keeps the Normal terms.]
 
 **Step 3: rising difficulty, against the truth** (`validation/td_vs_truth.tsv`; 10 simulated sets per condition, 17-40 living species and 9-19 fossils,
-both data) [PENDING: TD-fFBD rows rerun with the default DNA terms]:
+both data):
 
-| Condition | Age intervals holding the truth: TD-fFBD / RevBayes | p(true place): TD-fFBD / RevBayes | RevBayes sets (settled) |
+| Condition | Age intervals holding the truth: TD-fFBD / RevBayes | p(true place): TD-fFBD / RevBayes | RevBayes sets (passed the stop rule) |
 |---|---|---|---|
-| 200 characters (reference) | 93.2% / 92.8% | 0.739 / 0.730 | 10 (1) |
-| 80 characters | 93.2% / 94.0% | 0.656 / 0.657 | 10 (1) |
-| 200 characters, 75% of fossil scores missing | 90.8% / 90.4% | 0.579 / 0.577 | 10 (2) |
-| 6,000 bp | 94.4% / 91.2% | 0.640 / 0.641 | 4 (0) |
-| 300 bp | 95.6% / 96.0% | 0.640 / 0.632 | 10 (7) |
-| very uneven clocks | 92.8% / 91.6% | 0.542 / 0.526 | 10 (1) |
-| wrong model (unequal frequencies, correlated characters) | 86.3% / 85.1% | 0.317 / 0.314 | 10 (0) |
-| 55-70 living species (2 sets) | 89.1% / [PENDING] | 0.708 / [PENDING] | 0 |
-| 25 characters | 94.0% / 91.0% | 0.469 / 0.451 | 8 (1) |
-| a quarter of the living species scored | 95.2% / 93.8% | 0.485 / 0.497 | 3 (0) |
+| 200 characters (reference) | 94.0% / 94.8% | 0.738 / 0.741 | 10 (5) |
+| 80 characters | 93.2% / 93.2% | 0.655 / 0.656 | 10 (3) |
+| 200 characters, 75% of fossil scores missing | 90.8% / 90.8% | 0.579 / 0.575 | 10 (1) |
+| 6,000 bp | 94.0% / 94.0% | 0.639 / 0.643 | 10 (0) |
+| 300 bp | 95.6% / 95.6% | 0.642 / 0.633 | 10 (6) |
+| very uneven clocks | 94.0% / 92.4% | 0.543 / 0.539 | 10 (1) |
+| wrong model (unequal frequencies, correlated characters) | 81.1% / 85.9% | 0.317 / 0.311 | 10 (2) |
+| 55-70 living species (2 sets) | 91.5% / [PENDING] | 0.713 / [PENDING] | 2 (0) |
+| 25 characters | 92.8% / 94.0% | 0.464 / 0.472 | 10 (0) |
+| a quarter of the living species scored | 95.6% / 94.8% | 0.482 / 0.486 | 10 (1) |
 
-The two programs are as good as each other against the truth in every condition so far; both lose accuracy the same way when the
-model is wrong or the characters are few: the true age is inside the 95% interval for 86-96% of clades in TD-fFBD and 85-96% in
-RevBayes. [PENDING: RevBayes passed the convergence check in 13 of its 75 runs, and was not run on the 55-70 species trees.]
+The two programs are as good as each other against the truth; both lose accuracy the same way when the model is wrong or the
+characters are few: the true age is inside the 95% interval for 81-96% of clades in TD-fFBD and 86-96% in RevBayes. The largest gap,
+ages under the wrong model (81% against 86%), comes from sets where RevBayes has not passed the stop rule; on the 2 sets where it
+has, both hold the true age for 83% of clades. [PENDING: RevBayes has passed the stop rule in 19 of its 92 sets.]
 [PENDING: sparse sets with few characters and fossils.]
 
 **Real data with known answers: living species used as fossils.** Acanthuriformes, 10 sets: in each, 2 living species lose their DNA,
 keep their characters and enter as fossils (age 0.005 Ma) with the 32 real fossils; the genomic tree says where they belong.
 18 such species so far. Probability of the true place: TD-fFBD 0.63,
-RevBayes 0.62; both hold the true place in their 95% set of places for 16 of the 18 (`validation/td_living_as_fossils.tsv`) [PENDING: RevBayes runs past the stop rule].
+RevBayes 0.62; the true place is in the 95% set of places for 16 of the 18 in TD-fFBD and 15 in RevBayes
+(`validation/td_living_as_fossils.tsv`). On the 14 species whose RevBayes runs have passed the stop rule: 0.60 and 0.59, 12 and 11 of 14.
+[PENDING: RevBayes, 2 of the 10 sets (4 species).]
 
 ![TD-fFBD against RevBayes: ages and fossil places](validation/tipdate_td_ffbd_vs_revbayes.png)
 
-*TD-fFBD against RevBayes, same inputs (INTERIM).* A: median ages of the clades of living species, both data (simulated sets and
-Acanthuriformes) [PENDING: rerun with the default DNA terms]. B: probability of each place of each fossil (same best place for 97% of 179 fossils).
-C: living Acanthuriformes species used as fossils, probability of the true place (mean 0.63 and 0.62). D, E: simulated sets of rising
-difficulty against the truth: share of 95% age intervals that hold the true age, and probability of the true fossil place. F: each
-part of the data [PLACEHOLDER: runs with the final DNA terms]. G: sparse sets [PLACEHOLDER: RevBayes runs settling].
-Tetraodontiformes in A and B [PENDING: RevBayes run, both data].
+*TD-fFBD against RevBayes, same inputs (INTERIM).* A: median ages of the clades of living species, both data (simulated sets,
+Acanthuriformes and Tetraodontiformes; 336 clades, 0.11 Ma apart on average). B: probability of each place of each fossil (same best
+place for 99% of 216 fossils). C: living Acanthuriformes species used as fossils, probability of the true place (mean 0.63 and 0.62).
+D, E: simulated sets of rising difficulty against the truth: share of 95% age intervals that hold the true age, and probability of
+the true fossil place. F: each part of the data [PLACEHOLDER: panel not drawn yet; numbers in the step 1 table]. G: sparse sets
+[PLACEHOLDER: RevBayes runs settling].
 
 ### Test 10 in one figure
 

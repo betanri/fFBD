@@ -4,6 +4,7 @@ places (VALIDATION.md, 10f). Reads the data files in DIR (default validation/) a
   td_fossil_places.tsv      B: each fossil x place with probability >= 0.02 in either program
   td_living_as_fossils.tsv  C: living Acanthuriformes species treated as fossils (true place known): probability of the true place
   td_vs_truth.tsv           D, E: simulated sets of rising difficulty: coverage of the 95% age intervals, probability of the true place
+  td_summary.tsv            interim = 1 stamps 'INTERIM' on the figure (reference runs still settling)
 F and G are placeholders until their runs finish. Numbers go in the caption, not on the figure.
 usage: tipdate_td_figure.py [DIR]"""
 import sys, csv, pathlib, numpy as np
@@ -13,6 +14,7 @@ D = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).re
 rd = lambda f: list(csv.DictReader(open(D / f), delimiter='\t'))
 f = lambda x: float(x) if x not in ('', 'nan') else np.nan
 AG, PL, LV, TR = rd('td_clade_ages.tsv'), rd('td_fossil_places.tsv'), rd('td_living_as_fossils.tsv'), rd('td_vs_truth.tsv')
+INTERIM = (D / 'td_summary.tsv').exists() and any(r['key'] == 'interim' and r['value'] == '1' for r in rd('td_summary.tsv'))
 TD, RB, INK, MUTE, LINE = '#2a6fdb', '#1aa27a', '#262626', '#9a9a9a', '#d9d9d9'
 GROUPS = [('sims', 'Simulated', '#2a6fdb'), ('acanthj', 'Acanthuriformes', '#e8743b'), ('tetraj', 'Tetraodontiformes', '#7a4fbf')]
 SHORT = {'200 characters (reference rung)': '200 characters', '80 characters': '80 characters', '200 characters, 75% of fossil scores missing': '75% of scores missing',
@@ -74,5 +76,6 @@ for a, s, t in ((aF, 'F', 'Each part of the data'), (aG, 'G', 'Sparse sets')):
     a.set_xticks([]); a.set_yticks([]); [sp.set_visible(False) for sp in a.spines.values()]
     a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, facecolor='#f4f4f4', edgecolor=LINE, lw=.8, ls=(0, (3, 2))))
     a.text(.5, .5, 'pending', transform=a.transAxes, ha='center', va='center', color=MUTE, fontsize=7, style='italic'); a.set_title(t); tag(a, s)
+if INTERIM: fig.text(.995, .995, 'INTERIM: reference runs still settling', ha='right', va='top', fontsize=5.5, color=MUTE, style='italic')
 for ext in ('png', 'pdf'): fig.savefig(D / f'tipdate_td_ffbd_vs_revbayes.{ext}', dpi=300)
 print('wrote', D / 'tipdate_td_ffbd_vs_revbayes.png')
