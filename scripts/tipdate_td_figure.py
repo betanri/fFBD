@@ -4,8 +4,11 @@ places (VALIDATION.md, 10f). Reads the data files in DIR (default validation/) a
   td_fossil_places.tsv      B: each fossil x place with probability >= 0.02 in either program
   td_living_as_fossils.tsv  C: living Acanthuriformes species treated as fossils (true place known): probability of the true place
   td_vs_truth.tsv           D, E: simulated sets of rising difficulty: coverage of the 95% age intervals, probability of the true place
+  td_parts.tsv              F: each part of the data (step 1): TD-fFBD minus RevBayes, clade ages and fossil places
+  td_sparse.tsv             G: sparse sets (a quarter of the living species scored) against the truth: ages and places
   td_summary.tsv            interim = 1 stamps 'INTERIM' on the figure (reference runs still settling)
-F and G are placeholders until their runs finish. Numbers go in the caption, not on the figure.
+Hollow markers: RevBayes has not yet passed its stop rule there. A panel whose file is missing is drawn as 'pending'.
+Numbers go in the caption, not on the figure.
 usage: tipdate_td_figure.py [DIR]"""
 import sys, csv, pathlib, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt, matplotlib.ticker as mt
@@ -14,6 +17,7 @@ D = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).re
 rd = lambda f: list(csv.DictReader(open(D / f), delimiter='\t'))
 f = lambda x: float(x) if x not in ('', 'nan') else np.nan
 AG, PL, LV, TR = rd('td_clade_ages.tsv'), rd('td_fossil_places.tsv'), rd('td_living_as_fossils.tsv'), rd('td_vs_truth.tsv')
+PA = rd('td_parts.tsv') if (D / 'td_parts.tsv').exists() else []; SP = rd('td_sparse.tsv') if (D / 'td_sparse.tsv').exists() else []
 INTERIM = (D / 'td_summary.tsv').exists() and any(r['key'] == 'interim' and r['value'] == '1' for r in rd('td_summary.tsv'))
 TD, RB, INK, MUTE, LINE = '#2a6fdb', '#1aa27a', '#262626', '#9a9a9a', '#d9d9d9'
 GROUPS = [('sims', 'Simulated', '#2a6fdb'), ('acanthj', 'Acanthuriformes', '#e8743b'), ('tetraj', 'Tetraodontiformes', '#7a4fbf')]
@@ -24,10 +28,10 @@ SHORT = {'200 characters (reference rung)': '200 characters', '80 characters': '
 plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 7, 'axes.linewidth': .6, 'axes.edgecolor': MUTE, 'axes.labelcolor': INK,
                      'xtick.color': INK, 'ytick.color': INK, 'xtick.major.width': .6, 'ytick.major.width': .6, 'xtick.major.size': 2.5, 'ytick.major.size': 2.5,
                      'axes.spines.top': False, 'axes.spines.right': False, 'axes.titlesize': 8, 'axes.titleweight': 'bold', 'axes.titlepad': 6})
-fig = plt.figure(figsize=(7.2, 7.0))
-gs = fig.add_gridspec(3, 6, height_ratios=[1, 1.05, .42], hspace=.62, wspace=1.4, left=.17, right=.98, top=.92, bottom=.04)
+fig = plt.figure(figsize=(7.2, 9.0))
+gs = fig.add_gridspec(4, 6, height_ratios=[1, 1.05, .62, .22], hspace=.72, wspace=1.4, left=.17, right=.98, top=.935, bottom=.045)
 aA, aB, aC = (fig.add_subplot(gs[0, 2 * i:2 * i + 2]) for i in range(3)); aD, aE = fig.add_subplot(gs[1, 0:3]), fig.add_subplot(gs[1, 3:6])
-aF, aG = fig.add_subplot(gs[2, 0:3]), fig.add_subplot(gs[2, 3:6])
+aF, aF2 = fig.add_subplot(gs[2, 0:3]), fig.add_subplot(gs[2, 3:6]); aG, aG2 = fig.add_subplot(gs[3, 0:3]), fig.add_subplot(gs[3, 3:6])
 tag = lambda a, s: a.text(-.02, 1.04, s, transform=a.transAxes, fontsize=10, fontweight='bold', color=INK, ha='right', va='bottom')
 def square(a, m, ticks):
     a.plot([0, m], [0, m], color=LINE, lw=.8, zorder=0); a.set_xlim(0, m); a.set_ylim(0, m); a.set_aspect('equal'); a.set_xticks(ticks); a.set_yticks(ticks)
@@ -60,10 +64,10 @@ for a, kf, kr, title, xl, lim, ref in ((aD, 'age_coverage_td_ffbd', 'age_coverag
     if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
     for yy, r in zip(y, TR):
         xf, xr = f(r[kf]), f(r[kr])
-        if not np.isnan(xr): a.plot([xf, xr], [yy, yy], color=LINE, lw=1.6, zorder=1, solid_capstyle='round')
+        if not np.isnan(xr): a.plot([xf, xr], [yy + .14, yy - .14], color=LINE, lw=1.6, zorder=1, solid_capstyle='round')
         else: a.text(xf + .025 * (lim[1] - lim[0]), yy, 'pending', va='center', fontsize=6, color=MUTE)
-    a.scatter([f(r[kf]) for r in TR], y, s=20, color=TD, zorder=3, lw=.4, edgecolor='white')
-    a.scatter([f(r[kr]) for r in TR], y, s=18, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white')
+    a.scatter([f(r[kf]) for r in TR], np.asarray(y) + .14, s=20, color=TD, zorder=3, lw=.4, edgecolor='white')  # TD-fFBD just above, RevBayes just below: equal values stay visible
+    a.scatter([f(r[kr]) for r in TR], np.asarray(y) - .14, s=18, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white')
     a.set_xlim(*lim); a.set_ylim(-.7, len(TR) - .3); a.set_yticks(y); a.set_title(title); a.set_xlabel(xl)
     a.set_yticklabels([SHORT.get(r['condition'], r['condition']) for r in TR] if a is aD else []); a.tick_params(axis='y', length=0)
     a.spines['left'].set_visible(False)
@@ -71,11 +75,49 @@ aD.set_xticks([.8, .85, .9, .95, 1]); aD.xaxis.set_major_formatter(mt.PercentFor
 aE.legend(handles=[Line2D([], [], marker='o', ls='', ms=4.5, color=TD, label='TD-fFBD'), Line2D([], [], marker='D', ls='', ms=4, color=RB, label='RevBayes')],
           frameon=False, loc='lower right', fontsize=6.5, handletextpad=.2, borderaxespad=0)
 
-# F, G: placeholders for runs not yet finished
-for a, s, t in ((aF, 'F', 'Each part of the data'), (aG, 'G', 'Sparse sets')):
+def pending(a, s, title):
     a.set_xticks([]); a.set_yticks([]); [sp.set_visible(False) for sp in a.spines.values()]
     a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, facecolor='#f4f4f4', edgecolor=LINE, lw=.8, ls=(0, (3, 2))))
-    a.text(.5, .5, 'pending', transform=a.transAxes, ha='center', va='center', color=MUTE, fontsize=7, style='italic'); a.set_title(t); tag(a, s)
+    a.text(.5, .5, 'pending', transform=a.transAxes, ha='center', va='center', color=MUTE, fontsize=7, style='italic'); a.set_title(title)
+    if s: tag(a, s)
+def strip(a):
+    a.tick_params(axis='y', length=0); a.spines['left'].set_visible(False)
+
+# F: each part of the data (step 1), TD-fFBD minus RevBayes; hollow = RevBayes not yet past its stop rule in every set
+PARTS = [('no data', 'No data'), ('characters only', 'Characters only'), ('DNA only', 'DNA only'), ('both', 'Both'), ('both, strict DNA clock', 'Both, strict DNA clock')]
+if PA:
+    yp = np.arange(len(PARTS))[::-1]
+    for a, k, title, xl in ((aF, 'age_mean_abs_diff_ma', 'Each part of the data: clade ages', 'TD-fFBD minus RevBayes (Ma, mean absolute)'),
+                            (aF2, 'places_mean_diff', 'Each part of the data: fossil places', 'Difference of fossil places (0 = same)')):
+        for (g, lab, c), dy in zip(GROUPS, (.2, 0, -.2)):
+            for yy, (part, _) in zip(yp, PARTS):
+                r = next((r for r in PA if r['data'] == g and r['part'] == part), None)
+                if not r: continue
+                ok = r['sets_revbayes_passed'] == r['sets']
+                a.scatter([f(r[k])], [yy + dy], s=20, color=c if ok else 'white', edgecolor=c, lw=.9, zorder=3)
+        a.set_ylim(-.6, len(PARTS) - .4); a.set_yticks(yp); a.set_title(title); a.set_xlabel(xl); a.set_xlim(left=0); strip(a)
+        a.set_yticklabels([lab for _, lab in PARTS] if a is aF else [])
+        for yy in yp[:-1]: a.axhline(yy - .5, color=LINE, lw=.4, zorder=0)
+    aF.legend(handles=[Line2D([], [], marker='o', ls='', ms=4.5, color=MUTE, label='RevBayes passed'), Line2D([], [], marker='o', ls='', ms=4.5, mfc='white', mec=MUTE, label='RevBayes settling')],
+               frameon=False, loc='upper right', fontsize=6.5, handletextpad=.2, borderaxespad=0)
+    tag(aF, 'F')
+else: pending(aF, 'F', 'Each part of the data'); pending(aF2, None, '')
+
+# G: sparse sets against the truth (TD-fFBD every set; RevBayes only where it passed its stop rule)
+if SP:
+    for a, kf, kr, title, xl, lim, ref in ((aG, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Sparse sets: ages vs truth', '95% intervals holding the true age', (.8, 1), .95),
+                                          (aG2, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Sparse sets: places vs truth', 'Probability of the true place', (0, 1), None)):
+        if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
+        xf = np.array([f(r[kf]) for r in SP]); a.scatter(xf, np.zeros(len(xf)) + .12, s=9, color=TD, alpha=.45, lw=0, zorder=2, clip_on=False)
+        a.scatter([xf.mean()], [.12], s=26, color=TD, zorder=3, lw=.4, edgecolor='white', clip_on=False)
+        R = [r for r in SP if r['revbayes_passed'] == '1' and r[kr]]
+        if R:
+            xr = np.array([f(r[kr]) for r in R]); a.scatter(xr, np.zeros(len(xr)) - .12, s=9, color=RB, marker='D', alpha=.45, lw=0, zorder=2)
+            a.scatter([xr.mean()], [-.12], s=22, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white')
+        else: a.text(lim[0] + .02 * (lim[1] - lim[0]), -.12, 'RevBayes settling', va='center', fontsize=6, color=MUTE)
+        a.set_xlim(*lim); a.set_ylim(-.35, .35); a.set_yticks([]); a.set_title(title); a.set_xlabel(xl); strip(a)
+    aG.set_xticks([.8, .85, .9, .95, 1]); aG.xaxis.set_major_formatter(mt.PercentFormatter(1, decimals=0)); tag(aG, 'G')
+else: pending(aG, 'G', 'Sparse sets'); pending(aG2, None, '')
 if INTERIM: fig.text(.995, .995, 'INTERIM: reference runs still settling', ha='right', va='top', fontsize=5.5, color=MUTE, style='italic')
 for ext in ('png', 'pdf'): fig.savefig(D / f'tipdate_td_ffbd_vs_revbayes.{ext}', dpi=300)
 print('wrote', D / 'tipdate_td_ffbd_vs_revbayes.png')
