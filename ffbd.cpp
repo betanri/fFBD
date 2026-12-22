@@ -1,10 +1,11 @@
-// ffbd.cpp -- dedicated MCMC sampler for the Fast FBD model of FBD/tree/fast_fbd_test/rev/fbd_run_root.Rev.
+// ffbd.cpp -- dedicated MCMC sampler for the fFBD model (README.md).
 // C++17, standard library only. See README.md. Input file written by scripts/ffbd_convert.py.
 //
 // Model (matches RevBayes 1.3.2 dnBDSTP(rootAge|originAge, lambda, mu, psi, rho, r=0, taxa) inside dnConstrainedTopology):
 // - FBD density as in BirthDeathSamplingTreatmentProcess::computeLnProbabilityTimes + lnProbTreeShape.
 // - Each fossil age is uniform in its window (density 1/(max-min+2e-4), the same constant as the Rev window terms).
-// - Mode "fast": rate_i ~ clock prior (default Exp(mean m); see lnRateTerm), m ~ Exp(10), b_obs_j ~ Normal(|sum rate_i*time_i|, se_j) (edges of the unrooted tree).
+// - Mode "fast": rate_i ~ clock prior (default Exp(mean m); see lnRateTerm), m ~ Exp(10), b_obs_j ~ Normal(|sum rate_i*time_i|, se_j) (edges of the unrooted tree;
+//   in tip dating the term is Poisson-shaped by default, --dna-terms).
 // - Mode "control": no rates, no data.
 // - Optional rate shifts (input keyword rate_shifts T1 T2 ..., or --rate-shifts T1,T2,...): piecewise-constant lambda_i, mu_i, psi_i
 //   in K+1 intervals (SkyFBD; RevBayes dnBDSTP(..., timeline=v(T1,...))). Each free rate ~ Exp(10). shift_rates (or --shift-rates)
@@ -546,8 +547,8 @@ public:
     inline double branchTime(int i) const { double pa = age[bpar[i]], ca = bch[i] < 0 ? 0.0 : age[bch[i]]; return fabs(pa - ca); }
     double termMean(int j) const { double s = 0; for (int b : tb[j]) s += rates[b] * branchTime(b); return fabs(s); }
     inline double termLL(int j) const { return dLL(j, termMean(j)); }
-    // Log-likelihood of DNA term j at length x. Normal (default): error se fixed at the observed length (seL = se except with left_se, tip dating).
-    // Poisson-shaped (--dna-terms poisson): a ln x - b x, peak at the observed length m and curvature 1/se^2 there (a = m b, b = m / se^2,
+    // Log-likelihood of DNA term j at length x. Normal (node-dating default): error se fixed at the observed length (seL = se except with left_se, tip dating).
+    // Poisson-shaped (tip-dating default, or --dna-terms poisson): a ln x - b x, peak at the observed length m and curvature 1/se^2 there (a = m b, b = m / se^2,
     // at least 1 / se); the error grows with the length, as with the exact likelihood, so short alignments do not pull the clock rate down.
     bool dPois = false; vector<double> pA, pB, pC;
     inline double dLL(int j, double x) const { if (dPois) { x = max(x, 1e-300); return pC[j] + (pA[j] > 0 ? pA[j] * log(x) : 0.0) - pB[j] * x; }
@@ -2654,6 +2655,7 @@ static void runHeated(const Options &o) {
 
 static void usage() {
     cerr << "usage: ffbd run INPUT --prefix P --seed S --gens G [--print N] [--tree-print N] [--checkpoint N] [--burnin N] [--mode fast|control] [--no-data] [--resume] [--check|--check-every-step] [--rb-sa-move (testing only, not reversible)] [--log-rates] [--dump FILE --dump-every N]\n"
+            "       [--fix-fbd] [--no-fbd] [--no-moves MOVE1,MOVE2,...]   fixed FBD rates and root; no FBD density; moves switched off (tests)\n"
             "       [--clock exp|ln|gam|igr|acln] [--hyper-rate R] [--init-hyper X]\n"
             "       [--rate-shifts T1,T2,...|none] [--shift-rates lambda,mu,psi]   piecewise-constant FBD rates (override input keywords rate_shifts, shift_rates)\n"
             "       [--rate-shifts free:K [--shift-window lo,hi] | lo:hi,lo:hi,... | mass-extinctions]   estimated shift times, or preset ages\n"
@@ -2663,7 +2665,8 @@ static void usage() {
             "       heated chains: --heated K [--hottest 0.3] [--heat-on fbd|all] [--swap-every 1000] [--threads T]   Metropolis-coupled MCMC; the cold chain is logged\n"
             "                      tip dating with moving fossils: on by default (--heated 4 --hottest 0.5 --heat-on all); --heated 1 for a single chain\n"
             "       [--timescale-move [tree|clade|both]]   off by default; adds moves that rescale time (all node ages x c, rates / c); for trees with few, wide calibrations (default both)\n"
-            "       tip dating (input with tip_dating 1, from scripts/ffbd_tipdate.py; TIP_DATING.md): [--morph-clock strict|ln|igr] [--morph-rate-prior R] [--morph-hyper-rate R]   morphological clock (default strict), mean rate ~ Exp(R) (default 1)\n";
+            "       tip dating (input with tip_dating 1, from scripts/ffbd_tipdate.py; TIP_DATING.md): [--morph-clock strict|ln|igr] [--morph-rate-prior R] [--morph-hyper-rate R]   morphological clock (default strict), mean rate ~ Exp(R) (default 1)\n"
+            "                      [--dna-terms auto|normal|poisson] [--dna-pieces|--no-dna-pieces] [--log-fossils]   DNA terms (auto: poisson in tip dating, normal otherwise); one DNA rate per piece of a living branch split by fossils, or per branch; log each fossil's age and sampled-ancestor state\n";
     exit(2);
 }
 

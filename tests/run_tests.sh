@@ -10,7 +10,9 @@
 # 8. Time-scale moves (--timescale-move): cache check after every proposal, every clock, root and origin conditioning, control mode, fixed FBD rates, rate shifts, heated chains; resume from a checkpoint.
 # 9. Tip dating (examples/bears_tipdate_*.txt, TIP_DATING.md): cache check after every proposal, every morphological clock with several DNA clocks,
 #    released fossils, exact morphology likelihood curves, exact morphology likelihood (morph_mk; start value = RevBayes),
-#    fossils with characters moving (morph_free), time-scale moves, heated chains; resume from a checkpoint.
+#    fossils with characters moving (morph_free), time-scale moves, heated chains; resume from a checkpoint;
+#    one DNA rate per piece of a living branch split by fossils (examples/sim_tipdate_pieces.txt): cache check, resume.
+# 10. The summary script (scripts/ffbd_summary.py) writes a summary tree with 95% intervals for the bears example.
 set -u
 B=./ffbd; T=$(mktemp -d); fail=0
 [ -x "$B" ] || { echo "build ffbd first (make)"; exit 1; }
