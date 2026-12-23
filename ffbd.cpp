@@ -138,12 +138,13 @@ static inline bool rateIn(double r) { return r >= 1e-100 && r <= 1e100; }
 
 // ---- root prior ----
 struct RootPrior {
-    int type = 0; // 0 none (uniform improper never used), 1 normal(mean, sd), 2 uniform(min,max), 3 soft(min,max,sd,p), 4 offsetexp(min, mean) (MrBayes offsetexp)
+    int type = 0; // 0 none (uniform improper never used), 1 normal(mean, sd), 2 uniform(min,max), 3 soft(min,max,sd,p), 4 offsetexp(min, mean) (MrBayes offsetexp), 5 offsetlognormal(min, mu, sigma): min + LogNormal(mu, sigma)
     double a = 0, b = 0, sd = 0, p = 0;
     double ln(double x) const {
         if (type == 1) return -0.5 * LN2PI - log(sd) - 0.5 * sq((x - a) / sd);
         if (type == 2) return (x < a || x > b) ? -INFINITY : -log(b - a);
         if (type == 4) return x < a ? -INFINITY : -log(b - a) - (x - a) / (b - a);
+        if (type == 5) { if (x <= a) return -INFINITY; double l = log(x - a); return -l - 0.5 * LN2PI - log(sd) - 0.5 * sq((l - b) / sd); }
         if (type == 3) {
             // Soft-bound uniform: probability p inside [a, b], uniform; 1 - p outside, split equally between two half-normal tails
             // (sd) beyond the bounds. Each tail has mass (1 - p)/2, so its density is (1 - p) * Normal(x; bound, sd); the whole
@@ -644,7 +645,7 @@ void Chain::read(const string &path) {
         else if (key == "n") in >> n;
         else if (key == "m") in >> mF;
         else if (key == "rho") in >> rho;
-        else if (key == "root_prior") { in >> rootp; int c = rootp == "normal" ? 2 : rootp == "uniform" ? 2 : rootp == "soft" ? 4 : rootp == "offsetexp" ? 2 : 0; rootv.resize(c); for (auto &v : rootv) in >> v; }
+        else if (key == "root_prior") { in >> rootp; int c = rootp == "normal" ? 2 : rootp == "uniform" ? 2 : rootp == "soft" ? 4 : rootp == "offsetexp" ? 2 : rootp == "offsetlognormal" ? 3 : 0; rootv.resize(c); for (auto &v : rootv) in >> v; }
         else if (key == "origin_prior") { in >> origp; int c = origp == "uniform" ? 2 : 0; origv.resize(c); for (auto &v : origv) in >> v; }
         else if (key == "init_lambda") initLam = restNums(key);   // one value (all intervals) or one per interval
         else if (key == "init_mu") initMu = restNums(key);
@@ -663,6 +664,7 @@ void Chain::read(const string &path) {
     if (rootp == "normal") { rootPrior.type = 1; rootPrior.a = rootv[0]; rootPrior.sd = rootv[1]; }
     else if (rootp == "uniform") { rootPrior.type = 2; rootPrior.a = rootv[0]; rootPrior.b = rootv[1]; }
     else if (rootp == "offsetexp") { rootPrior.type = 4; rootPrior.a = rootv[0]; rootPrior.b = rootv[1]; if (!(rootPrior.b > rootPrior.a)) die("root_prior offsetexp MIN MEAN: MEAN must exceed MIN"); }
+    else if (rootp == "offsetlognormal") { rootPrior.type = 5; rootPrior.a = rootv[0]; rootPrior.b = rootv[1]; rootPrior.sd = rootv[2]; if (!(rootPrior.sd > 0)) die("root_prior offsetlognormal MIN MU SIGMA: SIGMA must be positive"); }
     else if (rootp == "soft") { rootPrior.type = 3; rootPrior.a = rootv[0]; rootPrior.b = rootv[1]; rootPrior.sd = rootv[2]; rootPrior.p = rootv[3]; }
     if (origp == "uniform") { originPrior.type = 2; originPrior.a = origv[0]; originPrior.b = origv[1]; }
     N = n + mF; nNodes = 2 * N - 1;
