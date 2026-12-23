@@ -8,7 +8,7 @@ some living species). Not a total-evidence matrix: the DNA and the morphology ar
                   ( --living-tree GENOMIC.nwk --living-boot BOOT.nwk        the genomic phylogram and its bootstrap trees
                   | --living-tree GENOMIC.nwk --dna DNA [--dna-parts P.nex]  its topology, lengths from the alignment
                   | --dna DNA [--dna-parts P.nex] --outgroup T1,T2,... )     ML tree of the DNA alone (IQ-TREE)
-                  [--constraints CLADES.tsv] [--morph-states K]
+                  [--constraints CLADES.tsv] [--rules RULES.tsv] [--living-se SE.tsv] [--morph-states K]
                   [--cond origin --origin-prior MIN MAX | --cond root --root-prior uniform MIN MAX]
                   [--rho 1] [--reps 100] [--threads 4] [--iqtree iqtree3] [--seed 1]
 
@@ -20,6 +20,12 @@ Option (--fossils placed), from a combined matrix: fossils fixed where the total
 (--tree, --topology-constraint, --release-below); with --morph-likelihood profile or normal it does not read the characters
 during the run. Use it only when run time is the bottleneck.
 
+CLADES.tsv: name, comma-separated taxa (living species and fossils). A clade of fossils only (no living species) keeps those
+fossils together as one clade; it must lie inside the constraint clades of its fossils (fossils with characters only).
+RULES.tsv: fossil, rule (stem or crown), comma-separated living species whose MRCA is node X: the fossil sits on the stem of X
+only, or inside crown X (README, Crown and stem rules). X must be a node of the tree of the living species (two species or more).
+SE.tsv (with --living-tree, instead of --living-boot): one row per edge of the tree of the living species: the comma-separated
+taxa on one side of the edge, and the standard error of its length.
 TAXA.tsv: taxon, min_age, max_age (living species: 0 0). DNA, MORPH: FASTA, PHYLIP or NEXUS (polymorphic morphological cells become ?).
 PARTS.nex: NEXUS charsets on the DNA columns (gene x codon position), as for IQ-TREE -p. Without it the DNA is one partition.
 
@@ -61,14 +67,18 @@ ap.add_argument("--fossils", choices=["free", "placed"], default="free",
 ap.add_argument("--living-tree", help="tree of the living species from genomic data (--fossils free). With --living-boot it is the phylogram itself "
                      "(lengths and their errors from the bootstrap trees; no alignment needed); with --dna only its topology is used and the "
                      "lengths come from the alignment. Unless it is rooted, give --outgroup")
+ap.add_argument("--rules", help="crown and stem rules (fossil, stem|crown, comma-separated living species defining node X)")
+ap.add_argument("--living-se", help="standard errors of the edge lengths of --living-tree (one side of the edge, comma-separated taxa; SE), instead of --living-boot")
 ap.add_argument("--living-boot", help="bootstrap trees of --living-tree (one newick per line, same taxa): the error of each edge is the SD of its length")
 ap.add_argument("--init-lambda", type=float, default=0.1); ap.add_argument("--init-mu", type=float, default=0.05); ap.add_argument("--init-psi", type=float, default=0.05)
 a = ap.parse_args()
 FREE = a.fossils == "free"
 if FREE and a.morph_likelihood != "exact": sys.exit("--fossils free needs --morph-likelihood exact (use --fossils placed for profile or normal)")
 if a.living_tree and not FREE: sys.exit("--living-tree needs --fossils free")
-if a.living_tree and not (a.living_boot or a.dna): sys.exit("--living-tree needs --living-boot (the phylogram and its bootstrap trees) or --dna")
-if a.living_tree and a.living_boot and a.dna: sys.exit("--living-tree with --living-boot needs no --dna")
+if a.living_tree and not (a.living_boot or a.living_se or a.dna): sys.exit("--living-tree needs --living-boot (the phylogram and its bootstrap trees), --living-se or --dna")
+if a.living_tree and (a.living_boot or a.living_se) and a.dna: sys.exit("--living-tree with --living-boot or --living-se needs no --dna")
+if a.living_boot and a.living_se: sys.exit("give --living-boot or --living-se, not both")
+LIVING_PHY = bool(a.living_boot or a.living_se)
 W = pathlib.Path(a.work); W.mkdir(parents=True, exist_ok=True)
 MISSING = set("?-NnXx")
 
@@ -265,7 +275,7 @@ LT = None
 if a.living_tree:   # the tree of the living species from genomic data
     LT = parse_nwk(open(a.living_tree).read())
     if set(tips(LT)) - set(taxa): sys.exit("--living-tree has taxa that are not in --taxa: " + ",".join(sorted(set(tips(LT)) - set(taxa))[:5]))
-    if a.living_boot: dna_t = set(tips(LT))   # the phylogram stands for their DNA (living species, and fossils with ancient DNA)
+    if LIVING_PHY: dna_t = set(tips(LT))   # the phylogram stands for their DNA (living species, and fossils with ancient DNA)
     elif (dna_t & set(fossils)) - set(tips(LT)):
         sys.exit("fossils with DNA must be in --living-tree: " + ",".join(sorted((dna_t & set(fossils)) - set(tips(LT)))[:5]))
 mor_t = {k for k, v in mor.items() if has_data(v)}
@@ -544,6 +554,20 @@ def tree_block(taxa_b):
     tb = copy_prune(placed_tree, set(taxa_b)); names = sorted(taxa_b); allb = frozenset(names); ref = names[0]
     (W / "dna").mkdir(exist_ok=True); (W / "dna" / "block.nwk").write_text(nwk(tb) + ";\n")
     ml = edge_lengths(a.living_tree, ref, allb)
+    if a.living_se:   # standard errors given per edge
+        given = {}
+        for ln in open(a.living_se):
+            if not ln.strip() or ln.startswith("#"): continue
+            sd, sv = ln.rstrip("\n").split("\t")[:2]
+            if not re.match(r"^[-0-9.eE+]+$", sv): continue
+            s_ = frozenset(sd.split(",")) & allb; k_ = s_ if ref not in s_ else allb - s_
+            given[k_] = float(sv)
+        se = {}
+        for k in ml:
+            if k not in given: sys.exit(f"--living-se: no standard error for the edge of {sorted(k)[:3]} ({len(k)} taxa)")
+            se[k] = max(given[k], 1e-6)
+        print(f"block dna (from --living-tree): {len(names)} taxa, {len(ml)} edges, standard errors from --living-se", flush=True)
+        return tb, ml, se, ref, allb, 0, {}, {}
     boots = []
     for ln in open(a.living_boot):
         if ln.strip(): (W / "dna" / "_b.nwk").write_text(ln); boots.append(edge_lengths(W / "dna" / "_b.nwk", ref, allb))
@@ -558,7 +582,7 @@ def tree_block(taxa_b):
 blocks = {}
 dna_block_t = sorted(t for t in dna_t if t in anchors_all)
 mor_block_t = sorted(t for t in mor_t if t in anchors_all)
-if dna_block_t: blocks["dna"] = tree_block(dna_block_t) if a.living_boot else block("dna", dna, dna_block_t, parts, a.dna_model, False)
+if dna_block_t: blocks["dna"] = tree_block(dna_block_t) if LIVING_PHY else block("dna", dna, dna_block_t, parts, a.dna_model, False)
 if FREE:   # no morphology block: fFBD reads the characters on the morphology tree it rebuilds after each move
     mnames = sorted(t for t in mor_t if t in mt); L0 = len(next(iter(mor.values())))
     MORPH_VAR[:] = [j for j in range(L0) if len({mor[k][j] for k in mnames} - MISSING) > 1]
@@ -572,18 +596,40 @@ if a.constraints:
         if not ln.strip() or ln.startswith("#"): continue
         nm, mem = ln.rstrip("\n").split("\t")[:2]; ucons[nm] = set(mem.split(","))
 cons = {}      # name -> anchor set
+fcons = {}     # clades of fossils only: name -> fossils
 free_home = {}  # free fossil -> anchor set of its home constraint (None: anywhere)
 for f in released:
     anc = frozenset(t for t in tips(home[f]) if t in anchors_all); nm = f"home_{len(anc)}_{sorted(anc)[0]}"
     cons.setdefault(anc, nm); free_home[f] = anc
 for nm, mem in ucons.items():
     anc = frozenset(t for t in mem if t in anchors_all)
-    if not anc:   # a clade of fossils only (no living species): not supported here; its fossils keep their other constraints
-        print(f"constraint {nm}: no living species (or placed fossils), ignored", flush=True); continue
+    if not anc:   # a clade of fossils only (no living species): its fossils always form a clade
+        bad = [f for f in mem if f not in freec and f not in nodata_f]
+        if bad: sys.exit(f"constraint {nm}: a clade of fossils only may hold only fossils that move (not {','.join(sorted(bad)[:3])})")
+        fcons[nm] = frozenset(mem); continue
     for f in mem:
         if (f in nodata_f or f in freec) and (free_home.get(f) is None or len(anc) < len(free_home[f])): free_home[f] = anc
     if anc: cons.setdefault(anc, nm)
 for f in nodata_f + freec: free_home.setdefault(f, None)
+# crown and stem rules: fossil -> (rule, anchor set of node X)
+rules = {}
+if a.rules:
+    for ln in open(a.rules):
+        if not ln.strip() or ln.startswith("#"): continue
+        f, r, mem = ln.rstrip("\n").split("\t")[:3]
+        if f == "fossil" and r == "rule": continue
+        if r not in ("stem", "crown"): sys.exit(f"--rules: rule of {f} must be stem or crown, not {r}")
+        if f not in freec and f not in nodata_f: sys.exit(f"--rules: {f} is not a fossil that moves")
+        xs = frozenset(mem.split(",")) & set(living)
+        if len(xs) < 2: sys.exit(f"--rules: node X of {f} needs two living species or more (for one species the clade constraint alone is the stem)")
+        if f in rules: sys.exit(f"--rules: {f} has two rules")
+        rules[f] = (r, xs)
+fcl_of = {}    # fossil -> the largest clade of fossils only that holds it
+for nm, mem in sorted(fcons.items(), key=lambda q: -len(q[1])):
+    for f in mem: fcl_of.setdefault(f, nm)
+for nm, mem in fcons.items():   # the fossils of a fossil clade share their home constraint
+    hs = {free_home.get(f) for f in mem}
+    if len(hs) > 1: sys.exit(f"constraint {nm}: its fossils have different home constraints")
 # every constraint must be a clade of the placed tree
 ptips = {frozenset(tips(x)) for x in nodes_post(placed_tree)}
 for anc, nm in cons.items():
@@ -600,16 +646,44 @@ if FREE:   # fossils with characters start where the start tree puts them, unles
             memb = set(anc) | {g for g in freec if free_home.get(g) is not None and free_home[g] <= anc}
             xa = next(x for x in nodes_post(full) if anc <= set(tips(x))); tx = set(tips(xa))
             viol |= {g for g in tx - memb if g in freec} | {g for g in (memb & ft) - tx if g in freec}
+        for g, (r, xs) in rules.items():   # stem: never inside crown X; crown: inside crown X
+            if g not in ft: continue
+            xx = next(x for x in nodes_post(full) if xs <= set(tips(x))); inside = g in set(tips(xx))
+            if (r == "stem" and inside) or (r == "crown" and not inside): viol.add(g)
+        for nm, mem in fcons.items():      # a fossil clade must be a clade
+            mm = mem & ft
+            if mm:
+                xx = next(x for x in nodes_post(full) if mm <= set(tips(x)))
+                if mm != mem or set(tips(xx)) != mm: viol |= mm
+        for g in list(viol):               # a fossil clade moves as a whole
+            if g in fcl_of: viol |= fcons[fcl_of[g]] & ft
         if not viol: break
         moved |= viol; full = copy_prune(full, ft - viol)
     if moved: print(f"start tree: {len(moved)} fossils moved to the stem of their constraint clade (their start place broke a constraint)", flush=True)
-for f in sorted((g for g in free_home if g not in set(tips(full))), key=lambda f: (len(free_home[f]) if free_home[f] else 10 ** 9, f)):
-    h = free_home[f]
-    if h is None: tgt = full
+def fossil_unit(nm):
+    """subtree of a clade of fossils only: its largest sub-clades of fossils only and its single fossils, as a ladder"""
+    mem = fcons[nm]; subs = [q for q, m2 in fcons.items() if m2 < mem]
+    top = [q for q in subs if not any(fcons[q] < fcons[r] for r in subs)]
+    parts_ = [fossil_unit(q) for q in sorted(top)] + [Node(f) for f in sorted(mem - set().union(*[fcons[q] for q in top]) if top else mem)]
+    u = parts_[0]
+    for v in parts_[1:]:
+        p = Node(); p.ch = [u, v]; u.par = p; v.par = p; u = p
+    return u
+todo, seen_u = [], set()
+for f in sorted(g for g in free_home if g not in set(tips(full))):
+    if f in fcl_of:
+        if fcl_of[f] not in seen_u: seen_u.add(fcl_of[f]); todo.append((fcl_of[f], sorted(fcons[fcl_of[f]])))
+    else: todo.append((None, [f]))
+for nm, mem in sorted(todo, key=lambda q: (len(free_home[q[1][0]]) if free_home[q[1][0]] else 10 ** 9, q[1][0])):
+    h = free_home[mem[0]]; rl = [rules[f] for f in mem if f in rules]
+    if any(r == "crown" for r, _ in rl):   # inside crown X: on the stem of the larger daughter group of X
+        xs = next(xs for r, xs in rl if r == "crown"); xx = next(x for x in nodes_post(full) if xs <= set(tips(x)))
+        tgt = max(xx.ch, key=lambda c: len(set(tips(c)) & set(living)))
+    elif h is None: tgt = full
     else:
         # the smallest node containing the home anchors (it may already hold free fossils of the same home)
         tgt = next(x for x in nodes_post(full) if h <= set(tips(x)))
-    p = Node(); g = Node(f); g.par = p
+    p = Node(); g = fossil_unit(nm) if nm else Node(mem[0]); g.par = p
     if tgt is full: p.ch = [tgt, g]; tgt.par = p; full = p
     else:
         q = tgt.par; q.ch[q.ch.index(tgt)] = p; p.par = q; p.ch = [tgt, g]; tgt.par = p
@@ -745,6 +819,8 @@ with open(a.out, "w") as f:
     for anc, nm in sorted(cons.items(), key=lambda q: (len(q[0]), q[1])):
         mem = set(anc) | {g for g, h in free_home.items() if h is not None and h <= anc} | {g for g in released if free_home[g] <= anc}
         cl.append((nm, sorted(tid[t] for t in mem)))
+    for nm, mem in fcons.items(): cl.append((nm, sorted(tid[t] for t in mem)))
+    if fcons: cl.sort(key=lambda q: (len(q[1]), q[0]))   # clades of fossils only: every constraint after those it contains
     w(f"constraints {len(cl)}\n")
     for nm, mem in cl: w(f"{nm} {len(mem)} " + " ".join(map(str, mem)) + "\n")
     w(f"extant_nodes {len(ext_nodes)}\n")
@@ -753,6 +829,9 @@ with open(a.out, "w") as f:
     for i, (p, c, _) in enumerate(dbr): w(f"{i} {p} {c}\n")
     w(f"terms {len(dterms)}\n")
     for j, (o, s, ids, _) in enumerate(dterms): w(f"{j} {o:.10g} {s:.10g} {len(ids)} " + " ".join(map(str, ids)) + "\n")
+    for rr in ("stem", "crown"):
+        ent = [(tid[f], mrca_full(xs).id) for f, (r, xs) in sorted(rules.items()) if r == rr]
+        if ent: w(f"{rr} {len(ent)}\n" + "".join(f"{f} {v}\n" for f, v in ent))
     w("tip_dating 1\n"); ftips = {tid[x] for x in fossils}
     w(f"placed {len(placed_f)} " + " ".join(str(tid[x]) for x in placed_f) + "\n")
     w(f"dna_tips {len(dna_block_t)} " + " ".join(str(tid[x]) for x in dna_block_t) + "\n")
