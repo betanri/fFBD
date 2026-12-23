@@ -78,7 +78,13 @@ no shortcut for the fossils: their characters are read as in full total-evidence
    the fossils that belong to the clade). A fossil with characters moves anywhere inside the smallest constraint clade that
    holds it, or anywhere in the tree if it is in none. The start places come from a morphology-only maximum-likelihood tree with
    the living species constrained to the genomic tree; fossils whose start place breaks a constraint start on the stem of their
-   clade.
+   clade. A constraint with fossils only (no living species) keeps those fossils together as one clade, for example several
+   species of one fossil genus; it lies inside the constraint of its fossils, and nested fossil clades are allowed.
+   `--rules RULES.tsv` (fossil, `stem` or `crown`, the living species whose MRCA is node X) adds the crown and stem rules of the
+   standard mode ([README, Crown and stem rules](README.md#crown-and-stem-rules)): on the stem of X only, or inside crown X.
+   With way (a), `--living-se SE.tsv` gives the standard error of each edge of the genomic phylogram directly (the taxa on one side
+   of the edge, comma-separated, and the error) instead of `--living-boot`, for example when the bootstrap trees have another
+   topology.
 2. Date it, two runs or more with different seeds:
 
    ```
