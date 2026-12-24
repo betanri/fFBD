@@ -2434,7 +2434,7 @@ void Chain::runSS() {
             int mv = pickMove(); bool ok = step(mv); att[mv]++; if (ok) acc[mv]++; it++;
             if (g % opt.ssEvery == 0) {
                 if (pF) { L[i].push_back(lnFBD); fprintf(pf, "%d\t%.10g\t%ld\t%.10g\t%.10g\n", i, betaF, it, lnFBD, lnData); }
-                else { L[i].push_back(lnData + lnMorph); fprintf(pf, "%d\t%.10g\t%ld\t%.10g\t%.10g\n", i, beta, it, lnData + lnMorph, lnRatePrior + lnMorphP); }
+                else { L[i].push_back(lnData + lnMorph + lnPc); fprintf(pf, "%d\t%.10g\t%ld\t%.10g\t%.10g\n", i, beta, it, lnData + lnMorph + lnPc, lnRatePrior + lnMorphP + lnPcP); }
             }
             if (it % 5000000 == 0) recomputeAll();
             if (opt.checkPerStep) validate();
