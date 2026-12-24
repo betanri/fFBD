@@ -3,7 +3,7 @@
 
   ffbd_convert.py --set DIR --out FILE [--mode fast|control] [--root-prior normal MEAN SD | uniform MIN MAX | soft MIN MAX SD P]
                   [--auto-start] [--write-start FILE]
-                  [--bears REVFILE] [--seqrev DIR]
+                  [--bears REVFILE] [--terms-file FILE]
 
 DIR holds: fbd_taxa.tsv (or bears_taxa_specimen.tsv), settings.Rev, backbone.nwk, constraints_members.tsv or constraints.Rev,
 extant_nodes.Rev, fast_terms.Rev; optional: initial.nwk (a starting tree with fossils; built automatically when absent or with

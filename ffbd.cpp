@@ -133,7 +133,7 @@ struct SkyFBD {
 
 static inline double sq(double x) { return x * x; }
 // Support of every branch rate: [1e-100, 1e100]. Every move that changes a rate rejects a proposal outside it, so all moves
-// share one support and each is reversible on it (audit, 20 Nov 2026: moveRate alone checked the bound before).
+// share one support and each is reversible on it.
 static inline bool rateIn(double r) { return r >= 1e-100 && r <= 1e100; }
 
 // ---- root prior ----
@@ -424,7 +424,7 @@ public:
     // morph_free: a node that is not a branch of the morphology tree (mbpar < 0) keeps a rate that no likelihood term uses (an
     // auxiliary variable, so that a fossil move can make the node a branch). Its prior term stays in morphPriorGiven, so these rates
     // must be drawn from that prior: drawAux (Gibbs, morph_aux_rates) and, in the moves of the clock mean and variance, redrawn with
-    // the proposal, their terms cancelling (auxPrior). Kept fixed, they all sat at the mean and drove the variance to 0.
+    // the proposal, their terms cancelling (auxPrior). Kept fixed, they would sit at the mean and drive the variance to 0.
     double auxPrior(const vector<double> &rs, double mm, double ss) const {
         if (!mFree || mclk == 0) return 0.0; double s = 0, mu_ = log(mm) - 0.5 * ss * ss;
         for (int b = 0; b < KM; b++) if (mbpar[b] < 0) s += mclk == 1 ? lnLognorm(rs[b], mu_, ss) : lnGamma(rs[b], 1.01 / ss, 1.01 / (ss * mm));
@@ -2583,8 +2583,8 @@ struct Heated {
             if (o.treeEvery > 0 && it % o.treeEvery == 0) { cold().writeTree(tf); fflush(tf); fflush(lf); }
             if (o.ckpEvery > 0 && it % o.ckpEvery == 0) { fflush(lf); fflush(tf); saveAll(); }
             if (it % 5000000 == 0) for (auto &c : C) {
-                double before = c->lnFBD + c->lnData + c->lnRatePrior + c->lnRoot + c->lnHyper; c->recomputeAll();
-                double after = c->lnFBD + c->lnData + c->lnRatePrior + c->lnRoot + c->lnHyper;
+                double before = c->lnFBD + c->lnData + c->lnRatePrior + c->lnRoot + c->lnHyper + c->lnMorph + c->lnMorphP + c->lnPc + c->lnPcP; c->recomputeAll();
+                double after = c->lnFBD + c->lnData + c->lnRatePrior + c->lnRoot + c->lnHyper + c->lnMorph + c->lnMorphP + c->lnPc + c->lnPcP;
                 if (fabs(after - before) > 1e-3) fprintf(stderr, "WARNING drift %.3g at %ld\n", after - before, it);
             }
         }
@@ -2622,7 +2622,7 @@ struct Heated {
                 if (g % o.ssEvery == 0) {
                     Chain &cc = cold();
                     if (pF) { L[i].push_back(cc.lnFBD); fprintf(pf, "%d\t%.10g\t%ld\t%.10g\t%.10g\n", i, baseF, it, cc.lnFBD, cc.lnData); }
-                    else { L[i].push_back(cc.lnData + cc.lnMorph); fprintf(pf, "%d\t%.10g\t%ld\t%.10g\t%.10g\n", i, baseD, it, cc.lnData + cc.lnMorph, cc.lnRatePrior + cc.lnMorphP); }
+                    else { L[i].push_back(cc.lnData + cc.lnMorph + cc.lnPc); fprintf(pf, "%d\t%.10g\t%ld\t%.10g\t%.10g\n", i, baseD, it, cc.lnData + cc.lnMorph + cc.lnPc, cc.lnRatePrior + cc.lnMorphP + cc.lnPcP); }
                 }
                 if (it % 5000000 == 0) for (auto &c : C) c->recomputeAll();
             }
