@@ -3,7 +3,7 @@
 Status (22 December 2026): **validated; final reference numbers pending.** The exact morphology likelihood equals
 RevBayes, the places of moving fossils match an exact calculation, and on 10 simulated data sets the ages and fossil places match
 full total-evidence FBD in RevBayes. Against RevBayes on the same inputs and against the truth over 10 conditions of rising
-difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation 10f; some RevBayes runs still settling). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips).
+difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation 10f; interim: most RevBayes runs are below the convergence target). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips).
 
 **What you give.** Unlike other tip-dating (total-evidence) programs, TD-fFBD does **not** take a total-evidence matrix. You give:
 
@@ -298,7 +298,8 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   ages inside TD-fFBD's 95% intervals (RevBayes total-evidence FBD on the same sets: 97.1%), mean error 0.92 Ma (RevBayes 0.92),
   crown of the living species inside the interval in 10 of 10. The TD-fFBD and RevBayes medians are 0.06 Ma apart on average; the
   probability that a fossil sits in its true place is 0.68 in TD-fFBD and 0.67 in RevBayes, and the most probable place is the same
-  for 144 of 147 fossils.
+  for 144 of 147 fossils. RevBayes reaches an effective sample size of 200 for every clade age in 7 of the 10 sets (TD-fFBD: all
+  10); on those 7 the medians are also 0.06 Ma apart, with the same most probable place for 95 of 98 fossils.
 - **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.20 Ma from RevBayes with the same fixed tree of
   living species, at most 0.66 Ma.
 - **Relaxed morphological clock with moving fossils.** With `--morph-clock igr` or `ln`, a node of the full tree that is not a
@@ -309,7 +310,8 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   living species and 2 fossils: 0.100 and 0.101. Simulations with a lognormal morphological clock and characters for only a
   quarter of the living species: sigma 0.11 to 0.76 (true 0.5), coverage 98.1%, mean error 1.25 Ma, probability of the true
   fossil place 0.44; RevBayes with the same clock 98.5%, 1.27 Ma, 0.47; same most probable place for 124 of 143 fossils
-  (`validation/tipdate_sim_relaxed_morph_clock.tsv`).
+  (`validation/tipdate_sim_relaxed_morph_clock.tsv`). RevBayes reaches an effective sample size of 200 for every clade age in 2 of
+  these 10 sets.
 - **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, TD-fFBD is within
   1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 fossils go where MrBayes puts them and the
   95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e).

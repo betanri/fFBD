@@ -1355,7 +1355,10 @@ of the living species kept, as in real data (`scripts/tipdate_subset_morph.py`):
 (true 0.5; median 0.31, under the Exponential(3) prior with few branches carrying characters); coverage 98.1%, mean error 1.25
 Ma, mean bias -0.12 Ma, probability of the true fossil place 0.44; RevBayes: 98.5%, 1.27 Ma, -0.18 Ma, 0.47; same most
 probable place for 124 of 143 fossils, medians 0.19 Ma apart. All 10 crowns fall inside the 95% interval in every part,
-for both programs.
+for both programs. The ESS and chain checks above are TD-fFBD's. RevBayes reaches an ESS of 200 for every clade age in 7 of the 10
+sets of (a), 2 of (b) and 2 of (c) (lowest 50, 96 and 34), and the fossil places of its chains differ by up to 0.59, 0.54 and
+0.89, so the comparison with RevBayes is weakest in (c). On the sets where RevBayes reaches 200: (a) medians 0.09 Ma apart, same
+most probable place for 97 of 98 fossils; (b) 0.08 Ma, 21 of 22; (c) 0.18 Ma, 27 of 29.
 
 **Groups of fossils.** Fossils with shared characters can form a group that moves only by breaking up, which their characters
 resist, so moves of one fossil at a time can leave it in place. TD-fFBD also moves a whole clade of fossils
@@ -1369,7 +1372,7 @@ step agrees with the cached values; `tests/run_tests.sh` passes. On the simulati
 in all 10 sets.
 
 **10 simulated data sets** (the sets of 10b). Both programs get the true tree of the living species, fixed, as a genomic tree
-would be, and move the fossils; TD-fFBD 2 chains of 1e8 steps, RevBayes 2 to 4 chains, each run to an effective sample size of at least 200.
+would be, and move the fossils; TD-fFBD 2 chains of 1e8 steps, RevBayes 2 to 4 chains.
 Scored on the 278 clades of living species (`validation/tipdate_sim_free_clade_ages.tsv`, `validation/tipdate_sim_free_fossils.tsv`):
 
 | | Coverage of 95% HPD | Mean error | Crown: in HPD | Crown: bias | HPD width |
@@ -1383,8 +1386,10 @@ The placed rows get the true fossil places, which no real analysis has; they sho
 RevBayes medians are 0.06 Ma apart on average (median 0.03 Ma), and every RevBayes median is inside TD-fFBD's 95% interval. Over the
 147 fossils, the probability of the true place (the branch of the living tree the fossil attaches to) is 0.68 in TD-fFBD and 0.67 in RevBayes,
 the same place is the most probable for 144 of 147, and the probability of being a sampled ancestor differs by less than 0.01 on average.
-In every set the pooled effective sample size of every clade age is at least 252, and the place probabilities of the two chains differ by
-at most 0.09 (total variation).
+In every set the pooled effective sample size of every clade age in TD-fFBD is at least 252, and the place probabilities of its two chains
+differ by at most 0.09 (total variation). RevBayes reaches 200 for every clade age in 7 of the 10 sets (lowest 50), and the place
+probabilities of its chains differ by up to 0.59. On those 7 sets alone the medians are 0.06 Ma apart, the same place is the most
+probable for 95 of 98 fossils, and the probability of the true place is 0.66 in both.
 
 **Bears** (software check only: their only DNA is cytb, one mitochondrial gene, so their tree of living species is not a
 genomic tree). RevBayes with the same fixed
@@ -1548,8 +1553,10 @@ weakly supported by the DNA (ultrafast bootstrap 11-84%; the other 76 clades: me
 
 ### 10f. TD-fFBD against RevBayes on the same inputs: ages and fossil places (December 2026)
 
-*INTERIM. Many RevBayes reference runs have not yet passed the stop rule (effective sample size at least 200 for every clade age
-and the chains agree on every fossil place). Numbers marked [PENDING] will be filled in when the runs finish.*
+*INTERIM. The stop rule for RevBayes is an effective sample size of at least 200 for the posterior, the root age and every clade age,
+and the same most probable place for every fossil in both chains. Most RevBayes sets do not meet it within
+their run limit. TD-fFBD's clade ages have an effective sample size of at least 200 in 101 of the 147 sets compared.
+Numbers marked [PENDING] will be filled in when the runs finish.*
 
 Both programs get the same inputs: the same fixed tree of living species, the same alignment and morphological matrix, the same
 priors, and fossils free to move. TD-fFBD's tip dating (TD-fFBD below) uses its defaults; RevBayes runs full total-evidence FBD
@@ -1575,7 +1582,7 @@ the fossil places (total variation, 0 = identical, 1 = no overlap):
 | Both, strict DNA clock | 0.55 Ma; 0.064 (same best place 96%) | 1.00 Ma; 0.016 | [PENDING] |
 
 RevBayes has passed the stop rule for every Acanthuriformes row with data, for Tetraodontiformes with both data, for 6 of the 10
-simulated sets with both data and 3 of 10 with a strict DNA clock; the other cells use RevBayes runs still settling.
+simulated sets with both data and 3 of 10 with a strict DNA clock; the other cells use RevBayes runs that do not meet it.
 
 Without DNA the two programs agree within their own chain-to-chain noise. With DNA, two defaults of tip dating match how
 RevBayes treats it (TIP_DATING.md): *one DNA rate per piece* of a living branch that fossils join, and *DNA terms whose error grows
