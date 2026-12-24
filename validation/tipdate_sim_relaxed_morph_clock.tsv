@@ -1,6 +1,7 @@
-sets	program	clades	coverage	mean_abs_error	mean_bias	hpd_width	crown_in_hpd	clock_variance_median_of_chains	clock_variance_min_chain	clock_variance_max_chain	p_true_place	p_sa_error
-strict-clock sets, all species with characters; fFBD --morph-clock igr	TD-fFBD	278	95.7	0.94	0.13	4.93	9	0.0674	0.0388	0.13		
-lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	TD-fFBD	262	96.2	0.95	-0.20	5.72	10	0.396	0.134	0.763	0.65	0.164
-lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	RevBayes total-evidence FBD, same clock	262	97.3	0.93	-0.24	5.51	10				0.67	
-lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	TD-fFBD	262	98.9	1.27	-0.10	7.89	10	0.321	0.108	0.747	0.43	0.223
-lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	RevBayes total-evidence FBD, same clock	262	98.5	1.27	-0.18	7.57	10				0.47	
+sets	program	clades	coverage	mean_abs_error	mean_bias	hpd_width	crown_in_hpd	clock_variance_median_of_chains	clock_variance_min_chain	clock_variance_max_chain	p_true_place	p_sa_error	same_top_place_as_revbayes	mean_median_diff_vs_revbayes_ma	mean_p_sa_diff_vs_revbayes
+strict-clock sets, all species with characters; fFBD --morph-clock igr	TD-fFBD	278	97.5	0.92	0.12	4.88	10	0.069	0.043	0.127	0.67	0.161	145/147	0.082	0.011
+strict-clock sets, all species with characters; fFBD --morph-clock igr	RevBayes total-evidence FBD, same sets (strict clock)	278	97.1	0.92	0.17	4.79	10				0.67	0.157			
+lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	TD-fFBD	262	95.8	0.94	-0.22	5.54	10	0.436	0.119	0.766	0.67	0.164	137/143	0.068	0.008
+lognormal clock (sigma 0.5), all species with characters; --morph-clock ln	RevBayes total-evidence FBD, same clock	262	97.3	0.93	-0.24	5.51	10				0.67	0.164			
+lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	TD-fFBD	262	98.1	1.25	-0.12	7.62	10	0.310	0.108	0.759	0.44	0.221	124/143	0.189	0.011
+lognormal clock (sigma 0.5), characters for 1/4 of living species; --morph-clock ln	RevBayes total-evidence FBD, same clock	262	98.5	1.27	-0.18	7.57	10				0.47	0.22			
