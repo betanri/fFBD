@@ -1358,7 +1358,7 @@ probable place for 124 of 143 fossils, medians 0.19 Ma apart. All 10 crowns fall
 for both programs. The ESS and chain checks above are TD-fFBD's. RevBayes reaches an ESS of 200 for every clade age in 7 of the 10
 sets of (a), 2 of (b) and 2 of (c) (lowest 50, 96 and 34), and the fossil places of its chains differ by up to 0.59, 0.54 and
 0.89, so the comparison with RevBayes is weakest in (c). On the sets where RevBayes reaches 200: (a) medians 0.09 Ma apart, same
-most probable place for 97 of 98 fossils; (b) 0.08 Ma, 21 of 22; (c) 0.18 Ma, 27 of 29.
+most probable place for 97 of 98 fossils; (b) 0.08 Ma, 21 of 22; (c) 0.18 Ma, 27 of 29 (each set: `validation/tipdate_sim_convergence.tsv`).
 
 **Groups of fossils.** Fossils with shared characters can form a group that moves only by breaking up, which their characters
 resist, so moves of one fossil at a time can leave it in place. TD-fFBD also moves a whole clade of fossils
@@ -1389,7 +1389,8 @@ the same place is the most probable for 144 of 147, and the probability of being
 In every set the pooled effective sample size of every clade age in TD-fFBD is at least 252, and the place probabilities of its two chains
 differ by at most 0.09 (total variation). RevBayes reaches 200 for every clade age in 7 of the 10 sets (lowest 50), and the place
 probabilities of its chains differ by up to 0.59. On those 7 sets alone the medians are 0.06 Ma apart, the same place is the most
-probable for 95 of 98 fossils, and the probability of the true place is 0.66 in both.
+probable for 95 of 98 fossils, and the probability of the true place is 0.66 in both (each set:
+`validation/tipdate_sim_convergence.tsv`).
 
 **Bears** (software check only: their only DNA is cytb, one mitochondrial gene, so their tree of living species is not a
 genomic tree). RevBayes with the same fixed
@@ -1555,7 +1556,8 @@ weakly supported by the DNA (ultrafast bootstrap 11-84%; the other 76 clades: me
 
 *INTERIM. The stop rule for RevBayes is an effective sample size of at least 200 for the posterior, the root age and every clade age,
 and the same most probable place for every fossil in both chains. Most RevBayes sets do not meet it within
-their run limit. TD-fFBD's clade ages have an effective sample size of at least 200 in 101 of the 147 sets compared.
+their run limit. TD-fFBD's clade ages have an effective sample size of at least 200 in 101 of the 147 sets compared
+(each set, 22 December 2026: `validation/td_convergence.tsv`).
 Numbers marked [PENDING] will be filled in when the runs finish.*
 
 Both programs get the same inputs: the same fixed tree of living species, the same alignment and morphological matrix, the same
