@@ -307,8 +307,9 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   branch rates together. Check: with no data on Acanthuriformes (82 living species, 32 fossils), the clock variance follows its
   prior, Exponential(10), mean 0.1: 0.094 and 0.118 (two chains); the lognormal clock, mean 0.33: 0.29 and 0.31; a tree of 4
   living species and 2 fossils: 0.100 and 0.101. Simulations with a lognormal morphological clock and characters for only a
-  quarter of the living species: sigma 0.11 to 0.75 (true 0.5), coverage 98.9%, mean error 1.27 Ma; RevBayes with the same clock
-  98.5%, 1.27 Ma (`validation/tipdate_sim_relaxed_morph_clock.tsv`).
+  quarter of the living species: sigma 0.11 to 0.76 (true 0.5), coverage 98.1%, mean error 1.25 Ma, probability of the true
+  fossil place 0.44; RevBayes with the same clock 98.5%, 1.27 Ma, 0.47; same most probable place for 124 of 143 fossils
+  (`validation/tipdate_sim_relaxed_morph_clock.tsv`).
 - **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, TD-fFBD is within
   1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 fossils go where MrBayes puts them and the
   95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e).

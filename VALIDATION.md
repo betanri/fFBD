@@ -1342,14 +1342,20 @@ Exponential(10), mean 0.1: 0.094 and 0.118 (two chains of 4e7 steps); the lognor
 tree of 4 living species and 2 fossils: 0.100 and 0.101. The full recompute after every step agrees (relaxed clocks, moving and
 placed fossils); resuming from a checkpoint works; `tests/run_tests.sh` passes.
 
-**Simulations with a relaxed morphological clock** (`validation/tipdate_sim_relaxed_morph_clock.tsv`; TD-fFBD 2 chains of 1e8 steps
-per set, against the true ages). (a) The 10 sets below with `--morph-clock igr`: coverage 95.7%, mean error 0.94 Ma. (b) 10 sets simulated with a lognormal morphological clock (`scripts/sim_te.py --morph-sigma
-0.5`, seeds 301-310), `--morph-clock ln`, 262 clades: coverage 96.2%, mean error 0.95 Ma, probability of the true fossil place 0.65;
-RevBayes with the same clock (`te_fbd.sh` with `MCLOCK=ln`): 97.3%, 0.93 Ma, 0.67. (c) The sets of
-(b) with the characters of only a quarter of the living species kept, as in real data (`scripts/tipdate_subset_morph.py`): clock
-sigma 0.11 to 0.75 over the 20 chains (true 0.5; median 0.32, under the Exponential(3) prior with few branches carrying
-characters); coverage 98.9%, mean error 1.27 Ma, mean bias -0.10 Ma, probability of the true fossil place 0.43; RevBayes: 98.5%, 1.27 Ma, -0.18 Ma,
-0.47.
+**Simulations with a relaxed morphological clock** (`validation/tipdate_sim_relaxed_morph_clock.tsv`; TD-fFBD 2 chains per
+set, 4 in one set, of 1e8 to 4e8 steps; every clade age has ESS 236 or more and the chains' fossil places differ by at most 0.09;
+against the true ages and fossil places and against RevBayes). (a) The 10 strict-clock sets below with `--morph-clock igr`, 278
+clades: coverage 97.5%, mean error 0.92 Ma, probability of the true fossil place 0.67; RevBayes (strict clock): 97.1%, 0.92 Ma,
+0.67; same most probable place as RevBayes for 145 of 147 fossils, medians 0.08 Ma apart on average; clock variance 0.04 to 0.13
+over the 20 chains. (b) 10 sets simulated with a lognormal morphological clock (`scripts/sim_te.py --morph-sigma 0.5`, seeds
+301-310), `--morph-clock ln`, 262 clades: coverage 95.8%, mean error 0.94 Ma, probability of the true fossil place 0.67; RevBayes
+with the same clock (`te_fbd.sh` with `MCLOCK=ln`): 97.3%, 0.93 Ma, 0.67; same most probable place for 137 of 143 fossils,
+medians 0.07 Ma apart; sigma 0.12 to 0.77 (true 0.5, median 0.44). (c) The sets of (b) with the characters of only a quarter
+of the living species kept, as in real data (`scripts/tipdate_subset_morph.py`): clock sigma 0.11 to 0.76 over the 20 chains
+(true 0.5; median 0.31, under the Exponential(3) prior with few branches carrying characters); coverage 98.1%, mean error 1.25
+Ma, mean bias -0.12 Ma, probability of the true fossil place 0.44; RevBayes: 98.5%, 1.27 Ma, -0.18 Ma, 0.47; same most
+probable place for 124 of 143 fossils, medians 0.19 Ma apart. All 10 crowns fall inside the 95% interval in every part,
+for both programs.
 
 **Groups of fossils.** Fossils with shared characters can form a group that moves only by breaking up, which their characters
 resist, so moves of one fossil at a time can leave it in place. TD-fFBD also moves a whole clade of fossils
