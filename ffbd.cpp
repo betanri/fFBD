@@ -149,7 +149,7 @@ struct RootPrior {
             // Soft-bound uniform: probability p inside [a, b], uniform; 1 - p outside, split equally between two half-normal tails
             // (sd) beyond the bounds. Each tail has mass (1 - p)/2, so its density is (1 - p) * Normal(x; bound, sd); the whole
             // density integrates to 1. RevBayes 1.3.2 SoftBoundUniformNormalDistribution uses 1 - p/2 here, which puts mass
-            // 1 - p/2 outside (36% after normalizing, for p = 0.95) and is not normalized; fFBD deliberately differs (audit, 20 Nov 2026).
+            // 1 - p/2 outside (36% after normalizing, for p = 0.95) and is not normalized; fFBD deliberately differs.
             if (x < a) return log(1.0 - p) + (-0.5 * LN2PI - log(sd) - 0.5 * sq((x - a) / sd));
             if (x > b) return log(1.0 - p) + (-0.5 * LN2PI - log(sd) - 0.5 * sq((x - b) / sd));
             return log(p) - log(b - a);

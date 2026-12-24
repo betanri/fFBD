@@ -94,7 +94,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 2c | Exact 3-species prior | No data | Passed |
 | | 2d | Estimated shift times: simulation-based calibration; number of shifts by marginal likelihood | No data and simulated phylogram | Passed; 0 or 1 shift recovered on 30 and 27 of 30 trees |
 | | 2e | Heated chains (Metropolis-coupled MCMC): simulation-based calibration; heated against plain chains | Simulated phylogram | Passed on a larger repeat; no difference from plain chains |
-| | 2f | Time-scale moves (`--timescale-move`, off by default): default output unchanged; simulation-based calibration, every clock; exact 3-species prior | No data and simulated phylogram | Passed; default runs byte-identical to the previous release |
+| | 2f | Time-scale moves (`--timescale-move`, off by default): default output unchanged; simulation-based calibration, every clock; exact 3-species prior | No data and simulated phylogram | Passed; default runs byte-identical to a build without the moves |
 | 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | Bears: fFBD matches MrBayes once MrBayes's move `ExtSprClock` is off; RevBayes and default MrBayes are biased. Vipers: MrBayes's two runs disagree with each other, so no verdict |
 | | 3b | fFBD and RevBayes with one age per fossil | No data | fFBD matches the exact answer in 7 small cases; RevBayes does too, but only without its move `mvNNI`. Vipers: fFBD and RevBayes agree (node ages RMS z 1.01; 23.09 sampled ancestors in both). Cetaceans with one fossil per age (54 fossils): agree (node ages RMS z 0.96; fossil places 0.006 apart; 40.19 and 40.20 sampled ancestors) |
 | | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Passed on the 7 exact cases (140 quantities, largest z 2.9) and on the vipers and cetaceans (largest z 3.8 of 5,070 quantities) |
@@ -175,13 +175,13 @@ Differences from RevBayes that remain, and why:
 
 | Check | Result |
 |---|---|
-| No new option: same output as the previous release | 24 run settings (3 examples; default, burn-in, no data, gam, acln, control, fixed shifts) byte-identical, plus checkpoint and stepping-stone files; 120 `ffbd_sim` runs identical |
+| Without the option: same output as a build without it | 24 run settings (3 examples; default, burn-in, no data, gam, acln, control, fixed shifts) byte-identical, plus checkpoint and stepping-stone files; 120 `ffbd_sim` runs identical |
 | Cache check (`--check-every-step`) | no error in 60 runs: 3 examples, 5 clocks, `free:1`, `free:2`, windows, windows with a fixed time |
 | Restart from a checkpoint | byte-identical to an uninterrupted run |
 | Prior recovery | with the FBD density switched off, shift times follow their prior (order statistics of uniforms; KS p 0.07 to 0.74) and rates Exp(10) |
 | Exact integration, one time | bears tree and rates fixed, one time in a 3-10 Ma window: posterior against a 1,400-cell grid, KS p 0.74; marginal likelihood -186.577 and -186.572 against exact -186.576 |
 | Exact integration, two free times | `free:2` on [0, 33.9]: marginal likelihood -188.950 and -188.942 against -188.944 on a 0.01 Myr grid (5.7 million cells); posterior against the grid, KS p 0.37 (first time) and 0.06 (second) |
-| Moves `shift_data`, `shift_relocate` | cache check in 105 runs; prior recovered by each move alone (KS p 0.17 to 0.95); one time: KS p 0.43, marginal likelihood within 0.004 of exact; two times: within 0.01, posterior against the grid KS p 0.32 and 0.25 (20,000 samples); runs without estimated shifts byte-identical to the previous release |
+| Moves `shift_data`, `shift_relocate` | cache check in 105 runs; prior recovered by each move alone (KS p 0.17 to 0.95); one time: KS p 0.43, marginal likelihood within 0.004 of exact; two times: within 0.01, posterior against the grid KS p 0.32 and 0.25 (20,000 samples); runs without estimated shifts byte-identical to a build without these moves |
 | Fixed shifts against RevBayes | bears tree fixed, rates free: posterior means of all 9 rates agree (within 1.9 Monte Carlo standard errors); marginal likelihood -201.050 / -201.035 against RevBayes -201.048 / -201.092 |
 
 Notes:
@@ -315,7 +315,7 @@ Four of the first nine runs had one quantity below the Bonferroni threshold (0.0
 
 The validity checks are the same for x and x', so the move is reversible on the support. The tuning of w stops at the end of burn-in.
 
-**Default output unchanged.** `scripts/default_unchanged.sh` ran the previous release (main 53ece69) and this build without the flag, with the same seeds: every clock, four example inputs, control mode, no data, `--fix-fbd`, estimated shift times, rate diffusion, heated chains, stepping-stone, and checkpoint and resume. Log, tree, stepping-stone and printed output were byte-identical in all 17 cases. So every other result in this file holds for a default run.
+**Default output unchanged.** `scripts/default_unchanged.sh` ran a build without the time-scale moves and this build without the flag, with the same seeds: every clock, four example inputs, control mode, no data, `--fix-fbd`, estimated shift times, rate diffusion, heated chains, stepping-stone, and checkpoint and resume. Log, tree, stepping-stone and printed output were byte-identical in all 17 cases. So every other result in this file holds for a default run.
 
 **Code checks.** Cache check after every proposal with the flag on: 4 example inputs (root and origin conditioning) x 5 clocks, control mode, `--fix-fbd`, no data, estimated shift times and heated chains; restart from a checkpoint byte-identical (`tests/run_tests.sh`, part 8).
 
@@ -1119,11 +1119,11 @@ Scoring: `scripts/young_fix_summary.py` (`validation/young_fix_50reps.txt`) and 
     - **Setup.** On the small example (`examples/example_crown_stem.txt`), a run with a crown rule (FOSSIL_1) and a stem rule (FOSSIL_3) was compared with unconstrained runs, keeping only the samples where both rules held. There were 11 seeds per side and 100,001 samples each.
     - **Result.** The rules held in every sample of the constrained runs, and all quantities agreed within 1.4 standard errors (`validation/crown_stem_test_11seeds.txt`).
     - **Further checks.** A crown-only test with 2 seeds also agreed. `--check` runs, which validate the full state after every proposal, raised no error.
-2. **Regression.** With no crown or stem rules, the new version gives byte-identical log and tree files to the previous release on the bears, with and without the phylogram.
+2. **Regression.** With no crown or stem rules, log and tree files are byte-identical to those of a build without the rules on the bears, with and without the phylogram.
 3. **Daughter-stem rule, exact conditioning test.**
     - **Setup.** On the bears example (`examples/bears_daughter_stem.txt`), *Ursus abstrusus* was given the daughter stem of the node of *Ursus* + *Helarctos* (daughters: the *Helarctos* group and *U. arctos* + *U. maritimus*), and *U. spelaeus* the daughter stem of *U. arctos* + *U. maritimus* (daughters: the two living species). Runs with both rules were compared with runs without them, keeping only the samples where both held (`scripts/rule_filter_check.py`). There were 11 seeds per side, 50 million proposals and 10,000 samples each.
     - **Result.** The rules held in all 110,000 samples with the rule (9,521 of 110,000 unconstrained samples met them). All 20 logged quantities agreed within 1.7 standard errors. Both daughters were used: *U. abstrusus* sat on the *Helarctos*-group stem in 27% of samples and on the *arctos* + *maritimus* stem in 73% (`validation/daughter_stem_test_11seeds.txt`).
-    - **Further checks.** An initial tree that breaks the rule is refused by ffbd and by the converter, and `--auto-start` builds a valid start. `--check-every-step` runs, which validate the full state (rules included) after every proposal, raised no error. With no daughter-stem rule, output is byte-identical to the previous release (15 settings).
+    - **Further checks.** An initial tree that breaks the rule is refused by ffbd and by the converter, and `--auto-start` builds a valid start. `--check-every-step` runs, which validate the full state (rules included) after every proposal, raised no error. With no daughter-stem rule, output is byte-identical to that of a build without the rule (15 settings).
 
 ### 8c. Speed
 
@@ -1204,7 +1204,7 @@ Tests, on the two simulated trees of test 8a (`validation/large_trees.txt`):
 
 14 quantities each; Bonferroni threshold 0.0036.
 
-- **No fossil clade: same output as before.** 24 settings without estimated shifts are byte-identical to the two previous releases, and 14 settings with estimated shifts, heated chains or stepping-stone are byte-identical to the previous release. `ffbd_sim` without the option writes the same files.
+- **No fossil clade: same output as without the option.** 24 settings without estimated shifts, and 14 settings with estimated shifts, heated chains or stepping-stone, are byte-identical to a build without fossil clades. `ffbd_sim` without the option writes the same files.
 - **Automatic starting tree.** `ffbd_convert.py` builds each fossil-only clade (nested ones kept as clades) and hangs it, as one unit, on the stem of the smallest constraint with living species that holds it.
 
 ### 8f. Few, wide calibrations: chains that stay at their start (`--timescale-move`)
@@ -1236,7 +1236,7 @@ Rate diffusion (`--rate-diffusion`) is a rate model for the tree prior. These te
 
 *Data: no data and simulated phylograms.* `--rate-diffusion` links the skyline intervals: the log of speciation and of extinction takes a random step from one interval to the next, with an estimated spread (sigma) and drift (README, Rate diffusion through time). Results: `validation/rate_diffusion_checks.txt`.
 
-**Code checks.** Without `--rate-diffusion`, the log and tree files are byte-identical to the previous release in 32 settings (4 examples; default, no data, fixed shifts, `free:2` with 3 heated copies; gamma and exponential clocks). Cache check after every proposal: 10 runs (5 option sets, 2 clocks) and a run resumed from a checkpoint, no error. With the FBD density and the data off, the chain returns the priors: sigma mean 0.250 and sd 0.250 (prior 0.25 for both), drift sd 0.0500 (prior 0.05), variance of the standardized steps 0.98 to 1.02, oldest interval mean 0.099 (prior 0.1).
+**Code checks.** Without `--rate-diffusion`, the log and tree files are byte-identical to a build without the diffusion model in 32 settings (4 examples; default, no data, fixed shifts, `free:2` with 3 heated copies; gamma and exponential clocks). Cache check after every proposal: 10 runs (5 option sets, 2 clocks) and a run resumed from a checkpoint, no error. With the FBD density and the data off, the chain returns the priors: sigma mean 0.250 and sd 0.250 (prior 0.25 for both), drift sd 0.0500 (prior 0.05), variance of the standardized steps 0.98 to 1.02, oldest interval mean 0.099 (prior 0.1).
 
 **Simulation-based calibration.** `ffbd_sim` draws sigma, the drift, the rate of the oldest interval and every step from their priors, then the tree and the phylogram (`sbc_sky.py --diffusion R,S`). 19 to 26 quantities, including the 2 or 4 diffusion parameters; chi-square and KS tests; Bonferroni threshold 0.05 divided by the number of quantities. Every run is listed:
 
