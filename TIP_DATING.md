@@ -23,6 +23,7 @@ species' topology.
 - [The default: fossils move on the fixed genomic tree](#the-default-fossils-move-on-the-fixed-genomic-tree)
 - [How to run it](#how-to-run-it)
     - [Why heated chains](#why-heated-chains)
+    - [Deep root attraction: check the deep ages](#deep-root-attraction-check-the-deep-ages)
 - [The exact morphology likelihood](#the-exact-morphology-likelihood)
 - [Option: placed fossils, for run-time bottlenecks](#option-placed-fossils-for-run-time-bottlenecks)
     - [1. One phylogram per kind of data, each on its own taxa](#1-one-phylogram-per-kind-of-data-each-on-its-own-taxa)
@@ -128,6 +129,43 @@ of each run starting in different places.
 (30 living species, 37 fossils, 210 characters with up to 9 states). The four copies run side by side, so with four free processors a
 heated run takes about as long as a single chain, and four times as long on one processor. Only the branches above a changed node are recomputed. When run time is the bottleneck (very large matrices), the
 placed-fossil mode below is faster.
+
+### Deep root attraction: check the deep ages
+
+Tip dating can push the root and the deepest nodes much too far back in time, even when the fossil places are right and the
+younger clades have sensible ages. Arcila et al. (2015) showed this in tetraodontiform fishes, before the effect had a name: tip
+dating in MrBayes and BEAST put the origin of the order at about 119-185 Ma, node dating of the same group at about 86-96 Ma, and
+the older ages implied long gaps before the first fossils. Ronquist et al. (2016) named it **deep root attraction**. They traced it
+to vague or wrong priors combined with a model that fits the data poorly, in their mammal data mostly a conflict between the
+morphology and the molecules under the Mk model. TD-fFBD uses the Mk model too, so **it can happen in TD-fFBD**.
+
+**How to find it.**
+
+1. Get both runs to converge first: the deep nodes are often the slowest to reach an effective sample size of 200.
+2. Date the same living tree and fossils without the characters (node dating, the standard mode), with the same root prior and the
+   same clade constraints. Deep nodes much older in TD-fFBD, with younger clades that agree, are the sign of deep root attraction.
+3. Run both inputs with `--no-data` and compare the root ages. If they agree, the priors are the same and the characters are what
+   pulls the root back.
+
+**What to do: give the root a hard maximum age.**
+
+```
+python3 scripts/ffbd_tipdate.py ... --cond root --root-prior uniform MIN MAX
+```
+
+- `uniform MIN MAX` never lets the root leave the bounds. The `offsetexp` and `offsetlognormal` priors have no maximum: their long
+  tail lets the root drift back.
+- Take MAX from outside evidence (the fossil record of the group and its relatives, or published dates), and choose it before looking
+  at the tip-dated ages.
+- **Look at where the root ends up.** A root pressed against MAX means that the maximum, not the data, sets the deep ages. The
+  bound stops the drift but does not remove its cause. Report it, and repeat with another reasonable MAX to show how much the deep
+  ages depend on it.
+- Report the node-dated ages next to the tip-dated ones. Where the deep nodes disagree, treat the tip-dated ages with caution.
+- Check the characters and the constraints of the oldest stem fossils, which sit on the deepest branches.
+
+Ronquist et al. (2016) reduced the effect in other ways: priors on the FBD rates that make long gaps without fossils unlikely, and,
+in part, a model of diversified sampling of the living species. fFBD has neither: its FBD rate priors are fixed, and it assumes that living
+species are sampled at random.
 
 ## The exact morphology likelihood
 

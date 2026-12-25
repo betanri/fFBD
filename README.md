@@ -444,6 +444,8 @@ A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). T
 | `ffbd run --morph-clock strict\|ln\|igr` | The clock of the morphological characters |
 | `ffbd run --log-fossils` | Logs each fossil's age and whether it is a sampled ancestor |
 
+**Warning: deep root attraction.** Tip dating, TD-fFBD included, can make the root and the deepest nodes much too old (Arcila et al. 2015; named by Ronquist et al. 2016), even when the fossil places are right. Compare the deep ages with node dating of the same fossils. If they are much older, give the root a hard maximum age (`--root-prior uniform MIN MAX`), and check that the root does not simply press against it. Steps: [Deep root attraction](TIP_DATING.md#deep-root-attraction-check-the-deep-ages).
+
 **Tested so far:** see [question 10](#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips) of the validation.
 
 ## The model
@@ -944,6 +946,7 @@ In short: the tests show that fFBD does the FBD calculation correctly, that the 
 - **The topology is right.** Each run dates one tree of living species. Topological uncertainty is covered by dating several trees ([Tree uncertainty](#tree-uncertainty)).
 - **fFBD beats these methods on real data.** Questions 5 and 6 use simulated fossil records that follow fFBD's own model. Real fossil records are patchier, and node dating with well-chosen maximum ages was not tested.
 - **Tip dating fixes the living species.** TD-fFBD moves the fossils with characters but not the living species: their tree must come from genomic data (question 10).
+- **Tip dating is safe from deep root attraction.** The characters can pull the deepest nodes too far back in time, in TD-fFBD as in other tip-dating programs ([how to check](TIP_DATING.md#deep-root-attraction-check-the-deep-ages)).
 - **fFBD copes with poor fossils whatever the root.** When the fossils are much younger than their nodes and the root's minimum is too, fFBD comes out too young (test 5h).
 
 ## Why fFBD may give better dates than full-DNA FBD on real data
@@ -1066,6 +1069,7 @@ Not yet published. No license has been chosen yet, so please contact the author 
 - Quintero I, Andréoletti J, Silvestro D, Morlon H (2025). Loss of macroevolutionary species fitness explains the rise and fall of clades. *Nature Ecology & Evolution* 9: 2346-2357.
 - Rincon-Sandoval M, Duarte-Ribeiro E, Davis AM, et al. (2020). Evolutionary determinism and convergence associated with water-column transitions in marine fishes. *PNAS* 117: 33396-33403.
 - Rincon-Sandoval M, et al. (2024). Ecological diversification of sea catfishes is accompanied by genome-wide signatures of positive selection. *Nature Communications* 15: 10040.
+- Ronquist F, Lartillot N, Phillips MJ (2016). Closing the gap between rocks and clocks using total-evidence dating. *Philosophical Transactions of the Royal Society B* 371: 20150136.
 - Ronquist F, Teslenko M, van der Mark P, et al. (2012). MrBayes 3.2: efficient Bayesian phylogenetic inference and model choice across a large model space. *Systematic Biology* 61: 539-542.
 - Saladin B, Leslie AB, Wüest RO, et al. (2017). Fossils matter: improved estimates of divergence times in *Pinus* reveal older diversification. *BMC Evolutionary Biology* 17: 95.
 - Santaquiteria A, Miller EC, Rosas-Puchuri U, Pedraza-Marrón CR, Troyer EM, Westneat MW, Carnevale G, Arcila D, Betancur-R R (2025). Colonization dynamics explain the decoupling of species richness and morphological disparity in syngnatharian fishes across oceans. *The American Naturalist* 205(3), doi:10.1086/733931.
