@@ -9,7 +9,7 @@ some living species). Not a total-evidence matrix: the DNA and the morphology ar
                   | --living-tree GENOMIC.nwk --dna DNA [--dna-parts P.nex]  its topology, lengths from the alignment
                   | --dna DNA [--dna-parts P.nex] --outgroup T1,T2,... )     ML tree of the DNA alone (IQ-TREE)
                   [--constraints CLADES.tsv] [--rules RULES.tsv] [--living-se SE.tsv] [--morph-states K]
-                  [--cond origin --origin-prior MIN MAX | --cond root --root-prior uniform MIN MAX | offsetlognormal MIN MU SIGMA]
+                  [--cond origin --origin-prior MIN MAX | --cond root --root-prior uniform MIN MAX | offsetlognormal MIN MU SIGMA | beta MIN MAX A B]
                   [--rho 1] [--reps 100] [--threads 4] [--iqtree iqtree3] [--seed 1]
 
 The tree of the living species stays fixed. fFBD reads the characters (exact Mk likelihood) and moves each fossil with
@@ -703,7 +703,7 @@ oldest = max(taxa[f][1] for f in fossils) if fossils else 1.0
 if a.cond == "origin": R0 = max(oldest * 1.05 + 0.5, a.origin_prior[0] * 0.95 if a.origin_prior else 0)
 else:
     rp = a.root_prior
-    R0 = max(oldest * 1.05 + 0.5, 0.5 * (float(rp[1]) + float(rp[2])) if rp and rp[0] == "uniform" else float(rp[2]) if rp and rp[0] == "offsetexp" else float(rp[1]) + math.exp(float(rp[2])) if rp and rp[0] == "offsetlognormal" else oldest * 1.2)
+    R0 = max(oldest * 1.05 + 0.5, 0.5 * (float(rp[1]) + float(rp[2])) if rp and rp[0] == "uniform" else float(rp[2]) if rp and rp[0] == "offsetexp" else float(rp[1]) + math.exp(float(rp[2])) if rp and rp[0] == "offsetlognormal" else float(rp[1]) + (float(rp[2]) - float(rp[1])) * float(rp[3]) / (float(rp[3]) + float(rp[4])) if rp and rp[0] == "beta" else oldest * 1.2)
 if a.cond == "origin" and a.origin_prior: R0 = min(R0, 0.98 * a.origin_prior[1])
 depth = {}
 for x in post: depth[x] = 0 if not x.ch else 1 + max(depth[c] for c in x.ch)
