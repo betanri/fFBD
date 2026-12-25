@@ -175,12 +175,12 @@ struct Tune {
 
 enum MoveType { M_NODE, M_COUPLED, M_FOSAGE, M_REGRAFT_L, M_REGRAFT_G, M_COLLEXP, M_ROOT, M_ROOTC, M_ORIGIN,
                 M_RATE, M_RATESCALE_JOINT, M_RATESCALE_ALL, M_MEAN, M_SIGMA, M_LAMBDA, M_MU, M_PSI, M_UPDOWN, M_SHIFT, M_SHIFTD, M_RELOC, M_UNIT, M_DIFFH, M_DIFFV, M_TSCALE, M_CSCALE,
-                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, M_FCLADE, M_MAUX, M_MSIGNC, M_PRATE, M_PMEAN, M_PJOINT, N_MOVES };
+                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, M_FCLADE, M_MAUX, M_MSIGNC, M_PRATE, M_PMEAN, M_PJOINT, M_MTIME, N_MOVES };
 static const int N_MOVES_CKP = 18; // moves whose counts the checkpoint stores in its main block (the shift-time move is stored with the shift times)
 static const char *MOVE_NAMES[] = {"node_slide", "node_slide_coupled", "fossil_age", "regraft_local", "regraft_global",
     "collapse_expand", "root_slide", "root_slide_coupled", "origin_slide", "rate_scale", "rates_mean_joint_scale",
     "rates_vector_scale", "mean_rate_scale", "ucln_sigma_scale", "lambda_scale", "mu_scale", "psi_scale", "lambda_mu_updown", "shift_time", "shift_data", "shift_relocate", "regraft_clade", "diffusion_hyper", "diffusion_path_scale", "timescale_tree", "timescale_clade",
-    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha", "regraft_fossil_clade", "morph_aux_rates", "morph_sigma_rates", "dna_piece_rate", "dna_piece_mean", "dna_piece_joint"};
+    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha", "regraft_fossil_clade", "morph_aux_rates", "morph_sigma_rates", "dna_piece_rate", "dna_piece_mean", "dna_piece_joint", "morph_time"};
 
 struct Options {
     string input, prefix = "ffbd_run";
@@ -200,6 +200,7 @@ struct Options {
     string dnaTerms = "auto";   // shape of each DNA term: auto (default: poisson in tip dating, normal otherwise), normal (Normal with the bootstrap error) or poisson (error grows with the length; TIP_DATING.md)
     int dnaPieces = -1;   // tip dating: one DNA rate per branch of the full tree, as RevBayes (-1 default: on with --clock exp and dna_tip_of; --dna-pieces 1, --no-dna-pieces 0)
     string morphClock = ""; double morphRatePrior = -1, morphHyperRate = -1;        // tip dating: --morph-clock strict|ln|igr, --morph-rate-prior R (mean rate ~ Exp(R)), --morph-hyper-rate
+    string morphTime = "none"; double morphTimeSd = 1.5;   // tip dating: --morph-time none|trend|shift, --morph-time-sd S (the morphological rate changes through time)
 };
 
 // ---- exact likelihood of the morphological characters (tip dating with a morph_mk section; TIP_DATING.md) ----
@@ -392,8 +393,18 @@ public:
     bool mFree = false; vector<char> mTip, mKeep, mHas; vector<int> mOrd, mStk, mAnc; vector<vector<int>> mNk; int nMTip = 0;
     void rebuildMorphTree(bool clearForce = false);
     double meanMRate() const { if (mFree) { double t = 0; for (int b : mk.post) t += mRates[b]; return mk.post.empty() ? 0.0 : t / mk.post.size(); } return KM ? accumulate(mRates.begin(), mRates.end(), 0.0) / KM : 0.0; }
+    // --morph-time (TIP_DATING.md): the morphological rate of every branch is multiplied by g(u), u = age / root age (1 at the root, 0 today),
+    // g = 1 today: trend g = exp(mTk u); shift g = exp(mTk) for u > mTx, 1 after it. mTk ~ Normal(0, sd mTsd), mTx ~ Uniform(0, 1). The length of
+    // a branch is its clock rate x the integral of g over the branch (mbEff), so mM is the mean rate at the present.
+    int mT = 0; double mTk = 0.0, mTx = 0.5, mTsd = 1.5; Tune tMT[4]; int lastMT = 0; bool moveMorphTime();
+    inline double mbEff(int i) const {
+        if (mT == 0) return mbTime(i);
+        if (mbpar[i] < 0) return 0.0; double T = age[root], pa = age[mbpar[i]], ca = mbch[i] < 0 ? 0.0 : age[mbch[i]]; if (ca > pa) swap(pa, ca);
+        if (mT == 1) { double k = mTk, d = k * (pa - ca) / T; return exp(k * ca / T) * (fabs(d) < 1e-12 ? pa - ca : (pa - ca) * expm1(d) / d); }
+        return (pa - ca) + expm1(mTk) * max(0.0, pa - max(ca, mTx * T));
+    }
     double mkLL(const vector<double> &rs, double mm, double alpha, bool force = false) const {
-        vector<double> &len = mk.lenS; len.resize(KM); for (int b = 0; b < KM; b++) len[b] = (mclk == 0 ? mm : rs[b]) * mbTime(b);
+        vector<double> &len = mk.lenS; len.resize(KM); for (int b = 0; b < KM; b++) len[b] = (mclk == 0 ? mm : rs[b]) * mbEff(b);
         return mk.eval(len, alpha, force);
     }
     inline double mbTime(int i) const { if (mbpar[i] < 0) return 0.0; double pa = age[mbpar[i]], ca = mbch[i] < 0 ? 0.0 : age[mbch[i]]; return fabs(pa - ca); }
@@ -401,7 +412,7 @@ public:
     double morphLLGiven(const vector<double> &rs, double mm) const {
         double s = 0; if (!useData) return 0.0;
         if (mk.on) return mkLL(rs, mm, mA);
-        for (int j = 0; j < JM; j++) { double e = 0; for (int b : mtb[j]) e += (mclk == 0 ? mm : rs[b]) * mbTime(b); e = fabs(e);
+        for (int j = 0; j < JM; j++) { double e = 0; for (int b : mtb[j]) e += (mclk == 0 ? mm : rs[b]) * mbEff(b); e = fabs(e);
             if (!mpX.empty() && !mpX[j].empty()) s += profLL(j, e);
             else s += -0.5 * LN2PI - mlnSe[j] - 0.5 * sq((mobs[j] - e) / (e < mobs[j] ? mseL[j] : mse[j])); }
         return s;
@@ -417,6 +428,7 @@ public:
     double morphPriorGiven(const vector<double> &rs, double mm, double ss) const {
         double s = log(mRateP) - mRateP * mm;
         if (mk.on) s -= mA;   // gamma shape ~ Exp(1)
+        if (mT) s += -0.5 * LN2PI - log(mTsd) - 0.5 * sq(mTk / mTsd);   // the shift time is uniform: no term
         if (mclk == 0) return s;
         s += log(mHypP) - mHypP * ss;
         if (mclk == 1) { double mu_ = log(mm) - 0.5 * ss * ss; for (int b = 0; b < KM; b++) s += lnLognorm(rs[b], mu_, ss); }
@@ -811,6 +823,10 @@ void Chain::init() {
         string mc = opt.morphClock.empty() ? "strict" : opt.morphClock;
         mclk = mc == "strict" ? 0 : mc == "ln" ? 1 : mc == "igr" ? 2 : -1; if (mclk < 0) die("unknown --morph-clock " + mc + " (strict, ln or igr)");
         if (opt.morphRatePrior > 0) mRateP = opt.morphRatePrior;
+        mT = opt.morphTime == "none" ? 0 : opt.morphTime == "trend" ? 1 : opt.morphTime == "shift" ? 2 : -1; if (mT < 0) die("unknown --morph-time " + opt.morphTime + " (none, trend or shift)");
+        mTsd = opt.morphTimeSd; if (mTsd <= 0) die("--morph-time-sd must be positive");
+        if (mT && useOrigin) die("--morph-time needs root conditioning (cond root)");
+        if (mT) { tMT[0].val = tMT[1].val = 1.0; tMT[2].val = tMT[3].val = 0.5; }
         mHypP = mclk == 1 ? 3.0 : 10.0; if (opt.morphHyperRate > 0) mHypP = opt.morphHyperRate;
         mS = mclk == 1 ? 0.3 : 0.1;
         mRates.assign(KM, mM);
@@ -1370,7 +1386,7 @@ bool Chain::moveRoot(bool coupled) {
         for (int i = 0; i < nb; i++) { int b = nodeBranches[root][i]; nT[i] = branchTime(b); oR[i] = rates[b]; nR[i] = oR[i] * oT[i] / nT[i]; hast += log(oT[i] / nT[i]); if (clk < 2) dP += lnRateP1(nR[i]) - lnRateP1(oR[i]); }
         for (int i = 0; i < nb; i++) if (!rateIn(nR[i])) { age[root] = oldA; return false; }
         if (clk >= 2) { for (int i = 0; i < nb; i++) rates[nodeBranches[root][i]] = nR[i]; dP = localRateP(S, nS) - before; for (int i = 0; i < nb; i++) rates[nodeBranches[root][i]] = oR[i]; }
-        bool mv_ = (tipOn && mNode[root]) || pc; double dM = mv_ ? dMorph() : 0.0;
+        bool mv_ = (tipOn && (mNode[root] || mT)) || pc; double dM = mv_ ? dMorph() : 0.0;
         if (log(rng.u()) < betaF * dF + dP0 + dP + hast + dM) {
             lnFBD += dF; lnRoot += dP0; lnRatePrior += dP; if (mv_) commitMorph();
             for (int i = 0; i < nb; i++) { rates[nodeBranches[root][i]] = nR[i]; sumRates += nR[i] - oR[i]; }
@@ -1384,7 +1400,7 @@ bool Chain::moveRoot(bool coupled) {
     age[root] = newA;
     if (tdv) dPt += localRateP(nodeBranches12(root), nNodeBranches[root]);
     if (useData && ext) for (int i = 0; i < nNodeTerms[root]; i++) { int j = nodeTerms[root][i]; nv[i] = termLL(j); dD += nv[i] - tll[j]; }
-    bool mv_ = (tipOn && mNode[root]) || pc; double dM = mv_ ? dMorph() : 0.0;
+    bool mv_ = (tipOn && (mNode[root] || mT)) || pc; double dM = mv_ ? dMorph() : 0.0;
     if (log(rng.u()) < betaF * dF + dP0 + beta * dD + dPt + dM) {
         lnFBD += dF; lnRoot += dP0; lnData += dD; lnRatePrior += dPt; if (mv_) commitMorph();
         if (useData && ext) for (int i = 0; i < nNodeTerms[root]; i++) tll[nodeTerms[root][i]] = nv[i];
@@ -1547,6 +1563,21 @@ bool Chain::moveMorphJoint() {       // the mean and every branch rate of the re
     double nL = morphLLGiven(mRates, mM), nP = morphPriorGiven(mRates, mM, mS);
     if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + (KM + 1) * log(c)) { lnMorph = nL; lnMorphP = nP; mk.commit(); return true; }
     mM = oldM; mRates = old; return false;
+}
+bool Chain::moveMorphTime() {        // --morph-time: the log rate ratio (slide) or the shift time (slide, reflected in 0-1), alone, or with every rate scaled
+    // so that the summed length of the branches at the mean rate stays the same (one factor c for the mean and the branch rates, Jacobian c^(number of rates))
+    if (!tipOn || !mT) return false;
+    int w = mT == 2 ? rng.below(2) : 0; bool comp = rng.u() < 0.5; lastMT = 2 * w + comp;
+    auto tot = [&] { double t = 0; if (mFree) for (int b : mk.post) t += mbEff(b); else for (int b = 0; b < KM; b++) t += mbEff(b); return t; };
+    double oK = mTk, oX = mTx, oM = mM, d = tMT[lastMT].val * (rng.u() - 0.5), lJ = 0, t0 = comp ? tot() : 1.0; vector<double> oR;
+    if (w == 0) mTk += d; else { mTx += d; while (mTx < 0 || mTx > 1) mTx = mTx < 0 ? -mTx : 2 - mTx; }
+    auto undo = [&] { mTk = oK; mTx = oX; mM = oM; if (!oR.empty()) mRates = oR; return false; };
+    if (fabs(mTk) > 50) return undo();
+    if (comp) { double c = t0 / tot(); if (!(c > 0) || !rateIn(mM * c)) return undo(); mM *= c; lJ = log(c);
+        if (mclk) { oR = mRates; bool bad = false; for (auto &r : mRates) { r *= c; if (!rateIn(r)) bad = true; } if (bad) return undo(); lJ *= KM + 1.0; } }
+    double nL = morphLLGiven(mRates, mM), nP = morphPriorGiven(mRates, mM, mS);
+    if (log(rng.u()) < beta * (nL - lnMorph) + (nP - lnMorphP) + lJ) { lnMorph = nL; lnMorphP = nP; mk.commit(); return true; }
+    return undo();
 }
 bool Chain::moveMorphAlpha() {       // gamma shape of the rates across morphological characters (exact likelihood only)
     if (!tipOn || !mk.on) return false;
@@ -2002,6 +2033,7 @@ void Chain::setupMoves() {
         double nfr = (double)freeF.size(); weights[M_REGRAFT_L] = nfr; weights[M_REGRAFT_G] = 2.0 * nfr;
         weights[M_MMEAN] = 5; if (mclk) { weights[M_MRATE] = mFree ? (double)mk.post.size() : KM; weights[M_MSIGMA] = 5; weights[M_MJOINT] = 3; }
         if (mk.on) weights[M_MALPHA] = 3;
+        if (mT) weights[M_MTIME] = 10;
         if (mFree) weights[M_FCLADE] = nfr;   // groups of free fossils moved as one (regraft_fossil_clade)
         if (mFree && mclk) weights[M_MAUX] = 5;
         if (mclk) weights[M_MSIGNC] = 5;
@@ -2122,7 +2154,7 @@ void Chain::writeHeader(FILE *lf, FILE *tf) {
     if (useOrigin) fprintf(lf, "\torigin_time");
     for (auto &nm : extName) fprintf(lf, "\tage_%s", nm.c_str());
     if (hasClock) { fprintf(lf, "\tbranch_rates_mean\tmean_rt\tmean_rate"); if (clk > 0) { const char *hn[] = {"", "ucln_sigma", "gam_k", "igr_v", "acln_s"}; fprintf(lf, "\t%s", hn[clk]); } if (opt.logRates) for (int b = 0; b < K; b++) fprintf(lf, "\tbranch_rates[%d]", b + 1); }
-    if (tipOn) { fprintf(lf, "\tlnL_morph\tmorph_rate"); if (mk.on) fprintf(lf, "\tmorph_alpha"); if (mclk) fprintf(lf, "\t%s\tmorph_rates_mean", mclk == 1 ? "morph_ln_sigma" : "morph_igr_v"); }
+    if (tipOn) { fprintf(lf, "\tlnL_morph\tmorph_rate"); if (mk.on) fprintf(lf, "\tmorph_alpha"); if (mclk) fprintf(lf, "\t%s\tmorph_rates_mean", mclk == 1 ? "morph_ln_sigma" : "morph_igr_v"); if (mT) fprintf(lf, "\tmorph_time_log_ratio"); if (mT == 2) fprintf(lf, "\tmorph_time_shift"); }
     if (pc) fprintf(lf, "\tlnL_dna_pieces\tbranch_rates_mean");
     if (opt.logFossils) for (int f = n; f < N; f++) fprintf(lf, "\tage_%s\tsa_%s", names[f].c_str(), names[f].c_str());
     fprintf(lf, "\n");
@@ -2146,7 +2178,7 @@ void Chain::writeLog(FILE *lf) {
     if (useOrigin) fprintf(lf, "\t%.10g", origin);
     for (int v : extNode) fprintf(lf, "\t%.10g", age[v]);
     if (hasClock) { fprintf(lf, "\t%.10g\t%.10g\t%.10g", m, meanR, meanR); if (clk > 0) fprintf(lf, "\t%.10g", sigma); if (opt.logRates) for (int b = 0; b < K; b++) fprintf(lf, "\t%.10g", rates[b]); }
-    if (tipOn) { fprintf(lf, "\t%.10g\t%.10g", lnMorph, mM); if (mk.on) fprintf(lf, "\t%.10g", mA); if (mclk) fprintf(lf, "\t%.10g\t%.10g", mS, meanMRate()); }
+    if (tipOn) { fprintf(lf, "\t%.10g\t%.10g", lnMorph, mM); if (mk.on) fprintf(lf, "\t%.10g", mA); if (mclk) fprintf(lf, "\t%.10g\t%.10g", mS, meanMRate()); if (mT) fprintf(lf, "\t%.10g", mTk); if (mT == 2) fprintf(lf, "\t%.10g", mTx); }
     if (pc) fprintf(lf, "\t%.10g\t%.10g", lnPc, m);
     if (opt.logFossils) for (int f = n; f < N; f++) fprintf(lf, "\t%.10g\t%d", age[f], (int)sa[f]);
     fprintf(lf, "\n");
@@ -2214,6 +2246,7 @@ void Chain::saveCheckpoint(const string &path) const {
             for (const Tune *t : {&tMRate, &tMMean, &tMSigma, &tMJoint}) o << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
         if (tipOn && mFree) o << "FCL " << att[M_FCLADE] << ' ' << acc[M_FCLADE] << '\n';
         if (tipOn && mclk) { o << "MAX " << att[M_MAUX] << ' ' << acc[M_MAUX] << ' ' << att[M_MSIGNC] << ' ' << acc[M_MSIGNC]; const Tune *t = &tMSigR; o << ' ' << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles << '\n'; }
+        if (mT) { o << "MTM " << mT << ' ' << mTk << ' ' << mTx << ' ' << att[M_MTIME] << ' ' << acc[M_MTIME]; for (const Tune &t : tMT) o << ' ' << t.val << ' ' << t.att << ' ' << t.acc << ' ' << t.totalAtt << ' ' << t.totalAcc << ' ' << t.cycles; o << '\n'; }
         if (tipOn && mk.on) o << "MKA " << mA << ' ' << att[M_MALPHA] << ' ' << acc[M_MALPHA] << ' ' << tMAlpha.val << ' ' << tMAlpha.att << ' ' << tMAlpha.acc << ' ' << tMAlpha.totalAtt << ' ' << tMAlpha.totalAcc << ' ' << tMAlpha.cycles << '\n';
         if (tipOn && mFree) { o << "MPO " << mk.post.size(); for (int b : mk.post) o << ' ' << b; o << '\n'; }   // order of the morphology branches: the rate moves draw from this list
         if (pc) { o << "PCR " << m; for (double r : pr) o << ' ' << r; for (int i = M_PRATE; i <= M_PJOINT; i++) o << ' ' << att[i] << ' ' << acc[i]; for (const Tune *t : {&tPR, &tPM, &tPJ}) o << ' ' << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles; o << '\n'; }
@@ -2262,6 +2295,8 @@ void Chain::loadCheckpoint(const string &path) {
     } else if (tipOn) die("checkpoint has no tip-dating block");
     if (e == "FCL") { in >> att[M_FCLADE] >> acc[M_FCLADE] >> e; }
     if (e == "MAX") { in >> att[M_MAUX] >> acc[M_MAUX] >> att[M_MSIGNC] >> acc[M_MSIGNC]; Tune *t = &tMSigR; in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles >> e; }
+    if (e == "MTM") { int k; in >> k; if (k != mT) die("checkpoint was written with another --morph-time"); in >> mTk >> mTx >> att[M_MTIME] >> acc[M_MTIME]; for (Tune &t : tMT) in >> t.val >> t.att >> t.acc >> t.totalAtt >> t.totalAcc >> t.cycles; in >> e; }
+    else if (mT) die("checkpoint was written without --morph-time");
     if (e == "MKA") { if (!mk.on) die("checkpoint was written with the exact morphology likelihood"); in >> mA >> att[M_MALPHA] >> acc[M_MALPHA] >> tMAlpha.val >> tMAlpha.att >> tMAlpha.acc >> tMAlpha.totalAtt >> tMAlpha.totalAcc >> tMAlpha.cycles; in >> e; }
     else if (mk.on) die("checkpoint has no exact-morphology block");
     vector<int> post; if (e == "MPO") { size_t k; in >> k; if (k > (size_t)nNodes) die("truncated checkpoint"); post.resize(k); for (int &b : post) in >> b; in >> e; }
@@ -2285,6 +2320,7 @@ void Chain::summary() const {
         if (i == M_TSCALE) printf("  tune=%.4g", tTS.val);
         if (i == M_CSCALE) printf("  tune=%.4g", tCS.val);
         if (i == M_MALPHA) printf("  tune=%.4g", tMAlpha.val);
+        if (i == M_MTIME) { printf("  tune"); for (int q = 0; q < (mT == 2 ? 4 : 2); q++) printf(" %.4g", tMT[q].val); }
         if (i >= M_MRATE && i <= M_MJOINT) printf("  tune=%.4g", (i == M_MRATE ? tMRate : i == M_MMEAN ? tMMean : i == M_MSIGMA ? tMSigma : tMJoint).val);
         if (nShift > 0 && i >= M_LAMBDA && i <= M_UPDOWN) { int nf = i == M_UPDOWN ? nUD() : nFree(i - M_LAMBDA); if (nf > 1) { printf(" (interval 1)"); for (int q = 1; q < nf; q++) printf(" %.4g", tuneFor(i - M_LAMBDA, q).val); } }
         printf("\n");
@@ -2381,7 +2417,7 @@ bool Chain::step(int mv) {
         case M_ROOT: return moveRoot(false); case M_ROOTC: return moveRoot(true); case M_ORIGIN: return moveOrigin();
         case M_RATE: return moveRate(); case M_RATESCALE_JOINT: return moveJoint(); case M_RATESCALE_ALL: return moveVector(); case M_MEAN: return moveMean(); case M_SIGMA: return moveSigma();
         case M_LAMBDA: return moveFBDScale(0); case M_MU: return moveFBDScale(1); case M_PSI: return moveFBDScale(2); case M_UPDOWN: return moveUpDown(); case M_SHIFT: return moveShift(); case M_SHIFTD: return moveShiftData(); case M_RELOC: return moveRelocate(); case M_UNIT: return moveUnit(); case M_DIFFH: return moveDiffHyper(); case M_DIFFV: return moveDiffPath(); case M_TSCALE: return moveTimeScale(); case M_CSCALE: return moveCladeScale();
-        case M_PRATE: return movePcRate(); case M_PMEAN: return movePcMean(); case M_PJOINT: return movePcJoint();
+        case M_PRATE: return movePcRate(); case M_PMEAN: return movePcMean(); case M_PJOINT: return movePcJoint(); case M_MTIME: return moveMorphTime();
         case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint(); case M_MALPHA: return moveMorphAlpha(); case M_FCLADE: return moveFossilClade(); case M_MAUX: return moveMorphAux(); case M_MSIGNC: return moveMorphSigmaRates();
     }
     return false;
@@ -2392,6 +2428,7 @@ void Chain::tuneHit(int mv, bool ok) {
     if (mv == M_DIFFH || mv == M_DIFFV) { Tune &t = tDiff[lastDiff]; bool slide = lastDiff == 2 || lastDiff == 3 || lastDiff == 8 || lastDiff == 9; t.hit(ok); t.adapt(slide ? 0.44 : 0.30, 1e-6, slide ? 5.0 : 3.0); return; }
     if (mv == M_TSCALE || mv == M_CSCALE) { Tune &t = mv == M_TSCALE ? tTS : tCS; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
     if (mv >= M_PRATE && mv <= M_PJOINT) { Tune &t = mv == M_PRATE ? tPR : mv == M_PMEAN ? tPM : tPJ; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
+    if (mv == M_MTIME) { Tune &t = tMT[lastMT]; t.hit(ok); t.adapt(0.30, 1e-6, lastMT < 2 ? 20.0 : 2.0); return; }
     if (mv == M_MALPHA) { tMAlpha.hit(ok); tMAlpha.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_MSIGNC) { tMSigR.hit(ok); tMSigR.adapt(0.30, 1e-6, 2.0); return; }
     if (mv >= M_MRATE && mv <= M_MJOINT) { Tune &t = mv == M_MRATE ? tMRate : mv == M_MMEAN ? tMMean : mv == M_MSIGMA ? tMSigma : tMJoint; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
@@ -2655,6 +2692,7 @@ static void usage() {
             "                      tip dating with moving fossils: on by default (--heated 4 --hottest 0.5 --heat-on all); --heated 1 for a single chain\n"
             "       [--timescale-move [tree|clade|both]]   off by default; adds moves that rescale time (all node ages x c, rates / c); for trees with few, wide calibrations (default both)\n"
             "       tip dating (input with tip_dating 1, from scripts/ffbd_tipdate.py; TIP_DATING.md): [--morph-clock strict|ln|igr] [--morph-rate-prior R] [--morph-hyper-rate R]   morphological clock (default strict), mean rate ~ Exp(R) (default 1)\n"
+            "       [--morph-time none|trend|shift] [--morph-time-sd S]   the morphological rate changes through time: a steady trend from the root to the present, or one shift; log(rate at the root / rate today) ~ Normal(0, S) (default none; S 1.5)\n"
             "                      [--dna-terms auto|normal|poisson] [--dna-pieces|--no-dna-pieces] [--log-fossils]   DNA terms (auto: poisson in tip dating, normal otherwise); one DNA rate per piece of a living branch split by fossils, or per branch; log each fossil's age and sampled-ancestor state\n";
     exit(2);
 }
@@ -2701,7 +2739,7 @@ int main(int argc, char **argv) {
         else if (a == "--shift-window") o.shiftWindow = val(); else if (a == "--ss-power") o.ssPower = val(); else if (a == "--eval-shifts") o.evalShifts = val();
         else if (a == "--heated") { o.heated = stoi(val()); if (o.heated < 1) die("--heated must be 1 or more"); } else if (a == "--hottest") { o.hottest = stod(val()); if (!(o.hottest > 0 && o.hottest < 1)) die("--hottest must be between 0 and 1"); } else if (a == "--heat-on") o.heatOn = val();
         else if (a == "--swap-every") { o.swapEvery = stol(val()); if (o.swapEvery <= 0) die("--swap-every must be positive"); } else if (a == "--threads") o.threads = stoi(val());
-        else if (a == "--dna-terms") { o.dnaTerms = val(); if (o.dnaTerms != "auto" && o.dnaTerms != "normal" && o.dnaTerms != "poisson") die("--dna-terms must be auto, normal or poisson"); } else if (a == "--morph-clock") o.morphClock = val(); else if (a == "--morph-rate-prior") o.morphRatePrior = stod(val()); else if (a == "--morph-hyper-rate") o.morphHyperRate = stod(val());
+        else if (a == "--dna-terms") { o.dnaTerms = val(); if (o.dnaTerms != "auto" && o.dnaTerms != "normal" && o.dnaTerms != "poisson") die("--dna-terms must be auto, normal or poisson"); } else if (a == "--morph-clock") o.morphClock = val(); else if (a == "--morph-time") o.morphTime = val(); else if (a == "--morph-time-sd") o.morphTimeSd = stod(val()); else if (a == "--morph-rate-prior") o.morphRatePrior = stod(val()); else if (a == "--morph-hyper-rate") o.morphHyperRate = stod(val());
         else if (a == "--timescale-move") { string w = (i + 1 < argc && argv[i + 1][0] != '-') ? string(argv[++i]) : string("both");
             if (w == "tree") o.tsTree = true; else if (w == "clade") o.tsClade = true; else if (w == "both") o.tsTree = o.tsClade = true; else die("--timescale-move: tree, clade or both"); }
         else usage();
