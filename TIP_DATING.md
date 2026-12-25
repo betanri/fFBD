@@ -147,27 +147,16 @@ morphology and the molecules under the Mk model. TD-fFBD uses the Mk model too, 
 3. Run both inputs with `--no-data` and compare the root ages. If they agree, the priors are the same and the characters are what
    pulls the root back.
 
-**What to do: give the root a hard maximum age.**
+**If you find it, treat the deep tip-dated ages with caution.**
 
-```
-python3 scripts/ffbd_tipdate.py ... --cond root --root-prior uniform MIN MAX
-```
-
-- `uniform MIN MAX` never lets the root leave the bounds. The `offsetexp` and `offsetlognormal` priors have no maximum: their long
-  tail lets the root drift back.
-- `beta MIN MAX A B` (MIN + (MAX - MIN) x Beta(A, B)) also keeps the root inside the bounds, and makes ages near MAX unlikely
-  instead of flat. With A < B the peak is near MIN: `beta 94 113 2 4` peaks at 98.8 and puts 95% of its mass below 106.5, in
-  place of an offset lognormal whose tail runs past MAX. Under `uniform`, a root pulled back by the characters piles up against MAX.
-- Take MAX from outside evidence (the fossil record of the group and its relatives, or published dates), and choose it before looking
-  at the tip-dated ages.
-- **Look at where the root ends up.** A root pressed against MAX means that the maximum, not the data, sets the deep ages. The
-  bound stops the drift but does not remove its cause. Report it, and repeat with another reasonable MAX to show how much the deep
-  ages depend on it.
-- Report the node-dated ages next to the tip-dated ones. Where the deep nodes disagree, treat the tip-dated ages with caution.
+- Report the node-dated ages next to the tip-dated ones.
+- Repeat the tip dating under another reasonable root prior, and report how much the deep ages change.
 - Check the characters and the constraints of the oldest stem fossils, which sit on the deepest branches.
+- A maximum age for the root is not a cure. It does not remove what pulls the root back, and a uniform prior with a loose maximum
+  gives very old roots as much weight as young ones.
 
-Ronquist et al. (2016) reduced the effect in other ways: priors on the FBD rates that make long gaps without fossils unlikely, and,
-in part, a model of diversified sampling of the living species. fFBD has neither: its FBD rate priors are fixed, and it assumes that living
+Ronquist et al. (2016) reduced the effect with priors on the FBD rates that make long gaps without fossils unlikely and,
+in part, with a model of diversified sampling of the living species. fFBD has neither: its FBD rate priors are fixed, and it assumes that living
 species are sampled at random.
 
 ## The exact morphology likelihood
