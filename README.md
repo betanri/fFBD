@@ -444,7 +444,7 @@ A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). T
 | `ffbd run --morph-clock strict\|ln\|igr` | The clock of the morphological characters |
 | `ffbd run --log-fossils` | Logs each fossil's age and whether it is a sampled ancestor |
 
-**Warning: deep root attraction.** Tip dating, TD-fFBD included, can make the root and the deepest nodes much too old (Arcila et al. 2015; named by Ronquist et al. 2016), even when the fossil places are right. Compare the deep ages with node dating of the same fossils. If they are much older, give the root a hard maximum age (`--root-prior uniform MIN MAX`), and check that the root does not simply press against it. Steps: [Deep root attraction](TIP_DATING.md#deep-root-attraction-check-the-deep-ages).
+**Warning: deep root attraction.** Tip dating, TD-fFBD included, can make the root and the deepest nodes much too old (Arcila et al. 2015; named by Ronquist et al. 2016), even when the fossil places are right. Compare the deep ages with node dating of the same fossils. If they are much older, treat them with caution and report both. A maximum age for the root is not a cure. Steps: [Deep root attraction](TIP_DATING.md#deep-root-attraction-check-the-deep-ages).
 
 **Tested so far:** see [question 10](#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips) of the validation.
 
