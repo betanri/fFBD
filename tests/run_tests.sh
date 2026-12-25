@@ -11,7 +11,7 @@
 # 9. Tip dating (examples/bears_tipdate_*.txt, TIP_DATING.md): cache check after every proposal, every morphological clock with several DNA clocks,
 #    released fossils, exact morphology likelihood curves, exact morphology likelihood (morph_mk; start value = RevBayes),
 #    fossils with characters moving (morph_free), time-scale moves, heated chains; resume from a checkpoint;
-#    one DNA rate per piece of a living branch split by fossils (examples/sim_tipdate_pieces.txt): cache check, resume.
+#    one DNA rate per piece of a living branch split by fossils (examples/sim_tipdate_pieces.txt): cache check, every move of the rates accepted in single and heated chains, resume.
 # 10. The summary script (scripts/ffbd_summary.py) writes a summary tree with 95% intervals for the bears example.
 set -u
 B=./ffbd; T=$(mktemp -d); fail=0
@@ -112,6 +112,11 @@ if [ -s "$T/dp.log" ] && ! grep -q "heated chains" "$T/dp.out" && cmp -s "$T/dp.
 for mc in strict ln; do
   out=$($B run examples/sim_tipdate_pieces.txt --prefix "$T/pc" --clock exp --morph-clock $mc --seed 23 --gens 10000 --burnin 2000 --heated 2 --heat-on all --swap-every 100 --check-every-step 2>&1)
   if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL" || ! echo "$out" | grep -q "one exp rate per branch of the full tree"; then echo "FAIL  tip dating  DNA rate per piece, morph clock $mc"; fail=1; else echo "ok    tip dating  DNA rate per piece, morph clock $mc"; fi
+done
+# every kind of move of the DNA rates is accepted, in a single chain as in heated chains
+for h in 1 2; do
+  out=$($B run examples/sim_tipdate_pieces.txt --prefix "$T/pm" --clock exp --morph-clock ln --seed 31 --gens 100000 --burnin 10000 --heated $h 2>&1)
+  if [ "$(echo "$out" | awk '$1 ~ /^dna_piece_(rate|mean|joint)$/ && $3 > 0' | wc -l)" -eq 3 ]; then echo "ok    DNA rates move  heated $h"; else echo "FAIL  DNA rates move  heated $h"; fail=1; fi
 done
 F="--clock exp --morph-clock strict --seed 29 --print 1000 --tree-print 1000 --heated 1"
 $B run examples/sim_tipdate_pieces.txt --prefix "$T/pa" $F --gens 40000 --burnin 5000 >/dev/null 2>&1

@@ -2330,15 +2330,7 @@ void Chain::run() {
         tuning = true;
         for (long b = 0; b < opt.burnin; b++) {
             double r = rng.u() * totalW; int mv = int(lower_bound(cum.begin(), cum.end(), r) - cum.begin()); if (mv >= N_MOVES) mv = N_MOVES - 1;
-            bool ok = false;
-            switch (mv) {
-                case M_NODE: ok = moveNode(); break; case M_COUPLED: ok = moveCoupled(); break; case M_FOSAGE: ok = moveFossilAge(); break;
-                case M_REGRAFT_L: ok = moveRegraft(true); break; case M_REGRAFT_G: ok = moveRegraft(false); break; case M_COLLEXP: ok = moveCollapseExpand(); break;
-                case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
-                case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
-                case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break; case M_MAUX: ok = moveMorphAux(); break; case M_MSIGNC: ok = moveMorphSigmaRates(); break;
-            }
+            bool ok = step(mv);
             att[mv]++; if (ok) acc[mv]++;
             tuneHit(mv, ok);
             if (opt.checkPerStep) validate();
@@ -2354,15 +2346,7 @@ void Chain::run() {
     for (long it = start + 1; it <= totalTarget; it++) {
         iter = it;
         double r = rng.u() * totalW; int mv = int(lower_bound(cum.begin(), cum.end(), r) - cum.begin()); if (mv >= N_MOVES) mv = N_MOVES - 1;
-        bool ok = false;
-        switch (mv) {
-            case M_NODE: ok = moveNode(); break; case M_COUPLED: ok = moveCoupled(); break; case M_FOSAGE: ok = moveFossilAge(); break;
-            case M_REGRAFT_L: ok = moveRegraft(true); break; case M_REGRAFT_G: ok = moveRegraft(false); break; case M_COLLEXP: ok = moveCollapseExpand(); break;
-            case M_ROOT: ok = moveRoot(false); break; case M_ROOTC: ok = moveRoot(true); break; case M_ORIGIN: ok = moveOrigin(); break;
-            case M_RATE: ok = moveRate(); break; case M_RATESCALE_JOINT: ok = moveJoint(); break; case M_RATESCALE_ALL: ok = moveVector(); break; case M_MEAN: ok = moveMean(); break; case M_SIGMA: ok = moveSigma(); break;
-            case M_LAMBDA: ok = moveFBDScale(0); break; case M_MU: ok = moveFBDScale(1); break; case M_PSI: ok = moveFBDScale(2); break; case M_UPDOWN: ok = moveUpDown(); break; case M_SHIFT: ok = moveShift(); break; case M_SHIFTD: ok = moveShiftData(); break; case M_RELOC: ok = moveRelocate(); break; case M_UNIT: ok = moveUnit(); break; case M_DIFFH: ok = moveDiffHyper(); break; case M_DIFFV: ok = moveDiffPath(); break; case M_TSCALE: ok = moveTimeScale(); break; case M_CSCALE: ok = moveCladeScale(); break;
-                case M_MRATE: ok = moveMorphRate(); break; case M_MMEAN: ok = moveMorphMean(); break; case M_MSIGMA: ok = moveMorphSigma(); break; case M_MJOINT: ok = moveMorphJoint(); break; case M_MALPHA: ok = moveMorphAlpha(); break; case M_FCLADE: ok = moveFossilClade(); break; case M_MAUX: ok = moveMorphAux(); break; case M_MSIGNC: ok = moveMorphSigmaRates(); break;
-        }
+        bool ok = step(mv);
         att[mv]++; if (ok) acc[mv]++;
         if (opt.checkPerStep || (opt.check && it % 1000 == 0)) validate();
         if (opt.printEvery > 0 && it % opt.printEvery == 0) writeLog(lf);
