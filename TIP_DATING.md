@@ -155,6 +155,9 @@ python3 scripts/ffbd_tipdate.py ... --cond root --root-prior uniform MIN MAX
 
 - `uniform MIN MAX` never lets the root leave the bounds. The `offsetexp` and `offsetlognormal` priors have no maximum: their long
   tail lets the root drift back.
+- `beta MIN MAX A B` (MIN + (MAX - MIN) x Beta(A, B)) also keeps the root inside the bounds, and makes ages near MAX unlikely
+  instead of flat. With A < B the peak is near MIN: `beta 94 113 2 4` peaks at 98.8 and puts 95% of its mass below 106.5, in
+  place of an offset lognormal whose tail runs past MAX. Under `uniform`, a root pulled back by the characters piles up against MAX.
 - Take MAX from outside evidence (the fossil record of the group and its relatives, or published dates), and choose it before looking
   at the tip-dated ages.
 - **Look at where the root ends up.** A root pressed against MAX means that the maximum, not the data, sets the deep ages. The
