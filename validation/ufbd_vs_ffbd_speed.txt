@@ -1,4 +1,4 @@
-Run times from the runs already done. UFBD on cluster nodes (OSCER), fFBD on one laptop core (Apple M3 Max); hardware differs.
+Run times. UFBD on cluster nodes (OSCER), fFBD on one laptop core (Apple M3 Max); hardware differs.
 
 Test 6b, 80 simulated data sets (DNA, Hessian from baseml)
   UFBD ucln (4 cores): n 80, median 46.4 min, mean 92.2, longest 19.1 h
@@ -14,12 +14,12 @@ Test 5 (5c/5g), simulated phylograms with a diagonal Hessian
 Published data sets (UFBD: 4 chains on 4 cores; fFBD: one chain of 2 billion proposals per core, test 4a runs)
   UFBD bears/gbm 773 s
   UFBD bears/ucln 613 s
-  UFBD cetaceans/gbm running gen 3450000  max R-hat 1.7504 (exch2_3)  min bulk-ESS 6 (exch2_3)  min tail-ESS 8 (exch14_3)
-  UFBD cetaceans/ucln running gen 6300000  max R-hat 1.8249 (exch2_0)  min bulk-ESS 6 (exch2_0)  min tail-ESS 11 (exch14_3)
-  UFBD vipers_codon/gbm running gen 2500000  max R-hat 1.0903 (exch2_3)  min bulk-ESS 57 (exch2_3)  min tail-ESS 30 (exch2_3)
-  UFBD vipers_codon/ucln running gen 3700000  max R-hat 1.0386 (exch8_1)  min bulk-ESS 74 (exch8_1)  min tail-ESS 48 (exch9_1)
-  UFBD vipers/gbm running gen 2550000  max R-hat 1.0429 (x97)  min bulk-ESS 106 (x97)  min tail-ESS 286 (x97)
+  UFBD cetaceans/gbm not finished at 47.5 h (gen 4160000, max R-hat 1.761, min bulk-ESS 6)
+  UFBD cetaceans/ucln not finished at 47.5 h (gen 7580000, max R-hat 1.817, min bulk-ESS 6)
+  UFBD vipers_codon/gbm not finished at 47.5 h (gen 2970000, max R-hat 1.053, min bulk-ESS 77)
+  UFBD vipers_codon/ucln not finished at 47.5 h (gen 4450000, max R-hat 1.101, min bulk-ESS 26)
+  UFBD vipers/gbm not finished at 47.5 h (gen 3140000, max R-hat 1.020, min bulk-ESS 254)
   UFBD vipers/ucln 48720 s
   fFBD bears, vipers, vipers 13 partitions, cetaceans: 282 to 370 s per chain of 2 billion proposals (exponential clock)
 
-Large tree (1,153 living species, 599 fossils): UFBD ucln did not converge in about 4 days (max R-hat 1.13, min bulk ESS 26 at 9.8 million generations; second resume running); fFBD about 30 min per chain of 11 billion proposals on one laptop core, every node ESS > 1,000 (test 8a).
+Large tree (1,153 living species, 599 fossils): UFBD ucln did not meet its stopping rule after 142.5 h, about 6 days (max R-hat 1.08, min ESS 54); fFBD about 30 min per chain of 11 billion proposals on one laptop core, every node ESS > 1,000 (test 8a).

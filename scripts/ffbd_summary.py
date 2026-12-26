@@ -8,8 +8,8 @@ HPD, by default; equal-tailed with --equal-tail).
 
 Outputs (PREFIX = --out):
   PREFIX.tre        NEXUS tree of living species, node heights = posterior medians, annotated
-                    with height_median, height_mean and height_95%_HPD. It opens in FigTree
-                    (Node Bars: height_95%_HPD) and in R with treeio::read.beast (ggtree geom_range).
+                    with height_median, height_mean and height_95%_HPD (height_95%_CI with --equal-tail).
+                    It opens in FigTree (Node Bars: height_95%_HPD) and in R with treeio::read.beast (ggtree geom_range).
   PREFIX_ages.tsv   one row per node: its living species, median, mean, 95% interval, width
   PREFIX.pdf/.png   the dated tree with a bar for each 95% interval (needs matplotlib; skip with --no-plot)
 
@@ -144,7 +144,7 @@ def main():
     def label(s):
         d = summ[s]
         return (f"[&height_median={d['median']:.6g},height_mean={d['mean']:.6g},"
-                f"height_95%_HPD={{{d['lo']:.6g},{d['hi']:.6g}}}]")
+                f"height_95%_{'CI' if a.equal_tail else 'HPD'}={{{d['lo']:.6g},{d['hi']:.6g}}}]")
     def nwk(s, parent_h=None):
         parts = [nwk(c, height[s]) for c in sorted(kids[s], key=lambda c: (-len(c), min(c)))]
         parts += [f"{sp}:{height[s]:.6g}" for sp in sorted(sp for sp, p in tip_parent.items() if p == s)]

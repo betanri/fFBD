@@ -302,7 +302,7 @@ it uses: those fossils are **placed** (fixed where the combined analysis put the
 Placement uncertainty is handled in three ways:
 
 1. **Weakly placed fossils are released.** `ffbd_tipdate.py --release-below S` takes every fossil whose position has
-   bootstrap support below S (default 70) out of the morphology block. It is then dated as in the standard mode: placed by
+   bootstrap support below S (default 0: no fossil is released) out of the morphology block. It is then dated as in the standard mode: placed by
    a clade constraint, the smallest clade around it whose support is at least S, and moved by TD-fFBD's fossil moves.
 2. **Fossils without characters** (for example the two bears with no characters in the tutorial) are dated as in the
    standard mode, with a clade constraint or none.
@@ -370,7 +370,9 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   for 144 of 147 fossils. RevBayes reaches an effective sample size of 200 for every clade age in 7 of the 10 sets (TD-fFBD: all
   10); on those 7 the medians are also 0.06 Ma apart, with the same most probable place for 95 of 98 fossils.
 - **Bears** (software check only: their only DNA is cytb, so their tree is not a genomic tree): the 7 clades of living bears are 0.20 Ma from RevBayes with the same fixed tree of
-  living species, at most 0.66 Ma.
+  living species, at most 0.66 Ma; the probability that each fossil sits where the combined tree puts it differs by 0.01 on average
+  (at most 0.05, 12 fossils with characters), and the probability that it is a sampled ancestor by 0.01 (at most 0.05, all 14)
+  (`validation/tipdate_bears_free_fossils.tsv`).
 - **Relaxed morphological clock with moving fossils.** With `--morph-clock igr` or `ln`, a node of the full tree that is not a
   branch of the morphology tree keeps a rate (so that a fossil move can make it a branch), drawn from the clock prior (Gibbs move
   `morph_aux_rates`, and redrawn in the moves of the clock mean and variance); `morph_sigma_rates` changes the variance and the
@@ -414,5 +416,5 @@ living tree, where some species have no characters, they hold it for 14 of 19 an
 could not be direct ancestors (a run in which they could not be sampled ancestors), the counts were 14 and 13 of 18. **With weak characters
 TD-fFBD can be too sure of a fossil's place.** RevBayes does the same: on the same 18 species in a reduced data set (30 living species), the
 probability of the true place is 0.62 in RevBayes and 0.63 in TD-fFBD, and their 95% sets hold it for 15 and 16 of the 18
-(Validation 10f). Still running: RevBayes from wrong starting places on 4 simulated sets. Tetraodontiformes against Troyer et al. (2022; test 10c): with their
+(Validation 10f). RevBayes from wrong starting places did not pass the stop rule within its run limit on 4 simulated sets. Tetraodontiformes against Troyer et al. (2022; test 10c): with their
 fossil constraints, crown 94 Ma against 104 Ma; intervals overlap for 87 of 88 clades, TD-fFBD younger for 84 (7.5 Ma on average).
