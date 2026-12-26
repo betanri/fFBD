@@ -1,9 +1,9 @@
 # Tip dating in fFBD (TD-fFBD): design note
 
-Status (22 December 2026): **validated; final reference numbers pending.** The exact morphology likelihood equals
+Status (26 December 2026): **validated.** The exact morphology likelihood equals
 RevBayes, the places of moving fossils match an exact calculation, and on 10 simulated data sets the ages and fossil places match
 full total-evidence FBD in RevBayes. Against RevBayes on the same inputs and against the truth over 10 conditions of rising
-difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation 10f; interim: most RevBayes runs are below the convergence target). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips).
+difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation 10f; the agreement is closest where RevBayes converged). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips).
 
 **What you give.** Unlike other tip-dating (total-evidence) programs, TD-fFBD does **not** take a total-evidence matrix. You give:
 
