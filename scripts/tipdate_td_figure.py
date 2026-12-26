@@ -98,23 +98,21 @@ if PA:
         a.set_ylim(-.6, len(PARTS) - .4); a.set_yticks(yp); a.set_title(title); a.set_xlabel(xl); a.set_xlim(left=0); strip(a)
         a.set_yticklabels([lab for _, lab in PARTS] if a is aF else [])
         for yy in yp[:-1]: a.axhline(yy - .5, color=LINE, lw=.4, zorder=0)
-    aF.legend(handles=[Line2D([], [], marker='o', ls='', ms=4.5, color=MUTE, label='RevBayes passed'), Line2D([], [], marker='o', ls='', ms=4.5, mfc='white', mec=MUTE, label='RevBayes settling')],
+    aF.legend(handles=[Line2D([], [], marker='o', ls='', ms=4.5, color=MUTE, label='RevBayes passed'), Line2D([], [], marker='o', ls='', ms=4.5, mfc='white', mec=MUTE, label='RevBayes not passed')],
                frameon=False, loc='upper right', fontsize=6.5, handletextpad=.2, borderaxespad=0)
     tag(aF, 'F')
 else: pending(aF, 'F', 'Each part of the data'); pending(aF2, None, '')
 
-# G: sparse sets against the truth (TD-fFBD every set; RevBayes only where it passed its stop rule)
+# G: sparse sets against the truth (small: each set; large: mean; hollow: RevBayes has not passed its stop rule)
 if SP:
     for a, kf, kr, title, xl, lim, ref in ((aG, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Sparse sets: ages vs truth', '95% intervals holding the true age', (.8, 1), .95),
                                           (aG2, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Sparse sets: places vs truth', 'Probability of the true place', (0, 1), None)):
         if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
         xf = np.array([f(r[kf]) for r in SP]); a.scatter(xf, np.zeros(len(xf)) + .12, s=9, color=TD, alpha=.45, lw=0, zorder=2, clip_on=False)
         a.scatter([xf.mean()], [.12], s=26, color=TD, zorder=3, lw=.4, edgecolor='white', clip_on=False)
-        R = [r for r in SP if r['revbayes_passed'] == '1' and r[kr]]
-        if R:
-            xr = np.array([f(r[kr]) for r in R]); a.scatter(xr, np.zeros(len(xr)) - .12, s=9, color=RB, marker='D', alpha=.45, lw=0, zorder=2)
-            a.scatter([xr.mean()], [-.12], s=22, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white')
-        else: a.text(lim[0] + .02 * (lim[1] - lim[0]), -.12, 'RevBayes settling', va='center', fontsize=6, color=MUTE)
+        R = [r for r in SP if r[kr]]; xr = np.array([f(r[kr]) for r in R])
+        for r, x in zip(R, xr): ok = r['revbayes_passed'] == '1'; a.scatter([x], [-.12], s=9, color=RB if ok else 'white', edgecolor=RB, marker='D', alpha=.7, lw=.6, zorder=2, clip_on=False)
+        a.scatter([xr.mean()], [-.12], s=22, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white', clip_on=False)
         a.set_xlim(*lim); a.set_ylim(-.35, .35); a.set_yticks([]); a.set_title(title); a.set_xlabel(xl); strip(a)
     aG.set_xticks([.8, .85, .9, .95, 1]); aG.xaxis.set_major_formatter(mt.PercentFormatter(1, decimals=0)); tag(aG, 'G')
 else: pending(aG, 'G', 'Sparse sets'); pending(aG2, None, '')
