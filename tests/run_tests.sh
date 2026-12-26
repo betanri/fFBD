@@ -123,6 +123,17 @@ $B run examples/sim_tipdate_pieces.txt --prefix "$T/pa" $F --gens 40000 --burnin
 $B run examples/sim_tipdate_pieces.txt --prefix "$T/pb" $F --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
 $B run examples/sim_tipdate_pieces.txt --prefix "$T/pb" $F --gens 40000 --resume >/dev/null 2>&1
 if [ -s "$T/pa.log" ] && cmp -s "$T/pa.log" "$T/pb.log" && cmp -s "$T/pa.trees" "$T/pb.trees"; then echo "ok    tip dating  DNA rate per piece, resume"; else echo "FAIL  tip dating  DNA rate per piece, resume"; fail=1; fi
+# morphological rate that changes through time (--morph-time): cache check after every proposal, the move is accepted, resume gives the same output
+E=examples/sim_tipdate_early_burst.txt
+for mt in trend shift; do
+  out=$($B run $E --prefix "$T/mt" --clock exp --morph-clock ln --morph-time $mt --seed 37 --gens 10000 --burnin 2000 --heated 2 --heat-on all --swap-every 100 --check-every-step 2>&1)
+  if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL" || [ "$(echo "$out" | awk '$1 == "morph_time" && $3 > 0' | wc -l)" -ne 1 ]; then echo "FAIL  tip dating  --morph-time $mt"; fail=1; else echo "ok    tip dating  --morph-time $mt"; fi
+done
+F="--clock exp --morph-clock ln --morph-time shift --seed 41 --print 1000 --tree-print 1000 --heated 1"
+$B run $E --prefix "$T/ma" $F --gens 40000 --burnin 5000 >/dev/null 2>&1
+$B run $E --prefix "$T/mb" $F --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
+$B run $E --prefix "$T/mb" $F --gens 40000 --resume >/dev/null 2>&1
+if [ -s "$T/ma.log" ] && head -1 "$T/ma.log" | grep -q morph_time_shift && cmp -s "$T/ma.log" "$T/mb.log" && cmp -s "$T/ma.trees" "$T/mb.trees"; then echo "ok    tip dating  --morph-time, resume"; else echo "FAIL  tip dating  --morph-time, resume"; fail=1; fi
 if command -v python3 >/dev/null 2>&1; then
   $B run examples/bears_input.txt --prefix "$T/sum" --clock igr --seed 5 --gens 2000000 --tree-print 20000 --burnin 100000 >/dev/null 2>&1
   out=$(python3 scripts/ffbd_summary.py "$T/sum.trees" --out "$T/sum" --no-plot 2>&1)
