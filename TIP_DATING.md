@@ -22,6 +22,7 @@ species' topology.
 
 - [The default: fossils move on the fixed genomic tree](#the-default-fossils-move-on-the-fixed-genomic-tree)
 - [How to run it](#how-to-run-it)
+    - [Choose the clocks by fit](#choose-the-clocks-by-fit)
     - [Why heated chains](#why-heated-chains)
     - [Deep root attraction: check the deep ages](#deep-root-attraction-check-the-deep-ages)
     - [Let the character rate change through time (`--morph-time`)](#let-the-character-rate-change-through-time---morph-time)
@@ -93,7 +94,8 @@ no shortcut for the fossils: their characters are read as in full total-evidence
    ./ffbd run input.txt --prefix runs/td_r1 --clock igr --morph-clock igr --seed 1 --log-fossils
    ```
 
-   `--clock` is the DNA clock and `--morph-clock` (strict, ln or igr) the morphology clock. The log has `morph_rate`,
+   `--clock` is the DNA clock and `--morph-clock` (strict, ln or igr) the morphology clock; the values above are an
+   example, so [choose both by fit](#choose-the-clocks-by-fit) first. The log has `morph_rate`,
    `morph_alpha` (gamma shape) and `lnL_morph`; `--log-fossils` adds each fossil's age and sampled-ancestor state; the tree
    file has each fossil's place. Each run uses **four heated copies of the chain by default** (`--heated 4 --hottest 0.5 --heat-on all`)
    on up to four processors, and logs the cold one, because a single chain can leave a fossil where it started
@@ -111,6 +113,30 @@ no shortcut for the fossils: their characters are read as in full total-evidence
 A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). The bears are a software check only: their only DNA
 is cytb, one mitochondrial gene (saturation; no nuclear DNA), so their tree of living species is not a genomic tree. For a reference run of full total-evidence FBD
 on the same folder, use `scripts/te_fbd.sh` (RevBayes 1.3.2), and compare the two with `scripts/compare_tipdate.py`.
+
+### Choose the clocks by fit
+
+**Do not rely on the default `--morph-clock strict` without checking it.** A strict clock gives every branch the same
+morphological rate, and characters rarely evolve that evenly. The clock can move both the ages and the fossil places, so
+fit it on your own data before dating, as for the DNA clock
+([Choosing the clock](README.md#choosing-the-clock)). Estimate the marginal likelihood of each choice by stepping-stone
+sampling and keep the highest:
+
+```
+for c in exp ln gam igr acln; do for m in strict ln igr; do for t in none shift trend; do for s in 1 2; do
+  ./ffbd run input.txt --prefix fit/${c}_${m}_${t}_$s --clock $c --morph-clock $m --morph-time $t --seed $s --heated 1 \
+      --burnin 20000000 --ss 64 --ss-burn 1000000 --ss-gens 10000000 --ss-every 5000
+done; done; done; done
+```
+
+Each run writes `PREFIX.ml.tsv`; compare the column `stepping_stone`. Here `--ss` puts its powers on the DNA terms and the
+characters together, so the DNA clock, the character clock and the change of the character rate through time
+([`--morph-time`](#let-the-character-rate-change-through-time---morph-time)) are compared on the same scale. `--morph-time`
+needs `--cond root`; leave it out otherwise. The runs are independent, so they can all run at the same time.
+
+- Run two seeds of each. A difference is only meaningful when it is clearly larger than the difference between seeds.
+- When two choices are within about 3 log units, date with both and report both, ages and fossil places.
+- With few characters or few living species scored, the fit may not separate the clocks. Then compare the dates under each.
 
 ### Why heated chains
 
@@ -247,7 +273,7 @@ fossil has ancient DNA, as two of the bears do).
 ### 2. Separate clocks for morphology and DNA
 
 Each block has its own clock. The DNA block keeps the five clocks of the standard mode (`--clock`). The morphology block
-has its own clock (`--morph-clock strict|ln|igr`, default `strict`, as in the RevBayes total-evidence tutorial), with
+has its own clock (`--morph-clock strict|ln|igr`, default `strict`, as in the RevBayes total-evidence tutorial; [choose it by fit](#choose-the-clocks-by-fit)), with
 its own mean rate (prior Exponential(1), as the tutorial's morphological clock) and, for `ln` and `igr`, its own
 variance. The two clocks share nothing but the dates.
 
