@@ -79,6 +79,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [10d. The same matrix, reduced, against RevBayes](#10d-the-same-matrix-reduced-against-revbayes)
     - [10e. Acanthuriformes: published data on a DNA-only tree, against the published MrBayes analysis](#10e-acanthuriformes-published-data-on-a-dna-only-tree-against-the-published-mrbayes-analysis)
     - [10f. TD-fFBD against RevBayes on the same inputs: ages and fossil places (December 2026)](#10f-td-ffbd-against-revbayes-on-the-same-inputs-ages-and-fossil-places-december-2026)
+    - [10g. Deep root attraction: a character rate that changes through time](#10g-deep-root-attraction-a-character-rate-that-changes-through-time)
     - [Test 10 in one figure](#test-10-in-one-figure)
     - [Limits of test 10](#limits-of-test-10)
 
@@ -133,6 +134,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 10d | The same matrix, reduced, against RevBayes total-evidence FBD | DNA + morphology | Same best place for 34 of 37 fossils; ages 1.20 Ma apart (tied fossil ages; repeated in 10f) |
 | | 10e | Acanthuriformes (Santaquiteria et al. 2026) against the published MrBayes analysis | Published DNA + morphology | 26 of 32 fossils in MrBayes's place; intervals overlap for 76 of 80 clades on the DNA-only tree |
 | | 10f | TD-fFBD against RevBayes on the same inputs, ages and fossil places, rising difficulty | Simulated and published | Interim: same best place for 99% of 216 fossils; equal accuracy against the truth |
+| | 10g | Deep root attraction: early burst of character change, one mean rate against `--morph-time`, 12 trees x 4 rate histories | Simulated DNA + morphology | Mean absolute root error 15-21% with one mean rate, 6-7% with one shift; true fossil place 0.77-0.80 and 0.79-0.80 |
 
 ## 1. Right probabilities
 
@@ -1631,6 +1633,66 @@ the true fossil place. F: each part of the data (step 1): TD-fFBD minus RevBayes
 hollow where RevBayes has not yet passed the stop rule in every set (`validation/td_parts.tsv`). G: sparse sets against the truth
 (10 simulated sets, lognormal morphological clock, characters for a quarter of the living species): share of 95% age intervals that
 hold the true age, and probability of the true fossil place, each set and the mean (`validation/td_sparse.tsv`).
+
+### 10g. Deep root attraction: a character rate that changes through time
+
+**Question.** When the characters changed faster early in the history of a group, does TD-fFBD make the root too old, and does a character
+rate that changes through time (`--morph-time`, [TIP_DATING.md](TIP_DATING.md#let-the-character-rate-change-through-time---morph-time)) put it right without moving the fossils?
+
+**Data.** 12 simulated trees (30-60 living species, 13-27 fossils, root 68-98 Ma; 6,000 bp, 150 characters, lognormal morphological clock;
+`scripts/sim_te.py --early`, `--early-frac`, `--early-trend`). On each tree, the same DNA, fossils and constraints, and four histories of the mean character rate:
+constant; 5 or 15 times faster during the first 30% of the history; or falling steadily from 15 times today's rate at the root. Root prior: offset
+lognormal, minimum at the oldest fossil, 95% of it below 1.2 x the true root. Fossils move inside a clade one level above their true place.
+Two chains of 5e8 proposals (four heated copies), 25% burn-in.
+
+**Root age and fossil places** (12 trees per cell; mean error, mean absolute error, and trees with the true root inside the 95% interval):
+
+| Character rate | One mean rate (default) | Trend | Shift |
+|---|---|---|---|
+| Constant | -3%, 5%, 12 of 12 | -4%, 5%, 11 of 12 | -5%, 6%, 11 of 12 |
+| Early burst, 5 times | +10%, 15%, 10 of 12 | +0%, 8%, 11 of 12 | -5%, 6%, 10 of 12 |
+| Early burst, 15 times | +18%, 21%, 9 of 12 | +5%, 10%, 10 of 12 | -6%, 6%, 11 of 12 |
+| Steady slowdown from 15 times | +14%, 16%, 8 of 12 | -4%, 7%, 11 of 12 | -2%, 7%, 11 of 12 |
+
+| Probability of the true fossil place | One mean rate | Trend | Shift |
+|---|---|---|---|
+| Constant | 0.82 | 0.82 | 0.82 |
+| Early burst, 5 times | 0.80 | 0.80 | 0.80 |
+| Early burst, 15 times | 0.78 | 0.79 | 0.80 |
+| Steady slowdown from 15 times | 0.77 | 0.80 | 0.79 |
+
+![Root age and fossil places with a character rate that changes through time](validation/td_rate_through_time.png)
+
+*Each point is one tree, bars are means* (`validation/td_rate_through_time.tsv`, `scripts/tipdate_rate_time_figure.py`).
+
+- **With one mean rate, an early burst makes the root too old**, and the fossils stay in their places: a good fossil placement does not show that the deep
+  ages are right.
+- **With a shift, the root error falls to about the level of the data with a constant rate.** The other deep clades (older than half the root age) are inside their 95% intervals 88-93% of the time
+  with a shift and 86-92% with one mean rate; the younger clades 94% and 91-93%.
+- **The change itself is recovered.** With a shift, the true log ratio of the rates is inside the 95% interval in all 24 sets with a burst, and the interval lies above 0 in all 36 sets where the rate changed
+  and in none of the 12 where it did not.
+- **A trend is the second choice.** It is good when the change is steady, but after a 15-fold burst it covers only 73% of the deep clades.
+- **A shift makes the root slightly too young** (2-6% on average). Most of it comes from two trees whose oldest fossil is only 62-64% as old as the root: there the root goes back towards its
+  prior and comes out 16-31% too young. Without the worst of them the mean error is 0 to -3%.
+
+**A maximum root age is not a cure.** 15-fold burst, one mean rate, other root priors:
+
+| Root prior | Mean root error | True root in the 95% interval | Probability of the true fossil place |
+|---|---|---|---|
+| Uniform, maximum 1.2 x the true root | +12% | 4 of 12 | 0.78 |
+| Uniform, maximum 1.5 x | +29% | 2 of 12 | 0.79 |
+| Uniform, maximum 2 x | +38% | 4 of 12 | 0.79 |
+| Beta, maximum 1.5 x, peak at the true root | +12% | 6 of 12 | 0.78 |
+| Beta, peak at the oldest fossil | +4% | 9 of 12 | 0.78 |
+| Beta, peak at 1.25 x the true root | +26% | 2 of 12 | 0.79 |
+
+**Code checks (passed).** Every cached value is recomputed after each proposal (trend and shift; strict, lognormal and independent-rate clocks; heated chains). Branch lengths equal numerical
+integration (largest relative difference 3e-5). Without data the log ratio follows Normal(0, 1.5) and the shift time Uniform(0, 1), and the root keeps its prior. A resumed run
+gives the same output.
+
+**Limits.** The bursts were simulated with the model that `shift` fits, so these are favourable conditions; the steady slowdown is the only test of `shift` under another history. Other causes
+of deep root attraction were not simulated. Of the 48 pairs of chains per model, 11 (one mean rate), 8 (trend) and 7 (shift) have an effective sample size below 200 for
+some clade age; leaving them out changes the mean root errors by about 3 points at most, with the same conclusions.
 
 ### Test 10 in one figure
 
