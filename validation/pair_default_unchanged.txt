@@ -1,0 +1,22 @@
+Default runs unchanged by --pair-move (off by default): scripts/default_unchanged.sh, fFBD main (f89065e) against this build without the flag, 26 Dec 2026.
+same      examples/example_input.txt --clock exp --seed 11 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_input.txt --clock ln --seed 12 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_input.txt --clock gam --seed 13 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_input.txt --clock igr --seed 14 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_input.txt --clock acln --seed 15 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_crown_stem.txt --clock gam --seed 3 --gens 300000 --print 1000 --burnin 20000
+same      examples/bears_daughter_stem.txt --clock acln --seed 3 --gens 300000 --print 1000 --burnin 20000
+same      examples/bears_input.txt --clock ln --seed 4 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_fossil_clade.txt --clock igr --seed 5 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_input.txt --mode control --seed 6 --gens 300000 --print 1000 --burnin 20000
+same      examples/example_input.txt --clock gam --seed 7 --gens 300000 --print 1000 --burnin 20000 --no-data
+same      examples/example_input.txt --clock gam --seed 7 --gens 300000 --print 1000 --burnin 20000 --fix-fbd
+same      examples/example_input.txt --clock gam --seed 8 --gens 200000 --burnin 5000 --rate-shifts free:2 --shift-window 1,16
+same      examples/example_input.txt --clock acln --seed 9 --gens 200000 --burnin 5000 --rate-shifts grid:4 --shift-window 0,16 --rate-diffusion lambda,mu
+same      examples/example_input.txt --clock gam --seed 10 --gens 100000 --burnin 5000 --rate-shifts free:1 --shift-window 1,16 --heated 3 --heat-on all --swap-every 100
+same      examples/example_input.txt --clock gam --seed 3 --burnin 20000 --ss 4 --ss-burn 2000 --ss-gens 10000 --ss-every 100
+same      examples/bears_tipdate_input.txt --clock igr --morph-clock ln --seed 5 --gens 100000 --print 1000 --burnin 10000
+same      examples/bears_tipdate_free.txt --clock igr --morph-clock ln --seed 5 --gens 100000 --print 1000 --burnin 10000 --heated 1
+same      examples/bears_tipdate_free.txt --clock exp --morph-clock strict --seed 6 --gens 100000 --print 1000 --burnin 10000 --heated 3 --heat-on all --hottest 0.3
+same      checkpoint and resume (log and checkpoint file)
+default output unchanged in every case

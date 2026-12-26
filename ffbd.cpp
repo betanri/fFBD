@@ -197,6 +197,7 @@ struct Options {
     string evalShifts = "";                                                        // test option: print lnFBD for each line of shift times in a file ("-" = stdin)
     int heated = 0, threads = 0; double hottest = -1; string heatOn = ""; long swapEvery = -1; // Metropolis-coupled MCMC (--heated K); 0, -1, "": not given (heatedDefaults)
     bool tsTree = false, tsClade = false;                                          // --timescale-move [tree|clade|both] (off by default)
+    bool pairMove = false;                                                         // --pair-move: node_pair_coupled (off by default)
     string dnaTerms = "auto";   // shape of each DNA term: auto (default: poisson in tip dating, normal otherwise), normal (Normal with the bootstrap error) or poisson (error grows with the length; TIP_DATING.md)
     int dnaPieces = -1;   // tip dating: one DNA rate per branch of the full tree, as RevBayes (-1 default: on with --clock exp and dna_tip_of; --dna-pieces 1, --no-dna-pieces 0)
     string morphClock = ""; double morphRatePrior = -1, morphHyperRate = -1;        // tip dating: --morph-clock strict|ln|igr, --morph-rate-prior R (mean rate ~ Exp(R)), --morph-hyper-rate
@@ -2067,7 +2068,7 @@ void Chain::setupMoves() {
     double ni = N - 1, nf = mF, ne = (double)extNode.size();
     weights[M_NODE] = ni;
     if (hasClock) weights[M_COUPLED] = ne;
-    if (hasClock && ne > 2) weights[M_PAIR] = ne / 2;   // node_pair_coupled
+    if (opt.pairMove && hasClock && ne > 2) weights[M_PAIR] = ne / 2;   // node_pair_coupled, off by default (--pair-move)
     weights[M_FOSAGE] = nf;
     weights[M_REGRAFT_L] = nf;
     weights[M_REGRAFT_G] = 2.0 * nf;
@@ -2746,6 +2747,7 @@ static void usage() {
             "       heated chains: --heated K [--hottest 0.3] [--heat-on fbd|all] [--swap-every 1000] [--threads T]   Metropolis-coupled MCMC; the cold chain is logged\n"
             "                      tip dating with moving fossils: on by default (--heated 4 --hottest 0.5 --heat-on all); --heated 1 for a single chain\n"
             "       [--timescale-move [tree|clade|both]]   off by default; adds moves that rescale time (all node ages x c, rates / c); for trees with few, wide calibrations (default both)\n"
+            "       [--pair-move]   off by default; adds a move that scales a node and its parent together (rates keep rate x time); for nodes joined by a very short branch\n"
             "       tip dating (input with tip_dating 1, from scripts/ffbd_tipdate.py; TIP_DATING.md): [--morph-clock strict|ln|igr] [--morph-rate-prior R] [--morph-hyper-rate R]   morphological clock (default strict), mean rate ~ Exp(R) (default 1)\n"
             "       [--morph-time none|trend|shift] [--morph-time-sd S]   the morphological rate changes through time: a steady trend from the root to the present, or one shift; log(rate at the root / rate today) ~ Normal(0, S) (default none; S 1.5)\n"
             "                      [--dna-terms auto|normal|poisson] [--dna-pieces|--no-dna-pieces] [--log-fossils]   DNA terms (auto: poisson in tip dating, normal otherwise); one DNA rate per piece of a living branch split by fossils, or per branch; log each fossil's age and sampled-ancestor state\n";
@@ -2795,6 +2797,7 @@ int main(int argc, char **argv) {
         else if (a == "--heated") { o.heated = stoi(val()); if (o.heated < 1) die("--heated must be 1 or more"); } else if (a == "--hottest") { o.hottest = stod(val()); if (!(o.hottest > 0 && o.hottest < 1)) die("--hottest must be between 0 and 1"); } else if (a == "--heat-on") o.heatOn = val();
         else if (a == "--swap-every") { o.swapEvery = stol(val()); if (o.swapEvery <= 0) die("--swap-every must be positive"); } else if (a == "--threads") o.threads = stoi(val());
         else if (a == "--dna-terms") { o.dnaTerms = val(); if (o.dnaTerms != "auto" && o.dnaTerms != "normal" && o.dnaTerms != "poisson") die("--dna-terms must be auto, normal or poisson"); } else if (a == "--morph-clock") o.morphClock = val(); else if (a == "--morph-time") o.morphTime = val(); else if (a == "--morph-time-sd") o.morphTimeSd = stod(val()); else if (a == "--morph-rate-prior") o.morphRatePrior = stod(val()); else if (a == "--morph-hyper-rate") o.morphHyperRate = stod(val());
+        else if (a == "--pair-move") o.pairMove = true;
         else if (a == "--timescale-move") { string w = (i + 1 < argc && argv[i + 1][0] != '-') ? string(argv[++i]) : string("both");
             if (w == "tree") o.tsTree = true; else if (w == "clade") o.tsClade = true; else if (w == "both") o.tsTree = o.tsClade = true; else die("--timescale-move: tree, clade or both"); }
         else usage();

@@ -1,0 +1,24 @@
+Test 2g. Node-pair move (--pair-move), 26 Dec 2026.
+A. Same posterior with and without the move: examples/sim_tipdate_pieces.txt (tip dating, moving fossils, 4 heated copies),
+   --clock gam, 4 chains x 2e7 proposals each way, with data and with --no-data (no tuning burn-in, so the move kept its start width 0.2); first 10% of samples dropped. Node ages from scripts/ffbd_summary.py on the 4 chains.
+   with data: 23 nodes; |median on - off| / 95% HPD width: largest 0.015, mean 0.005; lower bound largest 0.055; upper bound largest 0.071
+     root_age_tree: on: mean 35.7756, 95% 31.4312-42.6634; off: mean 35.7662, 95% 31.4312-42.4142
+     speciation_rate: on: mean 0.1764, 95% 0.1043-0.2790; off: mean 0.1759, 95% 0.1040-0.2807
+     extinction_rate: on: mean 0.1141, 95% 0.0349-0.2286; off: mean 0.1136, 95% 0.0356-0.2294
+     psi: on: mean 0.0433, 95% 0.0208-0.0765; off: mean 0.0432, 95% 0.0210-0.0759
+   no data: 23 nodes; |median on - off| / 95% HPD width: largest 0.024, mean 0.007; lower bound largest 0.042; upper bound largest 0.049
+     root_age_tree: on: mean 34.0385, 95% 31.4311-45.6540; off: mean 34.2737, 95% 31.4311-46.4311
+     speciation_rate: on: mean 0.1177, 95% 0.0556-0.2264; off: mean 0.1186, 95% 0.0554-0.2312
+     extinction_rate: on: mean 0.0348, 95% 0.0007-0.1351; off: mean 0.0366, 95% 0.0007-0.1412
+     psi: on: mean 0.0573, 95% 0.0265-0.1071; off: mean 0.0569, 95% 0.0256-0.1064
+B. The same data with one internal branch (term 25, branch 5) set to 2e-6 substitutions per site; 4 chains x 2e7 each way, burn-in 2e6.
+   Ages of the two nodes at the ends of that branch (mrca L05,L07 and mrca L05,L22), their gap and the root: ESS per chain and chain medians.
+   move off lower node ESS 673 675 713 578; medians 1.560 1.566 1.591 1.596
+   move off upper node ESS 710 671 464 594; medians 1.849 1.869 1.883 1.872
+   move off gap        ESS 840 798 901 829; medians 0.181 0.165 0.183 0.175
+   move off root       ESS 406 745 623 647; medians 35.306 35.313 35.495 35.416
+   move on  lower node ESS 901 901 901 686; medians 1.628 1.581 1.587 1.592
+   move on  upper node ESS 665 736 690 599; medians 1.896 1.846 1.854 1.840
+   move on  gap        ESS 704 723 883 732; medians 0.176 0.166 0.166 0.178
+   move on  root       ESS 795 691 870 749; medians 35.364 35.103 35.517 35.497
+   The posterior gap is about 0.17 Ma here, so the pair is not tied tightly and both samplers mix well; the medians agree.
