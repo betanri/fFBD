@@ -19,6 +19,9 @@ ap.add_argument("--nliv", type=int, nargs=2, default=[15, 40]); ap.add_argument(
 ap.add_argument("--bp", type=int, default=1500); ap.add_argument("--nchar", type=int, default=80)
 ap.add_argument("--dna-rate", type=float, default=0.01); ap.add_argument("--morph-rate", type=float, default=0.05)
 ap.add_argument("--morph-sigma", type=float, default=0.0, help="sd of the log morphological rate of a branch (0: strict clock)")
+ap.add_argument("--early", type=float, default=1.0, help="morphological rate is multiplied by this factor in the first part of the group's history (1: constant)")
+ap.add_argument("--early-frac", type=float, default=0.3, help="length of that first part, as a share of the root age")
+ap.add_argument("--early-trend", action="store_true", help="the factor falls steadily (exponentially in time) from --early at the root to 1 today, in place of one early period")
 ap.add_argument("--iqtree", default="iqtree3")
 a = ap.parse_args()
 R = random.Random(a.seed)
@@ -80,6 +83,15 @@ setrates(root)
 def setmrates(n):
     for c in n.ch: c.mrate = math.exp(a.morph_sigma * R.gauss(0.0, 1.0) - 0.5 * a.morph_sigma ** 2) if a.morph_sigma > 0 else 1.0; setmrates(c)
 setmrates(root)
+def early(n):   # fast early change: average multiplier of each branch over its duration (drawn from no random numbers: same tree, DNA and clock for every factor)
+    end = root.t + a.early_frac * (T - root.t)
+    for c in n.ch:
+        L = c.t - n.t
+        if a.early_trend:   # mean of F^u over the branch, u = age / root age
+            k = math.log(a.early); H = T - root.t; u1, u0 = (T - n.t) / H, (T - c.t) / H; c.mrate *= math.exp(k * u0) if L <= 0 else (math.exp(k * u1) - math.exp(k * u0)) / (k * (u1 - u0))
+        else: f = 1.0 if L <= 0 else max(0.0, min(c.t, end) - n.t) / L; c.mrate *= 1 + (a.early - 1) * f
+        early(c)
+if a.early != 1: early(root)
 
 def nwk(n, par_t, mode):
     """mode time: branch = time; dna: rate*time; morph: morph_rate*time"""
@@ -111,7 +123,7 @@ open(O / "true_morph.nwk", "w").write(nwk_root(root, "morph") + "\n")
 pr = sorted([R.expovariate(1) for _ in range(3)]); s = sum(pr); pr = [3 * x / s for x in pr]
 pr = [pr[1], pr[0], pr[2]]
 nc = a.bp // 3; cols = []
-params = [f"origin\t{T}", f"lambda\t{a.lam}", f"mu\t{a.mu}", f"psi\t{a.psi}", f"dna_rate\t{a.dna_rate}", f"morph_rate\t{a.morph_rate}", f"morph_sigma\t{a.morph_sigma}",
+params = [f"origin\t{T}", f"lambda\t{a.lam}", f"mu\t{a.mu}", f"psi\t{a.psi}", f"dna_rate\t{a.dna_rate}", f"morph_rate\t{a.morph_rate}", f"morph_sigma\t{a.morph_sigma}", f"early\t{a.early}", f"early_frac\t{a.early_frac}",
           f"n_living\t{len(liv)}", f"n_fossils\t{len(fos)}", f"root_age\t{age(root):.6f}",
           "n_sampled_ancestors\t"]   # filled in below, once the sampled ancestors are known
 seqs = {}
@@ -165,7 +177,7 @@ def pp(n):
     for c in n.ch: par[id(c)] = n; pp(c)
 pp(root)
 sa = [x.name for x in fos if id(x) in par and par[id(x)].t == x.t]
-params[10] = f"n_sampled_ancestors\t{len(sa)}"   # params[9] is root_age
+params[12] = f"n_sampled_ancestors\t{len(sa)}"   # params[9] is root_age
 params.append("sampled_ancestors\t" + ",".join(sorted(sa)))
 with open(O / "taxa.tsv", "w") as f:
     f.write("taxon\tmin_age\tmax_age\n")

@@ -24,6 +24,7 @@ species' topology.
 - [How to run it](#how-to-run-it)
     - [Why heated chains](#why-heated-chains)
     - [Deep root attraction: check the deep ages](#deep-root-attraction-check-the-deep-ages)
+    - [Let the character rate change through time (`--morph-time`)](#let-the-character-rate-change-through-time---morph-time)
 - [The exact morphology likelihood](#the-exact-morphology-likelihood)
 - [Option: placed fossils, for run-time bottlenecks](#option-placed-fossils-for-run-time-bottlenecks)
     - [1. One phylogram per kind of data, each on its own taxa](#1-one-phylogram-per-kind-of-data-each-on-its-own-taxa)
@@ -147,17 +148,55 @@ morphology and the molecules under the Mk model. TD-fFBD uses the Mk model too, 
 3. Run both inputs with `--no-data` and compare the root ages. If they agree, the priors are the same and the characters are what
    pulls the root back.
 
-**If you find it, treat the deep tip-dated ages with caution.**
+**If you find it:**
 
-- Report the node-dated ages next to the tip-dated ones.
+- Let the character rate change through time (`--morph-time shift`, [next section](#let-the-character-rate-change-through-time---morph-time)). It deals directly with
+  one cause: characters that changed faster early in the history of the group.
+- Report the ages and the fossil places with and without it, and the node-dated ages next to them. Treat the deep ages with caution.
 - Repeat the tip dating under another reasonable root prior, and report how much the deep ages change.
 - Check the characters and the constraints of the oldest stem fossils, which sit on the deepest branches.
 - A maximum age for the root is not a cure. It does not remove what pulls the root back, and a uniform prior with a loose maximum
-  gives very old roots as much weight as young ones.
+  gives very old roots as much weight as young ones (VALIDATION.md, 10g).
 
 Ronquist et al. (2016) reduced the effect with priors on the FBD rates that make long gaps without fossils unlikely and,
 in part, with a model of diversified sampling of the living species. fFBD has neither: its FBD rate priors are fixed, and it assumes that living
 species are sampled at random.
+
+### Let the character rate change through time (`--morph-time`)
+
+**Why.** The morphological clock lets each branch have its own rate, but around one mean rate for the whole history of the group. If
+characters changed faster early on, the deepest branches carry many changes, and a model with one mean rate reads them as time: the
+root moves back. This is one cause of deep root attraction, not the only one.
+
+**What it does.** The mean morphological rate changes through time, and TD-fFBD estimates how much from the characters and the fossil ages:
+
+```
+./ffbd run input.txt --prefix runs/td_r1 --clock exp --morph-clock ln --morph-time shift --seed 1 --log-fossils
+```
+
+- `--morph-time shift`: one change of rate, at a time estimated between the root and the present. **Use this one first**: in the simulations it
+  gave the best root ages and recovered the change of rate.
+- `--morph-time trend`: the rate rises or falls steadily (exponentially) from the root to the present.
+- `--morph-time none` (default): one mean rate.
+
+It needs root conditioning (`--cond root` in `ffbd_tipdate.py`). An example to try: `examples/sim_tipdate_early_burst.txt` (simulated: rate 15 times
+higher in the first 30% of the history, true root 68.15 Ma).
+
+**The model.** The rate of each branch is multiplied by g(u), where u = age / root age (1 at the root, 0 today) and g = 1 today: g = exp(k u) for a
+trend; g = exp(k) before the shift (u > x) and 1 after it for a shift. The expected length of a branch is its rate x the integral of g over the
+branch. k = log(rate at the root / rate today) ~ Normal(0, 1.5) (`--morph-time-sd`), so faster and slower early rates are equally likely
+beforehand; x ~ Uniform(0, 1). `morph_rate` is then the mean rate today.
+
+**How to read it.** `morph_time_log_ratio` in the log is k: its 95% interval holds 0 when the characters show no change of rate, and lies above
+0 when they changed faster early on (exp(k) times faster). `morph_time_shift` is x, the time of the shift as a share of the root age.
+
+**Limits.**
+
+- It corrects one cause. Unsuitable priors, or characters that mislead in other ways, can still move the root.
+- It needs fossils near the root. Without them a fast early rate and an old root are hard to tell apart, and the root goes back towards its
+  prior: in the two simulated trees whose oldest fossil is less than two thirds as old as the root, the root came out 16-31% too young.
+
+Tests, ages and fossil places: [VALIDATION.md, 10g](VALIDATION.md#10g-deep-root-attraction-a-character-rate-that-changes-through-time).
 
 ## The exact morphology likelihood
 
