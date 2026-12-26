@@ -366,7 +366,7 @@ Options go on the command line after `ffbd run INPUT`. A normal dating run needs
 | `--heated K` | Run K heated copies of the chain and log the cold one, for posteriors with several peaks (Heated chains, below). Tip dating with moving fossils uses 4 by default; `--heated 1` turns them off |
 | `--timescale-move` | Off by default. Adds two moves that stretch or shrink the time scale of the whole tree, or of one clade, with the rates changed the other way. Use it on trees with few, wide calibrations, where chains otherwise stay near their starting ages (Time-scale moves, below) |
 | `--pair-move` | Off by default. Adds a move that scales a node and its parent together, with rate x time kept on their branches. Use it when a few node ages mix slowly because a branch between two nodes is nearly zero (Node-pair move, below) |
-| `--morph-clock strict\|ln\|igr` | **Tip dating.** The clock of the morphological characters (default `strict`). The input comes from `scripts/ffbd_tipdate.py` ([Tip dating](TIP_DATING.md)) |
+| `--morph-clock strict\|ln\|igr` | **Tip dating.** The clock of the morphological characters (default `strict`). Do not rely on the default without checking it: fit the three clocks first ([how](TIP_DATING.md#choose-the-clocks-by-fit)). The input comes from `scripts/ffbd_tipdate.py` ([Tip dating](TIP_DATING.md)) |
 | `--morph-time none\|trend\|shift` | **Tip dating.** The mean morphological rate changes through time: a steady trend, or one shift at an estimated time (default `none`). Addresses deep root attraction caused by fast early change; needs `cond root` ([when to use it](TIP_DATING.md#let-the-character-rate-change-through-time---morph-time)) |
 | `--morph-time-sd S` | Prior of the change: log(rate at the root / rate today) ~ Normal(0, S) (default 1.5) |
 | `--dna-terms S` | Shape of each DNA term: `auto` (the default: `poisson` in tip dating, `normal` in node dating), `normal` (Normal with the bootstrap error) or `poisson` (log-likelihood a ln x - b x, peaked at the observed length; its error grows with the length, as in the exact likelihood). With short alignments the Normal terms pull the DNA clock rate down ([Tip dating](TIP_DATING.md); [Validation 10f](VALIDATION.md)) |
@@ -456,7 +456,7 @@ A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). T
 | `ffbd_tipdate.py --dna D --dna-parts P.nex --outgroup O` | The maximum-likelihood tree of the DNA alone (IQ-TREE), never a combined DNA + morphology tree |
 | `ffbd_tipdate.py --constraints C.tsv` | Clades (name, comma-separated taxa) that keep fossils inside them |
 | `ffbd_tipdate.py --fossils placed` | Placed-fossil option: fossils fixed where a combined DNA + morphology tree puts them; with `--morph-likelihood profile\|normal` the characters are not read during the run. Faster; use only when run time is the bottleneck, and check the placements first |
-| `ffbd run --morph-clock strict\|ln\|igr` | The clock of the morphological characters |
+| `ffbd run --morph-clock strict\|ln\|igr` | The clock of the morphological characters. [Choose it by fit](TIP_DATING.md#choose-the-clocks-by-fit); do not rely on the default `strict` without checking it |
 | `ffbd run --morph-time shift` | Lets the character rate change through time, against [deep root attraction](TIP_DATING.md#deep-root-attraction-check-the-deep-ages) |
 | `ffbd run --log-fossils` | Logs each fossil's age and whether it is a sampled ancestor |
 
