@@ -13,6 +13,7 @@
 #    fossils with characters moving (morph_free), time-scale moves, heated chains; resume from a checkpoint;
 #    one DNA rate per piece of a living branch split by fossils (examples/sim_tipdate_pieces.txt): cache check, every move of the rates accepted in single and heated chains, resume.
 # 10. The summary script (scripts/ffbd_summary.py) writes a summary tree with 95% intervals for the bears example.
+# 11. Node-pair move (--pair-move): cache check after every proposal, every clock (bears), tip dating with moving fossils, rate per piece, heated chains; the move is accepted; resume from a checkpoint.
 set -u
 B=./ffbd; T=$(mktemp -d); fail=0
 [ -x "$B" ] || { echo "build ffbd first (make)"; exit 1; }
@@ -134,6 +135,19 @@ $B run $E --prefix "$T/ma" $F --gens 40000 --burnin 5000 >/dev/null 2>&1
 $B run $E --prefix "$T/mb" $F --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
 $B run $E --prefix "$T/mb" $F --gens 40000 --resume >/dev/null 2>&1
 if [ -s "$T/ma.log" ] && head -1 "$T/ma.log" | grep -q morph_time_shift && cmp -s "$T/ma.log" "$T/mb.log" && cmp -s "$T/ma.trees" "$T/mb.trees"; then echo "ok    tip dating  --morph-time, resume"; else echo "FAIL  tip dating  --morph-time, resume"; fail=1; fi
+for c in exp ln gam igr acln; do
+  out=$($B run examples/bears_input.txt --prefix "$T/pm" --clock $c --seed 17 --gens 20000 --print 5000 --burnin 5000 --pair-move --check-every-step 2>&1)
+  if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL" || [ "$(echo "$out" | awk '$1 == "node_pair_coupled" && $3 > 0' | wc -l)" -ne 1 ]; then echo "FAIL  pair move  bears  clock $c"; fail=1; else echo "ok    pair move  bears  clock $c"; fi
+done
+for args in "examples/bears_tipdate_free.txt --clock gam --morph-clock ln" "examples/sim_tipdate_pieces.txt --clock acln" "examples/sim_tipdate_early_burst.txt --clock igr --morph-clock ln --morph-time shift" "examples/bears_input.txt --clock gam --heated 3 --heat-on all --swap-every 100"; do
+  out=$($B run $args --prefix "$T/pm2" --seed 19 --gens 10000 --print 5000 --burnin 2000 --pair-move --check-every-step 2>&1)
+  if echo "$out" | grep -q "ERROR" || ! echo "$out" | grep -q "FINAL"; then echo "FAIL  pair move  $args"; fail=1; else echo "ok    pair move  $args"; fi
+done
+P="examples/bears_input.txt --clock gam --seed 23 --print 1000 --tree-print 1000 --pair-move"
+$B run $P --prefix "$T/pa" --gens 40000 --burnin 5000 >/dev/null 2>&1
+$B run $P --prefix "$T/pb" --gens 20000 --burnin 5000 --checkpoint 20000 >/dev/null 2>&1
+$B run $P --prefix "$T/pb" --gens 40000 --resume >/dev/null 2>&1
+if [ -s "$T/pa.log" ] && cmp -s "$T/pa.log" "$T/pb.log" && cmp -s "$T/pa.trees" "$T/pb.trees"; then echo "ok    pair move  resume gives the same output"; else echo "FAIL  pair move  resume"; fail=1; fi
 if command -v python3 >/dev/null 2>&1; then
   $B run examples/bears_input.txt --prefix "$T/sum" --clock igr --seed 5 --gens 2000000 --tree-print 20000 --burnin 100000 >/dev/null 2>&1
   out=$(python3 scripts/ffbd_summary.py "$T/sum.trees" --out "$T/sum" --no-plot 2>&1)

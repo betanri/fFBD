@@ -25,6 +25,7 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
 - [Main options](#main-options)
     - [Heated chains](#heated-chains)
     - [Time-scale moves (few, wide calibrations)](#time-scale-moves-few-wide-calibrations)
+    - [Node-pair move (nodes joined by a very short branch)](#node-pair-move-nodes-joined-by-a-very-short-branch)
 - [Tip dating (TD-fFBD): fossils with morphological characters](#tip-dating-td-ffbd-fossils-with-morphological-characters)
 - [The model](#the-model)
     - [The clock model (rate changes across branches)](#the-clock-model-rate-changes-across-branches)
@@ -143,7 +144,7 @@ cd fFBD
 make
 ```
 
-To check the build, run `make test` (about a minute). It checks every clock on three examples with a full recomputation of the posterior after every proposal, and also runs stepping-stone, the bears example, estimated shift times, heated chains, clades of fossils, rate diffusion, time-scale moves, tip dating and the summary script, and reports `all tests passed`.
+To check the build, run `make test` (about a minute). It checks every clock on three examples with a full recomputation of the posterior after every proposal, and also runs stepping-stone, the bears example, estimated shift times, heated chains, clades of fossils, rate diffusion, time-scale moves, the node-pair move, tip dating and the summary script, and reports `all tests passed`.
 
 ## Quick start
 
@@ -364,6 +365,7 @@ Options go on the command line after `ffbd run INPUT`. A normal dating run needs
 | `--rate-diffusion lambda,mu` | Speciation and/or extinction change smoothly from one interval to the next, with a diffusion parameter estimated from the data (Rate diffusion through time, below) |
 | `--heated K` | Run K heated copies of the chain and log the cold one, for posteriors with several peaks (Heated chains, below). Tip dating with moving fossils uses 4 by default; `--heated 1` turns them off |
 | `--timescale-move` | Off by default. Adds two moves that stretch or shrink the time scale of the whole tree, or of one clade, with the rates changed the other way. Use it on trees with few, wide calibrations, where chains otherwise stay near their starting ages (Time-scale moves, below) |
+| `--pair-move` | Off by default. Adds a move that scales a node and its parent together, with rate x time kept on their branches. Use it when a few node ages mix slowly because a branch between two nodes is nearly zero (Node-pair move, below) |
 | `--morph-clock strict\|ln\|igr` | **Tip dating.** The clock of the morphological characters (default `strict`). The input comes from `scripts/ffbd_tipdate.py` ([Tip dating](TIP_DATING.md)) |
 | `--morph-time none\|trend\|shift` | **Tip dating.** The mean morphological rate changes through time: a steady trend, or one shift at an estimated time (default `none`). Addresses deep root attraction caused by fast early change; needs `cond root` ([when to use it](TIP_DATING.md#let-the-character-rate-change-through-time---morph-time)) |
 | `--morph-time-sd S` | Prior of the change: log(rate at the root / rate today) ~ Normal(0, S) (default 1.5) |
@@ -412,6 +414,17 @@ A proposal is rejected if it would cross a fossil age, a node bound or the root 
 - **Check.** Start two chains from trees with different root ages (for example near each end of the root prior) and check that they agree and that the root-age ESS is at least 200.
 - **Example.** On a simulated 150-species tree with 8 wide calibrations, chains without the option stayed at their start (root 30 or 85) for 2 billion proposals, with root ESS 7 to 40. With it, chains from both starts agreed and the root ESS was 623 to 642 (test 8f in [VALIDATION.md](VALIDATION.md)).
 - Validation: tests 2f (simulation-based calibration, exact check, default unchanged), 3c (MrBayes and RevBayes) and 8f in [VALIDATION.md](VALIDATION.md).
+
+### Node-pair move (nodes joined by a very short branch)
+
+**When to use it.** Use `--pair-move` when the ESS of one or two node ages stays low while the rest of the tree has converged, and the input tree joins those nodes by a branch of nearly zero length (for example 1e-6 substitutions per site). This happens most often among young nodes of large trees, in a near-polytomy that the tree-building program resolved with an almost zero branch.
+
+**Why it is needed.** The phylogram holds the number of substitutions on that branch near zero, so the two nodes must stay nearly the same age: one cannot move far from the other without a very low or very high rate on the short branch. Moves that change one node at a time therefore barely move the pair, and its age mixes slowly.
+
+**What it does.** `node_pair_coupled` picks a node v of the living-species tree and its parent p in that tree (not the root) and multiplies both ages by a factor c. The rate of every living-species branch at v or p is changed so that its rate x time stays the same, as in `node_slide_coupled`, so the phylogram terms do not change. Fossil attachment points between v and p keep their ages. The proposal is rejected if a node would fall below one of its children, leave a node bound, or reach the root. The move changes how the chain moves, not the model: without the flag, output is byte-identical to a build without the move.
+
+- **Cost.** One more move, about as cheap as `node_slide_coupled`.
+- **Validation:** test 2g in [VALIDATION.md](VALIDATION.md) (default unchanged, cache check after every proposal, same posterior with and without the move).
 
 ## Tip dating (TD-fFBD): fossils with morphological characters
 

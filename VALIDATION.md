@@ -28,6 +28,7 @@ This file holds the settings and numbers behind the [README Validation section](
     - [2d. Estimated shift times (passed)](#2d-estimated-shift-times-passed)
     - [2e. Heated chains (passed on a larger repeat)](#2e-heated-chains-passed-on-a-larger-repeat)
     - [2f. Time-scale moves (passed)](#2f-time-scale-moves-passed)
+    - [2g. Node-pair move (passed)](#2g-node-pair-move-passed)
 - [3. Independent program agrees](#3-independent-program-agrees)
     - [3a. fFBD, MrBayes and RevBayes on the same prior](#3a-ffbd-mrbayes-and-revbayes-on-the-same-prior)
     - [3b. fFBD and RevBayes with one age per fossil](#3b-ffbd-and-revbayes-with-one-age-per-fossil)
@@ -96,6 +97,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | | 2d | Estimated shift times: simulation-based calibration; number of shifts by marginal likelihood | No data and simulated phylogram | Passed; 0 or 1 shift recovered on 30 and 27 of 30 trees |
 | | 2e | Heated chains (Metropolis-coupled MCMC): simulation-based calibration; heated against plain chains | Simulated phylogram | Passed on a larger repeat; no difference from plain chains |
 | | 2f | Time-scale moves (`--timescale-move`, off by default): default output unchanged; simulation-based calibration, every clock; exact 3-species prior | No data and simulated phylogram | Passed; default runs byte-identical to a build without the moves |
+| | 2g | Node-pair move (`--pair-move`, off by default): default output unchanged; cache check after every proposal; same posterior with and without the move | No data and simulated DNA + morphology | Passed; node ages within 2.4% of their 95% interval width |
 | 3. Independent program agrees | 3a | fFBD, MrBayes and RevBayes on the same fixed-rate prior | No data | Bears: fFBD matches MrBayes once MrBayes's move `ExtSprClock` is off; RevBayes and default MrBayes are biased. Vipers: MrBayes's two runs disagree with each other, so no verdict |
 | | 3b | fFBD and RevBayes with one age per fossil | No data | fFBD matches the exact answer in 7 small cases; RevBayes does too, but only without its move `mvNNI`. Vipers: fFBD and RevBayes agree (node ages RMS z 1.01; 23.09 sampled ancestors in both). Cetaceans with one fossil per age (54 fossils): agree (node ages RMS z 0.96; fossil places 0.006 apart; 40.19 and 40.20 sampled ancestors) |
 | | 3c | Tests 3a and 3b again with `--timescale-move`, every clock | No data | Passed on the 7 exact cases (140 quantities, largest z 2.9) and on the vipers and cetaceans (largest z 3.8 of 5,070 quantities) |
@@ -352,6 +354,29 @@ The validity checks are the same for x and x', so the move is reversible on the 
 | `timescale_clade` only | 0.001 | 0.458 | 1.3 standard errors |
 
 The default sampler gives the same lean on these data sets, and the moves shift no quantity's mean rank by more than 1.8 standard errors. So the lean does not come from the time-scale moves. The same quantity was also the lowest KS value in earlier tests (0.014 in test 2a with data, 0.007 in test 8e). It is left as an open check of the default sampler and of `ffbd_sim`.
+
+### 2g. Node-pair move (passed)
+
+*Data: no data, and simulated DNA and morphology (`examples/sim_tipdate_pieces.txt`).* `--pair-move` adds the move `node_pair_coupled` (README, Node-pair move). It is **off by default**, and it changes how the chain moves, not the density it samples, so test 1 does not apply to it and still holds. Results: `validation/pair_default_unchanged.txt`, `validation/pair_move_checks.txt`.
+
+**The move.** Pick a node v of the living-species tree at random; p is its parent in that tree, and neither may be the root or the parent of a sampled ancestor. Draw u ~ Uniform(0, 1) and c = exp(w (u - 1/2)), w tuned during burn-in (target acceptance 0.3). Both ages a -> c a. For each living-species branch b at v or p (at most five), r_b -> r_b t_old / t_new, so that r_b t_b, and with it the phylogram term, stays the same. Fossil attachment points between v and p keep their ages. The proposal is rejected if v would fall below one of its children or rise above its parent in the full tree, if p would fall below one of its children or rise above its own parent, or if a node bound or the rate support [1e-100, 1e100] would be left. Weight: half the number of living-species internal nodes.
+
+**Hastings ratio.** As for the time-scale moves (test 2f): the pair (x, log c) -> (x', -log c) is an involution, and each new value is the old one times a factor. With the ages first, the Jacobian matrix is block triangular, so ln |J| = 2 ln c + sum over the changed branches of ln(t_old / t_new). The validity checks are the same for x and x', so the move is reversible on the support.
+
+**Default output unchanged.** `scripts/default_unchanged.sh` ran fFBD main and this build without the flag with the same seeds, in the 19 settings of test 2f plus checkpoint and resume: every output was byte-identical.
+
+**Code checks.** Cache check after every proposal with the flag on: the bears data under every DNA clock, tip dating with moving fossils, one DNA rate per piece, `--morph-time shift`, heated chains; the move is accepted; restart from a checkpoint byte-identical (`tests/run_tests.sh`, part 11).
+
+**Same posterior with and without the move.** `examples/sim_tipdate_pieces.txt` (24 living species, 15 fossils, tip dating, 4 heated copies), gamma clock, four chains of 2e7 proposals each way:
+
+| Data | Node ages compared | Largest difference of the median, as a share of the 95% interval width | Mean difference |
+|---|---|---|---|
+| Simulated DNA and morphology | 23 | 0.015 | 0.005 |
+| No data | 23 | 0.024 | 0.007 |
+
+Root age, speciation, extinction and fossil sampling agree to the second decimal in both. The same data with one internal branch set to 2e-6 substitutions per site also gave the same ages of the two nodes at its ends with and without the move.
+
+**Limits.** The simulation-based calibration of tests 2a and 2f uses trees of four living species, on which every pair of nodes includes the root, so the move is never proposed there; it is checked here by the cache check and the comparison above instead. In the short-branch example the posterior still kept the two nodes about 0.17 Ma apart, so both samplers mixed well; the example does not measure how much the move speeds up mixing.
 
 ## 3. Independent program agrees
 

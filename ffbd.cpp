@@ -175,12 +175,12 @@ struct Tune {
 
 enum MoveType { M_NODE, M_COUPLED, M_FOSAGE, M_REGRAFT_L, M_REGRAFT_G, M_COLLEXP, M_ROOT, M_ROOTC, M_ORIGIN,
                 M_RATE, M_RATESCALE_JOINT, M_RATESCALE_ALL, M_MEAN, M_SIGMA, M_LAMBDA, M_MU, M_PSI, M_UPDOWN, M_SHIFT, M_SHIFTD, M_RELOC, M_UNIT, M_DIFFH, M_DIFFV, M_TSCALE, M_CSCALE,
-                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, M_FCLADE, M_MAUX, M_MSIGNC, M_PRATE, M_PMEAN, M_PJOINT, M_MTIME, N_MOVES };
+                M_MRATE, M_MMEAN, M_MSIGMA, M_MJOINT, M_MALPHA, M_FCLADE, M_MAUX, M_MSIGNC, M_PRATE, M_PMEAN, M_PJOINT, M_MTIME, M_PAIR, N_MOVES };
 static const int N_MOVES_CKP = 18; // moves whose counts the checkpoint stores in its main block (the shift-time move is stored with the shift times)
 static const char *MOVE_NAMES[] = {"node_slide", "node_slide_coupled", "fossil_age", "regraft_local", "regraft_global",
     "collapse_expand", "root_slide", "root_slide_coupled", "origin_slide", "rate_scale", "rates_mean_joint_scale",
     "rates_vector_scale", "mean_rate_scale", "ucln_sigma_scale", "lambda_scale", "mu_scale", "psi_scale", "lambda_mu_updown", "shift_time", "shift_data", "shift_relocate", "regraft_clade", "diffusion_hyper", "diffusion_path_scale", "timescale_tree", "timescale_clade",
-    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha", "regraft_fossil_clade", "morph_aux_rates", "morph_sigma_rates", "dna_piece_rate", "dna_piece_mean", "dna_piece_joint", "morph_time"};
+    "morph_rate", "morph_mean", "morph_sigma", "morph_joint", "morph_alpha", "regraft_fossil_clade", "morph_aux_rates", "morph_sigma_rates", "dna_piece_rate", "dna_piece_mean", "dna_piece_joint", "morph_time", "node_pair_coupled"};
 
 struct Options {
     string input, prefix = "ffbd_run";
@@ -197,6 +197,7 @@ struct Options {
     string evalShifts = "";                                                        // test option: print lnFBD for each line of shift times in a file ("-" = stdin)
     int heated = 0, threads = 0; double hottest = -1; string heatOn = ""; long swapEvery = -1; // Metropolis-coupled MCMC (--heated K); 0, -1, "": not given (heatedDefaults)
     bool tsTree = false, tsClade = false;                                          // --timescale-move [tree|clade|both] (off by default)
+    bool pairMove = false;                                                         // --pair-move: node_pair_coupled (off by default)
     string dnaTerms = "auto";   // shape of each DNA term: auto (default: poisson in tip dating, normal otherwise), normal (Normal with the bootstrap error) or poisson (error grows with the length; TIP_DATING.md)
     int dnaPieces = -1;   // tip dating: one DNA rate per branch of the full tree, as RevBayes (-1 default: on with --clock exp and dna_tip_of; --dna-pieces 1, --no-dna-pieces 0)
     string morphClock = ""; double morphRatePrior = -1, morphHyperRate = -1;        // tip dating: --morph-clock strict|ln|igr, --morph-rate-prior R (mean rate ~ Exp(R)), --morph-hyper-rate
@@ -533,6 +534,7 @@ public:
     long iter = 0; long burnDone = 0; RNG rng;
     Tune tLam, tMu, tPsi, tUD, tRootS, tRootCo, tOrigin, tRate, tMean, tJoint, tVec, tSigma;
     Tune tTS, tCS;               // tunings of the time-scale moves (--timescale-move): whole tree, one clade
+    Tune tPair;                  // tuning of node_pair_coupled (log scale factor)
     vector<int> brAbove;         // extant branch whose child end is node v (-1: none), for timescale_clade
     vector<Tune> tSky; // tunings of the lambda, mu, psi and up-down moves of intervals 1..nShift (index 4 * i + w); interval 0 uses tLam, tMu, tPsi, tUD
     Tune &tuneFor(int w, int i) { if (i == 0) return w == 0 ? tLam : w == 1 ? tMu : w == 2 ? tPsi : tUD; return tSky[4 * i + w]; }
@@ -612,7 +614,7 @@ public:
     int neighbors(int c, int C, int p, int f, array<int, 4> &out) const;
 
     // moves
-    bool moveNode(); bool moveCoupled(); bool moveFossilAge(); bool moveRegraft(bool local); bool moveCollapseExpand();
+    bool moveNode(); bool moveCoupled(); bool movePair(); bool moveFossilAge(); bool moveRegraft(bool local); bool moveCollapseExpand();
     bool moveRoot(bool coupled); bool moveOrigin(); bool moveRate(); bool moveJoint(); bool moveVector(); bool moveMean(); bool moveSigma();
     bool moveFBDScale(int which); bool moveUpDown(); bool moveShift(); bool moveShiftData(); bool moveRelocate(); bool moveUnit(); bool moveFossilClade(); int fossilCladeList(vector<int> &out) const; bool moveDiffHyper(); bool moveDiffPath();
     bool moveTimeScale(); bool moveCladeScale(); bool scaleAges(int top_, double c, vector<pair<int, double>> &saved);
@@ -953,7 +955,7 @@ void Chain::init() {
     }
     setupMoves();
     recomputeAll();
-    tTS.val = 0.1; tCS.val = 0.1;
+    tTS.val = 0.1; tCS.val = 0.1; tPair.val = 0.2;
     brAbove.assign(nNodes, -1); for (int b = 0; b < K; b++) if (bch[b] >= 0) brAbove[bch[b]] = b;
     tLam.val = tMu.val = tPsi.val = 0.3; tUD.val = 0.2; tRootS.val = 1.0; tRootCo.val = 1.0; tOrigin.val = 2.0; tRate.val = 0.5; tMean.val = 0.3; tJoint.val = 0.1; tVec.val = 0.05; tSigma.val = 0.2;
     for (int i = 1; i < nInt; i++) for (int w = 0; w < 4; w++) tuneFor(w, i).val = w == 3 ? 0.2 : 0.3;
@@ -1092,6 +1094,55 @@ bool Chain::moveCoupled() {
         return true;
     }
     age[v] = oldA; return false;
+}
+
+// node_pair_coupled: an extant internal node v and its extant parent p (not the root) scaled together, a -> c a for both, with the rates
+// of every extant branch at v or p changed so that rate x time stays the same (as node_slide_coupled). The phylogram terms do not
+// change. It moves two nodes joined by a very short branch, which single-node moves can hardly move: one node cannot move far from
+// the other without a very low or very high rate on the short branch.
+//   ln Hastings = 2 ln c + sum over the changed branches of ln(t_old / t_new);  ln c uniform on (-w/2, w/2), w tuned.
+bool Chain::movePair() {
+    if (!hasClock || K == 0) return false;
+    int v = extNode[rng.below((int)extNode.size())];
+    if (v == root || brAbove[v] < 0) return false;
+    int p = bpar[brAbove[v]];
+    if (p == root || isSAParent(v) || isSAParent(p)) return false;
+    double lc = tPair.val * (rng.u() - 0.5), c = exp(lc);
+    double oV = age[v], oP = age[p], nV = oV * c, nP = oP * c;
+    // the full tree: nodes between v and p (fossil attachments) keep their ages, so v stays below its parent and p above its children
+    if (!(nV > max(age[c0[v]], age[c1[v]]))) return false;
+    if (!(nV < (par[v] == p ? nP : age[par[v]]))) return false;
+    for (int ch : {c0[p], c1[p]}) { double a = ch == v ? nV : age[ch]; if (!(nP > a)) return false; }
+    if (!(nP < top(p))) return false;
+    for (int u : {v, p}) { double a = u == v ? nV : nP; if (calLo[u] >= 0 && (a < calLo[u] || a > calHi[u])) return false; }
+    double dF = P.lnD(nV) - P.lnD(oV) + P.lnD(nP) - P.lnD(oP);
+    if (nShift) dF += P.lnLam(nV) - P.lnLam(oV) + P.lnLam(nP) - P.lnLam(oP);
+    int B[6]; int nb = 0;
+    for (int u : {v, p}) for (int i = 0; i < nNodeBranches[u]; i++) { int b = nodeBranches[u][i]; bool seen = false;
+        for (int q = 0; q < nb; q++) if (B[q] == b) seen = true; if (!seen) B[nb++] = b; }
+    double oldT[6], oldR[6], newR[6];
+    for (int i = 0; i < nb; i++) { oldT[i] = branchTime(B[i]); oldR[i] = rates[B[i]]; }
+    vector<int> S; if (clk >= 2) { auto add = [&](int b) { for (int x : S) if (x == b) return; S.push_back(b); };
+        for (int i = 0; i < nb; i++) { add(B[i]); if (clk == 4) for (int q = 0; q < nCh[B[i]]; q++) add(chB[B[i]][q]); } }
+    double before = 0; for (int b : S) before += lnRateB(b);
+    age[v] = nV; age[p] = nP;
+    double hast = 2.0 * lc, dP = 0;
+    for (int i = 0; i < nb; i++) {
+        double t = branchTime(B[i]);
+        if (t <= 0 || oldT[i] <= 0) { age[v] = oV; age[p] = oP; return false; }
+        newR[i] = oldR[i] * oldT[i] / t;
+        if (!rateIn(newR[i])) { age[v] = oV; age[p] = oP; return false; }
+        hast += log(oldT[i] / t); if (clk < 2) dP += lnRateP1(newR[i]) - lnRateP1(oldR[i]);
+    }
+    if (clk >= 2) { for (int i = 0; i < nb; i++) rates[B[i]] = newR[i]; double after = 0; for (int b : S) after += lnRateB(b); dP = after - before;
+        for (int i = 0; i < nb; i++) rates[B[i]] = oldR[i]; }
+    bool mv_ = (tipOn && (mNode[v] || mNode[p])) || pc; double dM = mv_ ? dMorph() : 0.0;
+    if (log(rng.u()) < betaF * dF + dP + hast + dM) {
+        lnFBD += dF; lnRatePrior += dP; if (mv_) commitMorph();
+        for (int i = 0; i < nb; i++) { rates[B[i]] = newR[i]; sumRates += newR[i] - oldR[i]; }
+        return true;
+    }
+    age[v] = oV; age[p] = oP; return false;
 }
 
 bool Chain::moveFossilAge() {
@@ -2017,6 +2068,7 @@ void Chain::setupMoves() {
     double ni = N - 1, nf = mF, ne = (double)extNode.size();
     weights[M_NODE] = ni;
     if (hasClock) weights[M_COUPLED] = ne;
+    if (opt.pairMove && hasClock && ne > 2) weights[M_PAIR] = ne / 2;   // node_pair_coupled, off by default (--pair-move)
     weights[M_FOSAGE] = nf;
     weights[M_REGRAFT_L] = nf;
     weights[M_REGRAFT_G] = 2.0 * nf;
@@ -2250,6 +2302,7 @@ void Chain::saveCheckpoint(const string &path) const {
         if (tipOn && mk.on) o << "MKA " << mA << ' ' << att[M_MALPHA] << ' ' << acc[M_MALPHA] << ' ' << tMAlpha.val << ' ' << tMAlpha.att << ' ' << tMAlpha.acc << ' ' << tMAlpha.totalAtt << ' ' << tMAlpha.totalAcc << ' ' << tMAlpha.cycles << '\n';
         if (tipOn && mFree) { o << "MPO " << mk.post.size(); for (int b : mk.post) o << ' ' << b; o << '\n'; }   // order of the morphology branches: the rate moves draw from this list
         if (pc) { o << "PCR " << m; for (double r : pr) o << ' ' << r; for (int i = M_PRATE; i <= M_PJOINT; i++) o << ' ' << att[i] << ' ' << acc[i]; for (const Tune *t : {&tPR, &tPM, &tPJ}) o << ' ' << t->val << ' ' << t->att << ' ' << t->acc << ' ' << t->totalAtt << ' ' << t->totalAcc << ' ' << t->cycles; o << '\n'; }
+        if (weights[M_PAIR] > 0) o << "PAIR " << att[M_PAIR] << ' ' << acc[M_PAIR] << ' ' << tPair.val << ' ' << tPair.att << ' ' << tPair.acc << ' ' << tPair.totalAtt << ' ' << tPair.totalAcc << ' ' << tPair.cycles << '\n';
         o << "END\n";
     }
     rename(tmp.c_str(), path.c_str());
@@ -2302,6 +2355,7 @@ void Chain::loadCheckpoint(const string &path) {
     vector<int> post; if (e == "MPO") { size_t k; in >> k; if (k > (size_t)nNodes) die("truncated checkpoint"); post.resize(k); for (int &b : post) in >> b; in >> e; }
     if (e == "PCR") { if (!pc) die("checkpoint was written with --dna-pieces"); in >> m; for (double &r : pr) in >> r; for (int i = M_PRATE; i <= M_PJOINT; i++) in >> att[i] >> acc[i];
         for (Tune *t : {&tPR, &tPM, &tPJ}) in >> t->val >> t->att >> t->acc >> t->totalAtt >> t->totalAcc >> t->cycles; in >> e; } else if (pc) die("checkpoint has no --dna-pieces block");
+    if (e == "PAIR") { in >> att[M_PAIR] >> acc[M_PAIR] >> tPair.val >> tPair.att >> tPair.acc >> tPair.totalAtt >> tPair.totalAcc >> tPair.cycles >> e; }   // absent in older checkpoints
     if (e != "END") die("truncated checkpoint");
     recomputeAll();
     if (!post.empty()) { vector<int> a = post, b = mk.post; sort(a.begin(), a.end()); sort(b.begin(), b.end()); if (a != b) die("checkpoint: the morphology branches do not match the tree"); mk.post = post; }
@@ -2320,6 +2374,7 @@ void Chain::summary() const {
         if (i == M_TSCALE) printf("  tune=%.4g", tTS.val);
         if (i == M_CSCALE) printf("  tune=%.4g", tCS.val);
         if (i == M_MALPHA) printf("  tune=%.4g", tMAlpha.val);
+        if (i == M_PAIR) printf("  tune=%.4g", tPair.val);
         if (i == M_MTIME) { printf("  tune"); for (int q = 0; q < (mT == 2 ? 4 : 2); q++) printf(" %.4g", tMT[q].val); }
         if (i >= M_MRATE && i <= M_MJOINT) printf("  tune=%.4g", (i == M_MRATE ? tMRate : i == M_MMEAN ? tMMean : i == M_MSIGMA ? tMSigma : tMJoint).val);
         if (nShift > 0 && i >= M_LAMBDA && i <= M_UPDOWN) { int nf = i == M_UPDOWN ? nUD() : nFree(i - M_LAMBDA); if (nf > 1) { printf(" (interval 1)"); for (int q = 1; q < nf; q++) printf(" %.4g", tuneFor(i - M_LAMBDA, q).val); } }
@@ -2417,7 +2472,7 @@ bool Chain::step(int mv) {
         case M_ROOT: return moveRoot(false); case M_ROOTC: return moveRoot(true); case M_ORIGIN: return moveOrigin();
         case M_RATE: return moveRate(); case M_RATESCALE_JOINT: return moveJoint(); case M_RATESCALE_ALL: return moveVector(); case M_MEAN: return moveMean(); case M_SIGMA: return moveSigma();
         case M_LAMBDA: return moveFBDScale(0); case M_MU: return moveFBDScale(1); case M_PSI: return moveFBDScale(2); case M_UPDOWN: return moveUpDown(); case M_SHIFT: return moveShift(); case M_SHIFTD: return moveShiftData(); case M_RELOC: return moveRelocate(); case M_UNIT: return moveUnit(); case M_DIFFH: return moveDiffHyper(); case M_DIFFV: return moveDiffPath(); case M_TSCALE: return moveTimeScale(); case M_CSCALE: return moveCladeScale();
-        case M_PRATE: return movePcRate(); case M_PMEAN: return movePcMean(); case M_PJOINT: return movePcJoint(); case M_MTIME: return moveMorphTime();
+        case M_PRATE: return movePcRate(); case M_PMEAN: return movePcMean(); case M_PJOINT: return movePcJoint(); case M_MTIME: return moveMorphTime(); case M_PAIR: return movePair();
         case M_MRATE: return moveMorphRate(); case M_MMEAN: return moveMorphMean(); case M_MSIGMA: return moveMorphSigma(); case M_MJOINT: return moveMorphJoint(); case M_MALPHA: return moveMorphAlpha(); case M_FCLADE: return moveFossilClade(); case M_MAUX: return moveMorphAux(); case M_MSIGNC: return moveMorphSigmaRates();
     }
     return false;
@@ -2430,6 +2485,7 @@ void Chain::tuneHit(int mv, bool ok) {
     if (mv >= M_PRATE && mv <= M_PJOINT) { Tune &t = mv == M_PRATE ? tPR : mv == M_PMEAN ? tPM : tPJ; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_MTIME) { Tune &t = tMT[lastMT]; t.hit(ok); t.adapt(0.30, 1e-6, lastMT < 2 ? 20.0 : 2.0); return; }
     if (mv == M_MALPHA) { tMAlpha.hit(ok); tMAlpha.adapt(0.30, 1e-6, 2.0); return; }
+    if (mv == M_PAIR) { tPair.hit(ok); tPair.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_MSIGNC) { tMSigR.hit(ok); tMSigR.adapt(0.30, 1e-6, 2.0); return; }
     if (mv >= M_MRATE && mv <= M_MJOINT) { Tune &t = mv == M_MRATE ? tMRate : mv == M_MMEAN ? tMMean : mv == M_MSIGMA ? tMSigma : tMJoint; t.hit(ok); t.adapt(0.30, 1e-6, 2.0); return; }
     if (mv == M_SHIFT) { if (lastShiftSlide && nEst > 0) { Tune &t = tSh[lastShift]; t.hit(ok); t.adapt(0.30, 1e-6, max(1e-6, shHi[lastShift] - shLo[lastShift])); } return; }
@@ -2691,6 +2747,7 @@ static void usage() {
             "       heated chains: --heated K [--hottest 0.3] [--heat-on fbd|all] [--swap-every 1000] [--threads T]   Metropolis-coupled MCMC; the cold chain is logged\n"
             "                      tip dating with moving fossils: on by default (--heated 4 --hottest 0.5 --heat-on all); --heated 1 for a single chain\n"
             "       [--timescale-move [tree|clade|both]]   off by default; adds moves that rescale time (all node ages x c, rates / c); for trees with few, wide calibrations (default both)\n"
+            "       [--pair-move]   off by default; adds a move that scales a node and its parent together (rates keep rate x time); for nodes joined by a very short branch\n"
             "       tip dating (input with tip_dating 1, from scripts/ffbd_tipdate.py; TIP_DATING.md): [--morph-clock strict|ln|igr] [--morph-rate-prior R] [--morph-hyper-rate R]   morphological clock (default strict), mean rate ~ Exp(R) (default 1)\n"
             "       [--morph-time none|trend|shift] [--morph-time-sd S]   the morphological rate changes through time: a steady trend from the root to the present, or one shift; log(rate at the root / rate today) ~ Normal(0, S) (default none; S 1.5)\n"
             "                      [--dna-terms auto|normal|poisson] [--dna-pieces|--no-dna-pieces] [--log-fossils]   DNA terms (auto: poisson in tip dating, normal otherwise); one DNA rate per piece of a living branch split by fossils, or per branch; log each fossil's age and sampled-ancestor state\n";
@@ -2740,6 +2797,7 @@ int main(int argc, char **argv) {
         else if (a == "--heated") { o.heated = stoi(val()); if (o.heated < 1) die("--heated must be 1 or more"); } else if (a == "--hottest") { o.hottest = stod(val()); if (!(o.hottest > 0 && o.hottest < 1)) die("--hottest must be between 0 and 1"); } else if (a == "--heat-on") o.heatOn = val();
         else if (a == "--swap-every") { o.swapEvery = stol(val()); if (o.swapEvery <= 0) die("--swap-every must be positive"); } else if (a == "--threads") o.threads = stoi(val());
         else if (a == "--dna-terms") { o.dnaTerms = val(); if (o.dnaTerms != "auto" && o.dnaTerms != "normal" && o.dnaTerms != "poisson") die("--dna-terms must be auto, normal or poisson"); } else if (a == "--morph-clock") o.morphClock = val(); else if (a == "--morph-time") o.morphTime = val(); else if (a == "--morph-time-sd") o.morphTimeSd = stod(val()); else if (a == "--morph-rate-prior") o.morphRatePrior = stod(val()); else if (a == "--morph-hyper-rate") o.morphHyperRate = stod(val());
+        else if (a == "--pair-move") o.pairMove = true;
         else if (a == "--timescale-move") { string w = (i + 1 < argc && argv[i + 1][0] != '-') ? string(argv[++i]) : string("both");
             if (w == "tree") o.tsTree = true; else if (w == "clade") o.tsClade = true; else if (w == "both") o.tsTree = o.tsClade = true; else die("--timescale-move: tree, clade or both"); }
         else usage();
