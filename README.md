@@ -1063,7 +1063,7 @@ Scripts are in `scripts/` and result files in `validation/`.
 
 ## Citation and license
 
-Not yet published. No license has been chosen yet, so please contact the author before reusing the code.
+The paper is not yet published. The code is under the [MIT license](LICENSE): anyone may use, change and share it, as long as the copyright notice stays with it. Published data sets used in the examples and tests remain under the terms of their original sources; please cite those papers when you use them.
 
 ## References
 
