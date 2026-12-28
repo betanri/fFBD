@@ -396,24 +396,32 @@ On a large tree the posterior of estimated shift times can have several separate
 
 ### Time-scale moves (few, wide calibrations)
 
-**When to use it.** Use `--timescale-move` when the time scale of the tree is held only loosely: few calibrations, all of them wide (for example a root interval and a few node minimums whose maximums are 3 to 4 times the minimum), and precise branch lengths. Then fFBD's chains can stay near the starting ages for billions of proposals. Two chains from the same start agree, so the usual two-seed check does not catch it. The signs are a root-age effective sample size (ESS) far below that of the likelihood, and different answers from starting trees with different root ages. With many fossils, or narrow calibrations, the default moves mix well and the option is not needed.
+**The problem.** The phylogram gives the length of each branch, which is rate x time. It cannot tell an old branch with a slow rate from a young branch with a fast one: 10 Ma at a rate of 2 and 20 Ma at a rate of 1 both give 20. The same holds for the whole tree: with every age doubled and every rate halved, the phylogram fits exactly as well. Only the fossils, the calibrations and the priors set the ages.
 
-**What it does.** A dated tree with every node age doubled and every rate halved fits the phylogram exactly as well, because each branch length is rate x time. When the calibrations allow a wide range of ages, the posterior is long and thin along this direction, and moves that change one node or one rate at a time cannot follow it. The option adds two moves along it:
+When these leave a wide range of ages open, a run must visit that whole range. Most of the default moves change one age or one rate at a time. Making one node much older without slowing its rates gives branches of the wrong length, so the step is rejected. Only small steps pass, and a chain can stay near its starting ages for billions of proposals.
 
-- `timescale_tree` multiplies every free node age by a factor c and divides every branch rate, the mean rate and the FBD rates (constant-rate model) by c, so that rate x time stays the same on every branch. In tip dating with one DNA rate per piece, the piece rates are not rescaled.
-- `timescale_clade` does the same inside one clade picked at random, and keeps rate x time on the branch above it.
+**What the option does.** `--timescale-move` changes ages and rates together, for example all ages x 1.2 and all rates / 1.2. No branch length changes, so the phylogram gives no reason to reject the step, and the chain can move from a young tree to an old one in large steps:
 
-A proposal is rejected if it would cross a fossil age, a node bound or the root prior. The moves change how the chain moves, not the model: the posterior is the same, so results differ only where the default chains had not converged.
+- `timescale_tree` does this for the whole tree;
+- `timescale_clade` does it inside one clade picked at random.
+
+The fossils, the calibrations and the priors still decide which ages are accepted.
+
+**What it does not do.** It does not change the model, prefer older or younger ages, or add information. It lets the chain reach the ages that the fossils, calibrations and priors support. If the calibrations are wide, the estimate stays uncertain and depends mostly on the priors, and it can be far from the true age. The remedy for that is more fossils or narrower calibrations.
+
+**When to use it.** With few calibrations, all of them wide (for example a root interval and a few node minimums whose maximums are 3 to 4 times the minimum), and precise branch lengths. With many fossils or narrow calibrations the default moves mix well and the option is not needed.
+
+**How to tell that a run needs it.** Start two chains from trees with different root ages, for example near each end of the root prior. If they give different ages, use the option, then check that they agree and that the root-age effective sample size (ESS) is at least 200. Two chains from the same start are not enough: both can stay near that start and agree with each other. A root-age ESS far below that of the likelihood is another sign.
 
 | Option | Meaning |
 |---|---|
 | `--timescale-move` | Both moves (the same as `--timescale-move both`) |
 | `--timescale-move tree` or `clade` | Only one of the two |
 
+- **Example.** On a simulated 150-species tree with 8 wide calibrations, chains without the option, started at a root of 27 or 85, stayed near there (30 and 85) for 2 billion proposals, with root ESS 7 to 40. With it, chains from both starts agreed (root about 75, 95% interval about 61 to 88) and the root ESS was 623 to 642. The true root age was 30: the chains agree on what the model and these wide calibrations give, which here is far from the truth (test 8f in [VALIDATION.md](VALIDATION.md)).
 - **Cost.** About 20% more run time per proposal on a 150-species tree. Without the option the moves are never proposed, and runs are byte-identical to runs of a build without them (test 2f).
-- **Check.** Start two chains from trees with different root ages (for example near each end of the root prior) and check that they agree and that the root-age ESS is at least 200.
-- **Example.** On a simulated 150-species tree with 8 wide calibrations, chains without the option stayed at their start (root 30 or 85) for 2 billion proposals, with root ESS 7 to 40. With it, chains from both starts agreed and the root ESS was 623 to 642 (test 8f in [VALIDATION.md](VALIDATION.md)).
-- Validation: tests 2f (simulation-based calibration, exact check, default unchanged), 3c (MrBayes and RevBayes) and 8f in [VALIDATION.md](VALIDATION.md).
+- **Details.** `timescale_tree` multiplies every free node age by a factor c and divides every branch rate, the mean rate and the FBD rates (constant-rate model) by c. `timescale_clade` also keeps rate x time on the branch above the clade. In tip dating with one DNA rate per piece, the piece rates are not rescaled. A proposal is rejected if it would cross a fossil age, a node bound or the root prior.
+- **Validation:** tests 2f (simulation-based calibration, exact check, default unchanged), 3c (MrBayes and RevBayes) and 8f in [VALIDATION.md](VALIDATION.md).
 
 ### Node-pair move (nodes joined by a very short branch)
 
