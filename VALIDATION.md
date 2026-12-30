@@ -37,18 +37,18 @@ This file holds the settings and numbers behind the [README Validation section](
     - [4a. fFBD against full-DNA FBD on published data sets](#4a-ffbd-against-full-dna-fbd-on-published-data-sets)
     - [4b. Simulation study at realistic size](#4b-simulation-study-at-realistic-size)
     - [4c. fFBD against the published ages](#4c-ffbd-against-the-published-ages)
-- [5. fFBD against phylogram-based node dating](#5-ffbd-against-phylogram-based-node-dating)
+- [5. fFBD against phylogram-based node calibration](#5-ffbd-against-phylogram-based-node-calibration)
     - [5a. Ten node calibrations per tree](#5a-ten-node-calibrations-per-tree)
     - [5b. Simulated fossil records](#5b-simulated-fossil-records)
     - [5c. The same nodes: error against fossils per node](#5c-the-same-nodes-error-against-fossils-per-node)
     - [5d. Clock models: no method was told the true rate model](#5d-clock-models-no-method-was-told-the-true-rate-model)
     - [5e. fFBD run checks](#5e-ffbd-run-checks)
-    - [5f. Node-dating failures and how they were repaired](#5f-node-dating-failures-and-how-they-were-repaired)
+    - [5f. Node-calibration failures and how they were repaired](#5f-node-calibration-failures-and-how-they-were-repaired)
     - [5g. Harder rate models](#5g-harder-rate-models)
     - [5h. Poor fossils: minimum ages much younger than their nodes](#5h-poor-fossils-minimum-ages-much-younger-than-their-nodes)
     - [Tests 5c, 5g and 5h in one figure](#tests-5c-5g-and-5h-in-one-figure)
     - [Limits of test 5](#limits-of-test-5)
-- [6. fFBD against Bayesian node dating from the DNA](#6-ffbd-against-bayesian-node-dating-from-the-dna)
+- [6. fFBD against Bayesian node calibration from the DNA](#6-ffbd-against-bayesian-node-calibration-from-the-dna)
     - [6a. Simulated DNA: MCMCtree and MrBayes from the alignment, fFBD from the phylogram](#6a-simulated-dna-mcmctree-and-mrbayes-from-the-alignment-ffbd-from-the-phylogram)
     - [Test 6a in one figure](#test-6a-in-one-figure)
     - [Test 6a by node age](#test-6a-by-node-age)
@@ -104,15 +104,15 @@ This file holds the settings and numbers behind the [README Validation section](
 | 4. Shortcut = DNA | 4a | fFBD against RevBayes full-DNA FBD on published data sets | DNA vs phylogram | Bears and vipers (one model, 13 partitions): median node within 2.1% of full-DNA FBD, every fFBD median inside the DNA 95% interval; cetaceans against the published BEAST2 ages |
 | | 4b | Simulation study, 100 trees of 30 to 120 tips | Phylogram from simulated DNA | Near 95% coverage |
 | | 4c | fFBD against the published ages of the same data sets | Phylogram | Vipers: median node 8.5% younger than published; cetaceans in 4a |
-| 5. Better than phylogram-based node dating | 5a | fFBD and 7 node-dating methods, 10 calibrations per tree | Simulated phylogram | fFBD lowest mean error (0.031 and 0.042, against 0.040 and 0.060) |
+| 5. Better than phylogram-based node calibration | 5a | fFBD and 7 node-calibration methods, 10 calibrations per tree | Simulated phylogram | fFBD lowest mean error (0.031 and 0.042, against 0.040 and 0.060) |
 | | 5b | The same, with simulated fossil records: sparse or dense fossils, 100, 50 or 25% of the species | Simulated phylogram | fFBD lowest in every set; best in 24 to 39 of 40 data sets |
-| | 5c | The six sets of 5b scored on the same nodes | Simulated phylogram | More fossils cut fFBD's error by a third to a half and do not help node dating; fFBD's lead is 1.5 to 3.5 times |
+| | 5c | The six sets of 5b scored on the same nodes | Simulated phylogram | More fossils cut fFBD's error by a third to a half and do not help node calibration; fFBD's lead is 1.5 to 3.5 times |
 | | 5d | Clock chosen by fFBD against the simulated rate model | Simulated phylogram | Autocorrelated clock chosen in 111 of 120 autocorrelated data sets |
 | | 5e | fFBD interval coverage and run time | Simulated phylogram | 95% intervals hold the true age at 87 to 91% of nodes |
-| | 5f | Node-dating failures and repairs | Simulated phylogram | treePL repaired in 130 of 480 data sets, chronos in 17, MD-Cat in 18 |
+| | 5f | Node-calibration failures and repairs | Simulated phylogram | treePL repaired in 130 of 480 data sets, chronos in 17, MD-Cat in 18 |
 | | 5g | The fossil records of 5b on 11 harder rate models | Simulated phylogram, 4 models from simulated DNA | fFBD lowest: 0.061 and 0.037, against 0.085 and 0.070 for MD-Cat |
 | | 5h | Poor fossils: the 10 minimum ages of 5a moved to 30 to 60% of the true age | Simulated phylogram | Root interval as in 5a: fFBD lowest at every level (0.025 to 0.029, against 0.035 to 0.037). Root minimum made poor too: fFBD lowest only at 60% |
-| 6. Better than node dating from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.030 for the best MCMCtree or MrBayes setting (node minimums of at least 1 Ma) |
+| 6. Better than node calibration from the DNA | 6a | MCMCtree and MrBayes from the alignment against fFBD from the phylogram | Simulated DNA | fFBD lowest: 0.032 and 0.022, against 0.036 and 0.030 for the best MCMCtree or MrBayes setting (node minimums of at least 1 Ma) |
 | | 6b | UFBD against fFBD on the same data | Simulated DNA | All 80 data sets: fFBD lowest. With UFBD's fossil rule, 3.69 and 4.25 Myr against 4.36 and 5.43 for UFBD's lognormal clock (its better one on average); with its own rule, 2.23 and 3.47 |
 | 7. What matters more | 7a | fFBD on 1,000 genes against full-DNA FBD on 23 genes, known true ages | Simulated DNA vs phylograms | 26 trees: RevBayes on 23 genes 0.21 Myr more accurate than fFBD on 1,000 genes (se 0.13); a tie on the 18 trees where its chains agree (-0.06 Myr, se 0.05); exact branch lengths do no better |
 | | 7b | The same data under another clock | Phylogram | The clock can move the root by up to 30 Myr (vipers); on the cetaceans relaxed clocks agree, a strict clock is 11 Myr older |
@@ -569,9 +569,9 @@ Left: coverage of the 95% interval by true node age (target 0.95). Right: median
 
 **Cetaceans.** Test 4a (`validation/cetaceans_published.txt`). Numbers: `validation/clock_rho_published.txt`.
 
-## 5. fFBD against phylogram-based node dating
+## 5. fFBD against phylogram-based node calibration
 
-*Data: simulated phylograms, with known true ages.* fFBD (fast mode, phylogram input) was compared with 7 node-dating methods that date a phylogram. Bayesian node dating from the DNA (MCMCtree, MrBayes) is test 6. Every method got the same phylogram of the living species, on the true topology, and the same fossil information. Result tables: `validation/ffbd_vs_node_dating_*.csv` (listed at the end of this section).
+*Data: simulated phylograms, with known true ages.* fFBD (fast mode, phylogram input) was compared with 7 node-calibration methods that date a phylogram. Bayesian node calibration from the DNA (MCMCtree, MrBayes) is test 6. Every method got the same phylogram of the living species, on the true topology, and the same fossil information. Result tables: `validation/ffbd_vs_node_dating_*.csv` (listed at the end of this section).
 
 **Methods and settings.**
 
@@ -597,7 +597,7 @@ Left: coverage of the 95% interval by true node age (target 0.95). Right: median
 
 ### 5a. Ten node calibrations per tree
 
-Each tree had 10 calibrations: a root interval, 2 other intervals and 7 minimum ages. The minima were 60 to 98% of the true age. For fFBD, each calibration became one fossil with its age at the minimum, placed in the calibrated crown. The two intervals also became hard node calibrations, and the root interval became a uniform root prior. This gave fFBD the same information as node dating.
+Each tree had 10 calibrations: a root interval, 2 other intervals and 7 minimum ages. The minima were 60 to 98% of the true age. For fFBD, each calibration became one fossil with its age at the minimum, placed in the calibrated crown. The two intervals also became hard node calibrations, and the root interval became a uniform root prior. This gave fFBD the same information as node calibration.
 
 | Sim | fFBD error | Best other method | fFBD best in (of 40) |
 |---|---|---|---|
@@ -614,7 +614,7 @@ The fossil rules follow test 4b.
 - **Age window.** Each fossil's window is 2 to 8 Myr wide (uniform) and holds the true age.
 - **Placement.** Each fossil is placed on the living clade where its lineage joins the tree. With probability 0.25 it goes on the parent clade instead, and with probability 0.25 on the grandparent clade, as when the morphology places a fossil less exactly.
 - **fFBD input.** Every fossil with its age window, the clade constraints and the root prior.
-- **Node-dating input.** Each fossil gives a minimum age (the lower end of its window) to its node. Each node keeps only its oldest minimum. The root keeps its interval, and there are no other maximum ages.
+- **Node-calibration input.** Each fossil gives a minimum age (the lower end of its window) to its node. Each node keeps only its oldest minimum. The root keeps its interval, and there are no other maximum ages.
 - **Fewer species.** 50% or 25% of the living species were kept at random, with the same fossils. The 25% set is inside the 50% set, and both sides of the root are always kept. Fossil placement and node minima were then recomputed on the kept species, and fFBD got rho equal to the kept share.
 
 All 8 methods gave a tree for 80 of 80 data sets in every set (after the repairs of test 5f). Mean error on all nodes of each set's tree:
@@ -634,9 +634,9 @@ These numbers use a different set of nodes at each species level, because a prun
 
 ### 5c. The same nodes: error against fossils per node
 
-All 6 sets were scored on the same nodes: the internal nodes of the 25%-species tree, with the root (22 to 29 per tree). "Fossils per node" is the number of fossils divided by the number of internal nodes of the set's tree (the figure calls a node an MRCA). "Fossils used" is the share of the fossils that node dating keeps: calibrated nodes divided by fossils.
+All 6 sets were scored on the same nodes: the internal nodes of the 25%-species tree, with the root (22 to 29 per tree). "Fossils per node" is the number of fossils divided by the number of internal nodes of the set's tree (the figure calls a node an MRCA). "Fossils used" is the share of the fossils that node calibration keeps: calibrated nodes divided by fossils.
 
-| Sim | Fossils | Species kept | Fossils per node | Fossils used (node dating) | fFBD error | Best other method | Other / fFBD | fFBD best in (of 40) |
+| Sim | Fossils | Species kept | Fossils per node | Fossils used (node calibration) | fFBD error | Best other method | Other / fFBD | fFBD best in (of 40) |
 |---|---|---|---|---|---|---|---|---|
 | main | sparse | 100% | 0.28 | 77% | 0.048 | RelTime 0.081 | 1.7x | 24 |
 | main | sparse | 50% | 0.57 | 61% | 0.044 | RelTime 0.076 | 1.7x | 28 |
@@ -687,9 +687,9 @@ fFBD's choice followed the simulated model. It has no discrete or punctuated clo
 - **Chain length.** The longer chains (2 billion proposals) were needed in 26 of 80 data sets of test 5a and 80 of 480 of test 5b. After them the root-age ESS was still under 200 in 13 and 36 data sets, mostly early-burst ones. These were kept; their mean error is close to that of the others (0.040 against 0.036 in 5a, 0.032 against 0.035 in 5b).
 - **Run time** per data set, with the clock choice and both chains, averaged 6 to 13 min in the sets of test 5b and 16 min in test 5a; the longest took 66 min. The runs were on a laptop, 3 data sets at a time, with other jobs running.
 
-### 5f. Node-dating failures and how they were repaired
+### 5f. Node-calibration failures and how they were repaired
 
-So that all 8 methods could be compared on every data set, failed node-dating runs were repaired. Counts are out of the 480 data sets of test 5b:
+So that all 8 methods could be compared on every data set, failed node-calibration runs were repaired. Counts are out of the 480 data sets of test 5b:
 
 - **treePL** stopped with "problem initializing" in 130 data sets. These had crossed nested minima: a node with an older minimum than its ancestor. treePL was rerun with each node's bounds rewritten to the bounds that the nesting implies, which allow the same ages.
 - **chronos** gave no valid tree for 21 model fits in 17 data sets, mostly the clock model. These were refitted with guards against invalid values; 3 of them needed a small fix of slightly negative branches (0.01 to 0.12 Myr). Two of the 17 data sets had fits that hung for hours and were stopped after 60 min.
@@ -728,7 +728,7 @@ fFBD needed no repair.
 
 **Question.** In tests 5a to 5g the fossils are fairly close to their nodes. Real fossils are often much younger than the node they calibrate. Does fFBD keep its lead then?
 
-**Data.** The 40 data sets of test 5a (sim main, 10 calibrations per tree). Every minimum age was moved down to 60%, 45% or 30% of the true node age, or to a random share between 30% and 60%. (In test 5a the minima were 60 to 98% of the true age.) The node-dating methods were rerun with the moved minima. fFBD got each calibration as one fossil at its minimum, as in test 5a.
+**Data.** The 40 data sets of test 5a (sim main, 10 calibrations per tree). Every minimum age was moved down to 60%, 45% or 30% of the true node age, or to a random share between 30% and 60%. (In test 5a the minima were 60 to 98% of the true age.) The node-calibration methods were rerun with the moved minima. fFBD got each calibration as one fossil at its minimum, as in test 5a.
 
 The root was treated in two ways:
 
@@ -745,22 +745,22 @@ The root was treated in two ways:
 | 0.3 to 0.6 | **0.028** | RelTime 0.035 | 18 of 28 | 0.058 | **RelTime 0.040** |
 
 - **With a sound root interval, poor fossils hardly hurt fFBD.** Its error stayed at 0.025 to 0.029 at every level, the lowest of all methods, and it was barely biased (mean signed error -0.009 to 0.003). Its 95% interval held the true age at 89 to 92% of nodes.
-- **When the root's minimum is poor too, fFBD becomes too young.** fFBD follows the fossils down: at the 30% level its root was about half the true age, and its error (0.110) was among the highest. The node-dating methods placed the root near the root maximum, which was close to the truth, so they suffered less.
-- **So fFBD needs a sound root interval** (or old fossils near the root) when the fossils are poor. The node-dating methods lean on the root maximum instead.
+- **When the root's minimum is poor too, fFBD becomes too young.** fFBD follows the fossils down: at the 30% level its root was about half the true age, and its error (0.110) was among the highest. The node-calibration methods placed the root near the root maximum, which was close to the truth, so they suffered less.
+- **So fFBD needs a sound root interval** (or old fossils near the root) when the fossils are poor. The node-calibration methods lean on the root maximum instead.
 - **Run checks.** With the root as in 5a, 24 of 160 fFBD runs (all `acln`) had a root-age ESS under 200 at first; rerun with 80 billion proposals, all passed. With the poor root, 13 of 160 (all `acln`) were still under 200 after 80 billion; they are kept. The data sets where every fFBD run passed give the same means. chronos relaxed gave a tree in too few data sets to be compared.
 
 ### Tests 5c, 5g and 5h in one figure
 
-![fFBD against phylogram-based node dating: tests 5c, 5g and 5h](validation/ffbd_vs_node_dating_extended.png)
+![fFBD against phylogram-based node calibration: tests 5c, 5g and 5h](validation/ffbd_vs_node_dating_extended.png)
 
-*Tests 5c, 5g and 5h.* Each point is the mean error of one method (lower is better). **Top row (a, b), test 5c:** the horizontal axis is the number of fossils per node of the tree. Each line joins 100%, 50% and 25% of the species kept (left to right) with the same fossils; each point is the mean of 40 data sets (10 trees x 4 rate models), scored on the same nodes (those of the 25%-species tree, 22 to 29 per tree). In each panel the lines on the left have sparse fossils and those on the right dense fossils. fFBD (blue) drops from sparse to dense; the node-dating methods do not. **Bottom row (c to e), tests 5g and 5h:** all species kept, error on all nodes. Each point is the mean over the data sets where every method shown has a result (counts in `ffbd_vs_node_dating_extended.csv`). *(c) 5g:* 11 harder rate models on 5 trees; the line joins sparse to dense fossils. *(d, e) 5h:* every minimum age moved to the share of the true node age on the horizontal axis (10 per tree); the root interval kept as in test 5a (d) or its minimum moved down too (e). The mixed set (0.3 to 0.6) is in the csv but not drawn. With the root minimum poor too, 13 fFBD runs (all `acln`) stayed under the convergence check after 80 billion proposals and are included (8 of them in the data sets compared). fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock). **UFBD** (orange, dashed; test 6b's program, run here on the same phylograms with a diagonal Hessian) is drawn in (a) to (c) with both of its clocks, on the data sets where both clocks finished (578 of 588; 5g: 52 of 55 sparse, 48 of 55 dense). UFBD had about 1.5 to 3 times fFBD's error in every panel. UFBD was not run on 5h.
+*Tests 5c, 5g and 5h.* Each point is the mean error of one method (lower is better). **Top row (a, b), test 5c:** the horizontal axis is the number of fossils per node of the tree. Each line joins 100%, 50% and 25% of the species kept (left to right) with the same fossils; each point is the mean of 40 data sets (10 trees x 4 rate models), scored on the same nodes (those of the 25%-species tree, 22 to 29 per tree). In each panel the lines on the left have sparse fossils and those on the right dense fossils. fFBD (blue) drops from sparse to dense; the node-calibration methods do not. **Bottom row (c to e), tests 5g and 5h:** all species kept, error on all nodes. Each point is the mean over the data sets where every method shown has a result (counts in `ffbd_vs_node_dating_extended.csv`). *(c) 5g:* 11 harder rate models on 5 trees; the line joins sparse to dense fossils. *(d, e) 5h:* every minimum age moved to the share of the true node age on the horizontal axis (10 per tree); the root interval kept as in test 5a (d) or its minimum moved down too (e). The mixed set (0.3 to 0.6) is in the csv but not drawn. With the root minimum poor too, 13 fFBD runs (all `acln`) stayed under the convergence check after 80 billion proposals and are included (8 of them in the data sets compared). fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock). **UFBD** (orange, dashed; test 6b's program, run here on the same phylograms with a diagonal Hessian) is drawn in (a) to (c) with both of its clocks, on the data sets where both clocks finished (578 of 588; 5g: 52 of 55 sparse, 48 of 55 dense). UFBD had about 1.5 to 3 times fFBD's error in every panel. UFBD was not run on 5h.
 
 ### Limits of test 5
 
 - **The simulations match fFBD's model.** The fossil process in the simulations is the same kind of process that fFBD assumes.
 - **The SE rule matches the data.** fFBD's rule for branch-length standard errors matches how the phylograms were made (Poisson noise at 1000 sites).
 - **True topology.** All methods used the true topology.
-- **Minimum ages only.** Node dating got minimum ages (plus the root interval), as is common practice. Maximum ages from expert judgment were not tested.
+- **Minimum ages only.** Node calibration got minimum ages (plus the root interval), as is common practice. Maximum ages from expert judgment were not tested.
 - **Poor fossils need a sound root.** Test 5h shows that when the root's own minimum is far too young, fFBD is too young too.
 - **Scripts.** The simulation and scoring scripts belong to a separate simulation pipeline and are not in this repository; the result tables are.
 
@@ -776,7 +776,7 @@ Result files (in `validation/`):
 | `ffbd_vs_node_dating_extended_per_dataset.csv` | Tests 5g and 5h: one row per data set and method (error, signed error, root error, 95% interval coverage and width, run check) |
 | `ffbd_vs_node_dating_extended.png` | The figure of tests 5c (top row), 5g and 5h (bottom row) |
 
-## 6. fFBD against Bayesian node dating from the DNA
+## 6. fFBD against Bayesian node calibration from the DNA
 
 *Data: simulated alignments, with known true ages.* fFBD (fast mode) got the phylogram estimated from each alignment; MCMCtree and MrBayes got the alignment itself. The trees, rate models and fossil records are those of test 5b (sim main, all species kept). Result tables: `validation/ffbd_vs_dna_node_dating*.csv` (listed at the end of this section).
 
@@ -784,7 +784,7 @@ Result files (in `validation/`):
 
 > **Node priors in MCMCtree and MrBayes.** Both prior settings scale with the node's minimum age. In 72 of the 80 data sets some node's oldest fossil has an age window that reaches the present, so its minimum is about 0.01 Ma, and such a minimum pulls the node to about 0 (MrBayes then dates those nodes 9 to 19 Myr too young). Minimums below 1 Ma are therefore not used in either program. Every MrBayes run reached its 50 million generations; runs stopped by the cluster's 36-hour limit were continued from their checkpoints.
 
-**Question.** The methods of test 5 date a phylogram. The usual alternative is Bayesian node dating from the DNA itself, which models the substitution process and the rates jointly. Is fFBD, from a phylogram, as accurate as that?
+**Question.** The methods of test 5 date a phylogram. The usual alternative is Bayesian node calibration from the DNA itself, which models the substitution process and the rates jointly. Is fFBD, from a phylogram, as accurate as that?
 
 **Data.** The 40 data sets of sim main (10 trees x 4 rate models), with the fossil records of test 5b, sparse and dense, all species kept.
 
@@ -835,7 +835,7 @@ fFBD still had the lowest error of all Bayesian methods in every row (MCMCtree, 
 
 ### Test 6a in one figure
 
-![fFBD against Bayesian node dating from the DNA](validation/ffbd_vs_dna_node_dating.png)
+![fFBD against Bayesian node calibration from the DNA](validation/ffbd_vs_dna_node_dating.png)
 
 *Test 6a.* **Left:** mean error on all nodes (lower is better) for every method, with sparse and dense fossil records; the horizontal axis is the number of fossils per node of the tree (MRCA). Each point is the mean over the data sets where every method has a passed result (counts at the top). MCMCtree (purple) and MrBayes (teal) ran on the alignment; fFBD (blue) and the phylogram-based methods ran on the phylogram that IQ-TREE estimated from it. UFBD (orange, test 6b) and fFBD with UFBD's fossil rule (blue, dashed) are drawn too. **Right:** the share of nodes whose true age lies inside the 95% interval, for the methods that give intervals; the dashed line is the 95% target. MrBayes with the tight prior is not drawn: too few of its runs passed. fFBD used, for each data set, the clock that fit best by marginal likelihood among its 5 clocks (best-fit clock).
 
@@ -868,12 +868,12 @@ Mean error in Myr, with the median error as a percentage of the true age in brac
 | dense | treePL | 4.0 (108%) | 8.1 (66%) | 13.5 (70%) | 19.4 (57%) | 39.8 (77%) | 19.1 (21%) |
 | dense | chronos clock | 2.3 (64%) | 3.9 (44%) | 7.0 (37%) | 11.9 (32%) | 23.8 (54%) | 13.9 (15%) |
 
-The table file `validation/ffbd_vs_dna_error_by_age.csv`, made with every minimum including those below 1 Ma, also has the mean signed error and the interval coverage. Figures: [README, question 6](README.md#6-is-ffbd-as-accurate-as-bayesian-node-dating-from-the-dna-ffbd-from-the-phylogram-against-mcmctree-and-mrbayes-from-the-alignment).
+The table file `validation/ffbd_vs_dna_error_by_age.csv`, made with every minimum including those below 1 Ma, also has the mean signed error and the interval coverage. Figures: [README, question 6](README.md#6-is-ffbd-as-accurate-as-bayesian-node-calibration-from-the-dna-ffbd-from-the-phylogram-against-mcmctree-and-mrbayes-from-the-alignment).
 
 ### Limits of test 6
 
 - **Not every run converged.** The tables use only runs that passed the agreement check (MrBayes failed it on 36 of 144 runs, MCMCtree on 3 of 288), so 29 and 34 of the 40 data sets have a result from every method in the main table. Scoring the failed runs too does not change the answer (robustness table above).
-- **Same limits as test 5:** the fossils follow fFBD's own model, node dating got minimum ages only (plus the root interval), and all methods used the true topology.
+- **Same limits as test 5:** the fossils follow fFBD's own model, node calibration got minimum ages only (plus the root interval), and all methods used the true topology.
 - **One kind of sequence data.** One alignment of 1,000 sites per data set, simulated under GTR+G, the model that MCMCtree and IQ-TREE fit. Real genes are more varied (test 7e).
 - **Approximate likelihood.** MCMCtree used its approximate likelihood (in.BV), as is usual for large trees.
 - **Scripts.** As for test 5, the simulation and scoring scripts belong to a separate simulation pipeline; the result tables are here.
