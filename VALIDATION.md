@@ -503,6 +503,20 @@ Counts for the data sets not run are from the papers.
 
 *Test 4a, bears and vipers.* Node-age medians of fFBD (vertical) against full-DNA FBD in RevBayes (horizontal), with 95% HPD intervals; dashed line: equal ages. Both programs got the same tree, fossils, fossil ages, constraints, sampling fraction, priors and exponential clock. 25% burn-in per chain, chains pooled. "Median difference" is the median over nodes of (fFBD - DNA) / DNA; "chain noise" is the median difference between the DNA chains. Vipers with one model: 4 DNA chains, each stopped at the 48-hour limit of the cluster after 50,000 to 69,000 generations (RevBayes 1.3.2 cannot restart these runs from a checkpoint). Vipers partitioned: 3 DNA chains, each stopped at the 48-hour limit after 30,700 to 42,700 generations; they agree (largest spread of the chain means 0.25 posterior standard deviations), but the effective sample size is low (smallest per chain and node 23, median 112). Root ages: bears 20.2 Ma in both; vipers 42.1 (DNA) and 41.2 (fFBD); vipers partitioned 45.9 and 45.6. Node table: `validation/ffbd_vs_dna_fbd_published.tsv`.
 
+**What partitioning changes (vipers).** Both programs change the ages in the same way when the alignment goes from one partition (one model for all sites) to 13 partitions by gene and codon position: the correlation of the changes over the 97 nodes is 0.98. Data: `validation/ffbd_vs_dna_fbd_published.tsv`.
+
+| Node age (one partition) | Nodes | Median change, full-DNA FBD | Median change, fFBD |
+|---|---|---|---|
+| under 5 Ma | 33 | -16% | -19% |
+| 5 to 10 Ma | 26 | -6% | -7% |
+| over 10 Ma | 38 | +1% | +2% |
+
+The true ages are not known, so this shows what partitioning changes, not which ages are right.
+
+![Change in viper node ages from 1 to 13 partitions, in full-DNA FBD and in fFBD](validation/ffbd_vs_dna_partition_effect.png)
+
+*Left and middle:* node ages of full-DNA FBD ("full-sequence FBD") against fFBD on the bears and on the vipers with 13 partitions. *Right:* change in each viper node age from 1 to 13 partitions; color is the node age.
+
 **UFBD on the same data (14 December 2026).** UFBD 0.1.7 (full sequence likelihood) got the same tree, alignment, fossils, fossil ages, constraints, origin prior and sampling fraction, and the same prior on the mean rate as RevBayes and fFBD (exponential, mean 0.1). UFBD has no exponential clock, so it ran with its two relaxed clocks (ucln, gbm); 4 chains each, stopped by its own rule (R-hat 1.01, ESS 400), 10 to 13 minutes per run on the bears, 13.5 hours on the vipers. Bears and vipers (one model, ucln clock) met UFBD's stopping rule. Vipers gbm, vipers partitioned (both clocks) and cetaceans (both clocks) stopped at the cluster's 47.5-hour limit without meeting it (largest R-hat 1.02 to 1.82, smallest ESS 6 to 254, mostly in substitution parameters); their ages are not used.
 
 | Bears, node age (Ma) | Full-DNA FBD | fFBD | UFBD ucln | UFBD gbm |
