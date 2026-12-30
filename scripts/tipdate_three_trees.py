@@ -207,7 +207,7 @@ def draw_time(ax, t, col, name, T):
     ax.set_xticks(range(0, int(T) + 1, 10)); ax.set_xlabel('Ma'); ax.grid(axis='x', alpha=.25, lw=.6)
     for b, lab in ((66, 'K/Pg'), (56, 'Eocene'), (33.9, 'Oligocene'), (23.03, 'Miocene')):
         ax.axvline(b, color=GREY, lw=.5, ls=':', zorder=0); ax.text(b, -1.2, lab, fontsize=6, color=GREY, ha='center')
-    ax.set_title(name, loc='left', fontsize=10.5, color=col)
+    ax.set_title(name, loc='left', fontsize=10.5, color=col, pad=12)
 
 
 T = max(L["age"], M["age"], R["age"] if R is not None else 0) * 1.03
@@ -224,6 +224,6 @@ D = max(x["dep"] for x in nodes(P))
 ax.set_xlim(0, D * 1.35); ax.set_ylim(N, -1); ax.set_yticks([])
 for s in ('top', 'right', 'left'): ax.spines[s].set_visible(False)
 ax.set_xlabel('substitutions per site'); ax.grid(axis='x', alpha=.25, lw=.6)
-ax.set_title('Phylogram of the living species given to fFBD (DNA only)', loc='left', fontsize=10.5)
+ax.set_title('Phylogram of the living species given to fFBD (DNA only)', loc='left', fontsize=10.5, pad=12)
 fig.suptitle(a.title, x=.01, ha='left', fontsize=12)
 plt.tight_layout(rect=[0, 0, 1, .985]); plt.savefig(a.out, dpi=150); print('wrote', a.out, len(ltr), len(mtr))
