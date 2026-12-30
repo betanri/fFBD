@@ -564,7 +564,7 @@ public:
     inline double branchTime(int i) const { double pa = age[bpar[i]], ca = bch[i] < 0 ? 0.0 : age[bch[i]]; return fabs(pa - ca); }
     double termMean(int j) const { double s = 0; for (int b : tb[j]) s += rates[b] * branchTime(b); return fabs(s); }
     inline double termLL(int j) const { return dLL(j, termMean(j)); }
-    // Log-likelihood of DNA term j at length x. Normal (node-dating default): error se fixed at the observed length (seL = se except with left_se, tip dating).
+    // Log-likelihood of DNA term j at length x. Normal (clade-dating default): error se fixed at the observed length (seL = se except with left_se, tip dating).
     // Poisson-shaped (tip-dating default, or --dna-terms poisson): a ln x - b x, peak at the observed length m and curvature 1/se^2 there (a = m b, b = m / se^2,
     // at least 1 / se); the error grows with the length, as with the exact likelihood, so short alignments do not pull the clock rate down.
     bool dPois = false; vector<double> pA, pB, pC;

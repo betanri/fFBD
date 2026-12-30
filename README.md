@@ -65,14 +65,14 @@ To date a tree, fossils have to be tied to it. There are two ways to do that.
 | Fossils used | The oldest fossil of each node; the rest are dropped | All of them |
 | Where the dates come from | The DNA, between the age limits the user sets | The DNA, plus one model of speciation, extinction and fossil sampling that explains the living species and every fossil together |
 
-**Two ways to place the fossils: node dating and tip dating.** fFBD has two modes. Both use every fossil, under the same FBD model.
+**Two ways to place the fossils: clade dating and tip dating.** fFBD has two modes. Both use every fossil, under the same FBD model.
 
 | Mode | What places a fossil in the tree | Use it when |
 |---|---|---|
-| **Node dating (ND-fFBD)**, the default | Its taxonomy: you say which clade the fossil belongs to, and the program samples where it attaches within that clade | The fossils are identified but not scored for characters |
+| **Clade dating (CD-fFBD)**, the default | Its taxonomy: you say which clade the fossil belongs to, and the program samples where it attaches within that clade | The fossils are identified but not scored for characters |
 | **Tip dating (TD-fFBD)** | A matrix of morphological characters | The fossils and some living species are scored for characters ([Tip dating](#tip-dating-td-ffbd-fossils-with-morphological-characters)) |
 
-In these pages "node dating" always means this mode of fFBD. The methods that keep only the oldest fossil of each node (first column of the table above), which other papers often call node dating, are called **node calibration** here. Unless a test says otherwise, "fFBD" in the tests means ND-fFBD.
+The methods that keep only the oldest fossil of each node (first column of the table above) are called **node calibration** here; many papers call them node dating. fFBD does not date that way in either mode. "Clade dating" is our name for FBD dating with fossils placed by taxonomic constraints. Some papers also call that tip dating, because the fossils are tips of the tree; in these pages "tip dating" always means with a matrix of characters. Unless a test says otherwise, "fFBD" in the tests means CD-fFBD.
 
 FBD dating uses more of the fossil record, but most FBD programs recalculate the DNA likelihood at every step, usually while exploring tree space, and become extremely slow on large trees. fFBD (program `ffbd`) makes FBD dating practical on large trees with three ideas:
 
@@ -378,14 +378,14 @@ Options go on the command line after `ffbd run INPUT`. A normal dating run needs
 | `--morph-clock strict\|ln\|igr` | **Tip dating.** The clock of the morphological characters (default `strict`). Do not rely on the default without checking it: fit the three clocks first ([how](TIP_DATING.md#choose-the-clocks-by-fit)). The input comes from `scripts/ffbd_tipdate.py` ([Tip dating](TIP_DATING.md)) |
 | `--morph-time none\|trend\|shift` | **Tip dating.** The mean morphological rate changes through time: a steady trend, or one shift at an estimated time (default `none`). Addresses deep root attraction caused by fast early change; needs `cond root` ([when to use it](TIP_DATING.md#let-the-character-rate-change-through-time---morph-time)) |
 | `--morph-time-sd S` | Prior of the change: log(rate at the root / rate today) ~ Normal(0, S) (default 1.5) |
-| `--dna-terms S` | Shape of each DNA term: `auto` (the default: `poisson` in tip dating, `normal` in node dating), `normal` (Normal with the bootstrap error) or `poisson` (log-likelihood a ln x - b x, peaked at the observed length; its error grows with the length, as in the exact likelihood). With short alignments the Normal terms pull the DNA clock rate down ([Tip dating](TIP_DATING.md); [Validation 10f](VALIDATION.md)) |
+| `--dna-terms S` | Shape of each DNA term: `auto` (the default: `poisson` in tip dating, `normal` in clade dating), `normal` (Normal with the bootstrap error) or `poisson` (log-likelihood a ln x - b x, peaked at the observed length; its error grows with the length, as in the exact likelihood). With short alignments the Normal terms pull the DNA clock rate down ([Tip dating](TIP_DATING.md); [Validation 10f](VALIDATION.md)) |
 | `--no-dna-pieces` | **Tip dating.** With `--clock exp`, each piece of a living branch split by fossils has its own DNA rate, as in RevBayes (the default; needs the section `dna_tip_of` from `scripts/ffbd_tipdate.py`). This option keeps one DNA rate per branch of the living tree ([Tip dating](TIP_DATING.md)) |
 | `--check` | Check internal consistency while running (slow) |
 | `--rb-sa-move` | **Testing only; never use for dating.** Imitates the RevBayes sampled-ancestor move `mvCollapseExpandFossilBranch` (validation test 3b). That move is not reversible when fossils have age ranges: it can accept a collapse whose reverse expansion is impossible, so it samples the wrong posterior. The default move is exact |
 
 ### Heated chains
 
-Heated chains help a run that gets stuck on one of several possible answers. Most node-dating analyses do not need them. Tip dating with moving fossils does, and uses them by default (4 copies, `--hottest 0.5 --heat-on all`; [why](TIP_DATING.md#why-heated-chains)).
+Heated chains help a run that gets stuck on one of several possible answers. Most clade-dating analyses do not need them. Tip dating with moving fossils does, and uses them by default (4 copies, `--hottest 0.5 --heat-on all`; [why](TIP_DATING.md#why-heated-chains)).
 
 On a large tree the posterior of estimated shift times can have several separate peaks, and a single chain can stay on one of them. Two chains with different seeds that disagree on the shift times show this. `--heated K` runs K copies of the chain side by side (Metropolis-coupled MCMC). Copy r targets the posterior with the FBD density raised to the power H^(r/(K-1)), H = `--hottest` (default 0.3), so the hotter copies cross between peaks more easily. Every `--swap-every` proposals two neighbouring copies may swap states. Only the cold copy (power 1) is logged, so the output is a sample of the posterior.
 
@@ -447,7 +447,7 @@ The fossils, the calibrations and the priors still decide which ages are accepte
 
 *TD-fFBD below: tip dating in fFBD.*
 
-In node dating (ND-fFBD) a fossil has an age but no characters, and a clade constraint says where it sits. In tip dating (TD-fFBD) fossils scored for morphological characters come in as tips with their own branches, as in total-evidence ("tip-dated") FBD. Design, model and limits: [TIP_DATING.md](TIP_DATING.md).
+In clade dating (CD-fFBD) a fossil has an age but no characters, and a clade constraint says where it sits. In tip dating (TD-fFBD) fossils scored for morphological characters come in as tips with their own branches, as in total-evidence ("tip-dated") FBD. Design, model and limits: [TIP_DATING.md](TIP_DATING.md).
 
 **What you give.** Unlike other tip-dating programs, TD-fFBD does not take a total-evidence matrix. You give two separate inputs:
 
@@ -477,7 +477,7 @@ A ready input for the bears is `examples/bears_tipdate_free.txt` (about 30 s). T
 | `ffbd run --morph-time shift` | Lets the character rate change through time, against [deep root attraction](TIP_DATING.md#deep-root-attraction-check-the-deep-ages) |
 | `ffbd run --log-fossils` | Logs each fossil's age and whether it is a sampled ancestor |
 
-**Warning: deep root attraction.** Tip dating, TD-fFBD included, can make the root and the deepest nodes much too old (Arcila et al. 2015; named by Ronquist et al. 2016), even when the fossil places are right. Compare the deep ages with ND-fFBD on the same fossils. If they are much older, let the character rate change through time ([`--morph-time shift`](TIP_DATING.md#let-the-character-rate-change-through-time---morph-time)): it deals with one cause, characters that changed faster early on. In simulations with such an early burst it cut the mean root error from 15-21% to 6-7%, and the fossils kept their places. Report the ages and fossil places with and without it. A maximum age for the root is not a cure. Steps: [Deep root attraction](TIP_DATING.md#deep-root-attraction-check-the-deep-ages).
+**Warning: deep root attraction.** Tip dating, TD-fFBD included, can make the root and the deepest nodes much too old (Arcila et al. 2015; named by Ronquist et al. 2016), even when the fossil places are right. Compare the deep ages with CD-fFBD on the same fossils. If they are much older, let the character rate change through time ([`--morph-time shift`](TIP_DATING.md#let-the-character-rate-change-through-time---morph-time)): it deals with one cause, characters that changed faster early on. In simulations with such an early burst it cut the mean root error from 15-21% to 6-7%, and the fossils kept their places. Report the ages and fossil places with and without it. A maximum age for the root is not a cure. Steps: [Deep root attraction](TIP_DATING.md#deep-root-attraction-check-the-deep-ages).
 
 **Tested so far:** see [question 10](#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips) of the validation.
 
@@ -926,7 +926,7 @@ Two harder tests followed:
 
 **In short.** Yes on simulated data and on the bears. TD-fFBD reads the characters and moves the fossils on the fixed tree of the living species, and gives the ages and the fossil places of full total-evidence FBD (RevBayes). On published Acanthuriformes data, given the published fossil places, its ages are within 1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 go where MrBayes puts them (the other 6 were placed with 50% or less in MrBayes) and two crowns come out younger. On Tetraodontiformes, with the published fossil constraints, the crown is 94 Ma against the published 104 Ma, and most clades come out younger (intervals overlap for 87 of 88).
 
-**Why it matters.** In [tip-dating mode](#tip-dating-td-ffbd-fossils-with-morphological-characters) fossils scored for morphological characters are tips. TD-fFBD keeps the shortcut of ND-fFBD for the living species (a genomic phylogram, fixed) and reads the characters exactly for the fossils, which move ([TIP_DATING.md](TIP_DATING.md)). Full total-evidence FBD reads the whole alignment and moves every taxon. The two have to give the same ages when the tree of the living species is right.
+**Why it matters.** In [tip-dating mode](#tip-dating-td-ffbd-fossils-with-morphological-characters) fossils scored for morphological characters are tips. TD-fFBD keeps the shortcut of CD-fFBD for the living species (a genomic phylogram, fixed) and reads the characters exactly for the fossils, which move ([TIP_DATING.md](TIP_DATING.md)). Full total-evidence FBD reads the whole alignment and moves every taxon. The two have to give the same ages when the tree of the living species is right.
 
 **How it was tested.**
 
