@@ -272,12 +272,12 @@ On simulated alignments of 23 genes, the SE rule and 100 bootstrap replicates ga
 
 ### Related work: where other programs get the errors
 
-Replacing the alignment with branch lengths and their errors is an old idea in node calibration, and it has been joined to the FBD process before. What differs among programs is where the errors come from.
+Replacing the alignment with branch lengths and their errors is an old idea in node calibration, and UFBD (Lim et al. 2026) joined it to the FBD process. What differs among programs is where the errors come from.
 
 | Source of the errors | Used by | Tree prior |
 |---|---|---|
 | Curvature of the likelihood (Hessian matrix) | multidivtime (Thorne et al. 1998); MCMCtree (dos Reis and Yang 2011), also with IQ-TREE 3 under mixture models (Demotte et al. 2025) | Node calibration |
-| Curvature of the likelihood | MCMCtree with dated tips (Stadler and Yang 2013), without sampled ancestors; the unresolved FBD process (Lim et al. 2026) | FBD |
+| Curvature of the likelihood | UFBD, the unresolved FBD process (Lim et al. 2026) | FBD |
 | Posterior mean and variance of each branch length | RevBayes with relative time constraints (Szöllősi et al. 2022) | Birth process |
 | Bootstrap of the alignment | Wang and Luo (2025), for MCMCtree | Node calibration |
 | **Bootstrap of the alignment** | **fFBD** | **FBD** |
