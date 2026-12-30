@@ -777,7 +777,7 @@ def btime(pid, cid):
     return age[byid[pid]] - (0.0 if cid < 0 else age[byid[cid]])
 
 L_lines = []
-# DNA block: the extant_nodes / branches / terms sections (the standard fFBD data)
+# DNA block: the extant_nodes / branches / terms sections (the same data as in clade dating)
 names_cl = {}
 if a.name_clades:
     for ln in open(a.name_clades):

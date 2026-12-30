@@ -59,20 +59,20 @@ A fast Bayesian program that dates phylogenies with fossils, using the **fossili
 
 To date a tree, fossils have to be tied to it. There are two ways to do that.
 
-| | Node calibration | FBD dating |
+| | Node calibration (many papers call it node dating) | FBD dating |
 |---|---|---|
 | What a fossil becomes | An age limit on a node of the tree | A tip of the tree, with its own age window |
 | Fossils used | The oldest fossil of each node; the rest are dropped | All of them |
 | Where the dates come from | The DNA, between the age limits the user sets | The DNA, plus one model of speciation, extinction and fossil sampling that explains the living species and every fossil together |
 
-**Two ways to place the fossils: clade dating and tip dating.** fFBD has two modes. Both use every fossil, under the same FBD model.
+**Two ways to place the fossils: clade dating and tip dating.** fFBD has two modes, and both use every fossil under the same FBD model. **Clade dating** assigns every fossil to a clade, and the program samples where in that clade it attaches and whether it is an ancestor. It is not **node dating**, which keeps only the oldest fossil of each node, as a minimum age, and drops the others. **Tip dating** places the fossils by their morphological characters.
 
 | Mode | What places a fossil in the tree | Use it when |
 |---|---|---|
-| **Clade dating (CD-fFBD)**, the default | Its taxonomy: you say which clade the fossil belongs to, and the program samples where it attaches within that clade | The fossils are identified but not scored for characters |
+| **Clade dating (CD-fFBD)**, the default | Its taxonomy: you say which clade the fossil belongs to | The fossils are identified but not scored for characters |
 | **Tip dating (TD-fFBD)** | A matrix of morphological characters | The fossils and some living species are scored for characters ([Tip dating](#tip-dating-td-ffbd-fossils-with-morphological-characters)) |
 
-The methods that keep only the oldest fossil of each node (first column of the table above) are called **node calibration** here; many papers call them node dating. fFBD does not date that way in either mode. "Clade dating" is our name for FBD dating with fossils placed by taxonomic constraints. Some papers also call that tip dating, because the fossils are tips of the tree; in these pages "tip dating" always means with a matrix of characters. Unless a test says otherwise, "fFBD" in the tests means CD-fFBD.
+In these pages node dating is called **node calibration** (first column of the first table), and fFBD does not date that way in either mode. "Clade dating" is our name for FBD dating with fossils placed by taxonomic constraints. Some papers also call that tip dating, because the fossils are tips of the tree; here "tip dating" always means with a matrix of characters. Unless a test says otherwise, "fFBD" in the tests means CD-fFBD.
 
 FBD dating uses more of the fossil record, but most FBD programs recalculate the DNA likelihood at every step, usually while exploring tree space, and become extremely slow on large trees. fFBD (program `ffbd`) makes FBD dating practical on large trees with three ideas:
 
@@ -91,7 +91,7 @@ On one laptop core it runs about **7 million MCMC proposals per second** on simu
 
 fFBD does not build a tree. It takes a tree of living species that you already have, adds the fossils, and returns that tree with dates.
 
-**You give it** a rooted tree of living species with branch lengths and their standard errors, a list of fossils with age windows, the clade each fossil belongs to, the share of living species in the tree, and a prior on the root age. [What you need](#what-you-need) describes each input.
+**You give it** a rooted tree of living species with branch lengths and their standard errors, a list of fossils with age windows, what places each fossil (its clade in clade dating, a matrix of morphological characters in tip dating), the share of living species in the tree, and a prior on the root age. [What you need](#what-you-need) describes each input.
 
 **You get** a posterior sample of dated trees with the fossils as tips, and a log of node ages and rates that opens in Tracer. `scripts/ffbd_summary.py` turns the sample into a dated tree with a 95% interval on every node, as a plot and as a FigTree file ([Quick start, step 3](#quick-start)).
 
@@ -103,7 +103,7 @@ fFBD keeps the relationships among living species and a few settings fixed. It e
 |---|---|
 | The relationships among living species | Ages of all nodes |
 | Sampling fraction of living species (rho) | Speciation, extinction and fossil sampling rates |
-| Fossil clade constraints and age windows | Where each fossil attaches, within its constraint |
+| Fossil clade constraints (optional in tip dating) and age windows | Where each fossil attaches, within its constraint |
 | Clock model (chosen by fit beforehand; see [Choosing the clock](#choosing-the-clock)) | Clock parameters (mean rate, and the rate variation of the chosen clock) |
 | | Each fossil's age, within its window |
 | | Whether a fossil is a sampled ancestor |
@@ -213,7 +213,7 @@ The next step is your own data. The sections below explain each input ([What you
 
 ## What you need
 
-An analysis needs three things: a tree of living species with branch lengths and their standard errors, the fossils with their ages and clades, and a few settings (sampling fraction, root age prior, clock). The table lists every input, and the subsections explain the ones that need more.
+This section covers clade dating, the default. Tip dating also needs a matrix of morphological characters ([Tip dating](#tip-dating-td-ffbd-fossils-with-morphological-characters)). An analysis needs three things: a tree of living species with branch lengths and their standard errors, the fossils with their ages and clades, and a few settings (sampling fraction, root age prior, clock). The table lists every input, and the subsections explain the ones that need more.
 
 | Input | Notes |
 |---|---|

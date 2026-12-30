@@ -2,6 +2,8 @@
 
 This file holds the settings and numbers behind the [README Validation section](README.md#validation-how-ffbd-was-tested), which gives the plain-language questions, the approach and the references. Tests are numbered the same way in both. "RevBayes" means RevBayes 1.3.2 and "MrBayes" means MrBayes 3.2.7. Result files and figures are in `validation/` and the scripts are in `scripts/`. What rate diffusion says about the rise and fall of clades (trends in speciation, extinction and diversity on the dated tree) is a comparative analysis, not dating, and is tested in [RISE_AND_FALL.md](RISE_AND_FALL.md).
 
+**Modes.** In tests 1 to 9 "fFBD" means **clade dating (CD-fFBD)**, unless a check names tip dating: every fossil is assigned to a clade by its taxonomy, and the program samples where in that clade it attaches. Test 10 is **tip dating (TD-fFBD)**: a matrix of morphological characters places the fossils. **Node calibration**, which many papers call node dating, is what the other methods do: only the oldest fossil of each node is kept, as a minimum age for that node.
+
 **Data labels.** fFBD's data are a phylogram estimated from the DNA: branch lengths of the fixed living-species tree, in substitutions per site, with standard errors from bootstrapping the alignment. The dating works from these numbers, not from the alignment's sites.
 
 - **No data**: fossils and priors only.
