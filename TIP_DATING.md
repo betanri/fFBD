@@ -5,6 +5,11 @@ RevBayes, the places of moving fossils match an exact calculation, and on 10 sim
 full total-evidence FBD in RevBayes. Against RevBayes on the same inputs and against the truth over 10 conditions of rising
 difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation 10f; the agreement is closest where RevBayes converged). Tests and figure: README [question 10](README.md#10-does-tip-dating-give-the-ages-of-full-total-evidence-fbd-fossils-with-morphological-characters-as-tips).
 
+fFBD has two modes. In **tip dating (TD-fFBD)**, the subject of this page, morphological characters place the fossils. In
+**clade dating (CD-fFBD)**, the default, every fossil is assigned to a clade by its taxonomy, and the program samples where in
+that clade it attaches. Neither is node dating (node calibration in these pages), which keeps only the oldest fossil of each
+node, as a minimum age, and drops the others.
+
 **What you give.** Unlike other tip-dating (total-evidence) programs, TD-fFBD does **not** take a total-evidence matrix. You give:
 
 1. **the tree of the living species from genomic data**, as a phylogram with bootstrap errors (or the DNA alignment it comes
