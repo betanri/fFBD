@@ -63,6 +63,7 @@ To date a tree, fossils have to be tied to it. There are two ways to do that.
 |---|---|---|
 | What a fossil becomes | An age limit on a node of the tree | A tip of the tree, with its own age window |
 | Fossils used | The oldest fossil of each node; the rest are dropped | All of them |
+| How much older than its oldest fossil a clade may be | The user chooses, with a maximum age or a calibration density. These densities are often arbitrary yet strongly affect the dates (Heath et al. 2014), and they interact, so the prior in effect can differ from the one the user set (Budd and Mann 2024) | Estimated from the fossils, through the rate of fossil recovery. No calibration densities are needed, only an age interval for the root. The more fossils, the less depends on assumptions |
 | Where the dates come from | The DNA, between the age limits the user sets | The DNA, plus one model of speciation, extinction and fossil sampling that explains the living species and every fossil together |
 
 **Two ways to place the fossils: clade dating and tip dating.** fFBD has two modes, and both use every fossil under the same FBD model. **Clade dating** assigns every fossil to a clade, and the program samples where in that clade it attaches and whether it is an ancestor. It is not **node dating**, which keeps only the oldest fossil of each node, as a minimum age, and drops the others. **Tip dating** places the fossils by their morphological characters.
@@ -1087,6 +1088,7 @@ The paper is not yet published. The code is under the [MIT license](LICENSE): an
 - Arcila D, Pyron RA, Tyler JC, Ortí G, Betancur-R R (2015). An evaluation of fossil tip-dating versus node-age calibrations in tetraodontiform fishes (Teleostei: Percomorphaceae). *Molecular Phylogenetics and Evolution* 82: 131-145.
 - Bannikov AF, Tyler JC, Arcila D, Carnevale G (2017). A new family of gymnodont fish (Tetraodontiformes) from the earliest Eocene of the Peri-Tethys (Kabardino-Balkaria, northern Caucasus, Russia). *Journal of Systematic Palaeontology* 15: 129-146.
 - Barido-Sottani J, Aguirre-Fernández G, Hopkins MJ, Stadler T, Warnock R (2019). Ignoring stratigraphic age uncertainty leads to erroneous estimates of species divergence times under the fossilized birth-death process. *Proceedings of the Royal Society B* 286: 20190685.
+- Budd GE, Mann RP (2024). Two notorious nodes: a critical examination of relaxed molecular clock age estimates of the bilaterian animals and placental mammals. *Systematic Biology* 73: 223-234.
 - Cook SR, Gelman A, Rubin DB (2006). Validation of software for Bayesian models using posterior quantiles. *Journal of Computational and Graphical Statistics* 15: 675-692.
 - Demotte P, Panchaksaram M, Kumarasinghe H, Ly-Trong N, dos Reis M, Minh BQ (2025). IQ2MC: a new framework to infer phylogenetic time trees using IQ-TREE 3 and MCMCTree with mixture models. EcoEvoRxiv, doi:10.32942/X2CD2X.
 - dos Reis M, Yang Z (2011). Approximate likelihood calculation on a phylogeny for Bayesian estimation of divergence times. *Molecular Biology and Evolution* 28: 2161-2172.
