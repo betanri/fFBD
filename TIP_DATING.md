@@ -8,7 +8,7 @@ difficulty, TD-fFBD matches RevBayes for both ages and fossil places (Validation
 **What you give.** Unlike other tip-dating (total-evidence) programs, TD-fFBD does **not** take a total-evidence matrix. You give:
 
 1. **the tree of the living species from genomic data**, as a phylogram with bootstrap errors (or the DNA alignment it comes
-   from). It stays fixed during the run, as in the standard mode;
+   from). It stays fixed during the run, as in node dating (ND-fFBD);
 2. **a morphological matrix**: the fossils and some living species scored for the characters.
 
 The DNA and the morphology are separate inputs: the alignments are used only for the branch lengths of the living species and
@@ -38,11 +38,11 @@ species' topology.
 
 ## The default: fossils move on the fixed genomic tree
 
-In the standard mode, fFBD dates a fixed phylogram of living species, and each fossil is placed by a clade constraint only:
-a fossil has an age window but no characters. In tip-dating mode, fossils scored for morphological characters are tips with
+In node dating (ND-fFBD), fFBD dates a fixed phylogram of living species, and each fossil is placed by a clade constraint only:
+a fossil has an age window but no characters. In tip dating (TD-fFBD), fossils scored for morphological characters are tips with
 their own branches, as in total-evidence FBD.
 
-- **The living species.** Their tree is fixed and their branch lengths enter as in the standard mode: one term per edge
+- **The living species.** Their tree is fixed and their branch lengths enter as in ND-fFBD: one term per edge
   of the genomic phylogram, with its bootstrap error, under the DNA clock (`--clock`); in tip dating the term is Poisson-shaped by
   default (see *The shape of the DNA terms* below). With the exponential clock
   (`--clock exp`), each piece of a living branch split where fossils join has its own DNA rate, as in RevBayes (one rate per
@@ -51,14 +51,14 @@ their own branches, as in total-evidence FBD.
   with gamma rates among characters (four categories) and the correction for variable characters only, as RevBayes
   (`coding="variable"`). The tree used is the dated tree pruned to the taxa with characters. Each of its branches has an
   expected length (morphological rate x time) under its own clock (`--morph-clock strict|ln|igr`, mean rate ~ Exponential(1)).
-- **The fossils move.** The regraft moves of the standard mode move each fossil with characters to new places, inside its
-  constraint clades (crown, stem and daughter-stem rules as in the standard mode), and the age and sampled-ancestor moves
+- **The fossils move.** The regraft moves of ND-fFBD move each fossil with characters to new places, inside its
+  constraint clades (crown, stem and daughter-stem rules as in ND-fFBD), and the age and sampled-ancestor moves
   change its age and whether it is a sampled ancestor. A group of fossils that sit together (a clade of fossils only, for
   example several species of one fossil genus) is also moved as a whole to a new place, because moving its fossils one by one
   would mean breaking the group up first, which their characters resist. Each move recomputes the morphology likelihood. The
   topology of the living species never changes.
 
-So the shortcut is the same as in the standard mode for the living species (a phylogram replaces the alignment), and there is
+So the shortcut is the same as in ND-fFBD for the living species (a phylogram replaces the alignment), and there is
 no shortcut for the fossils: their characters are read as in full total-evidence FBD.
 
 ## How to run it
@@ -83,8 +83,8 @@ no shortcut for the fossils: their characters are read as in full total-evidence
    the living species constrained to the genomic tree; fossils whose start place breaks a constraint start on the stem of their
    clade. A constraint with fossils only (no living species) keeps those fossils together as one clade, for example several
    species of one fossil genus; it lies inside the constraint of its fossils, and nested fossil clades are allowed.
-   `--rules RULES.tsv` (fossil, `stem` or `crown`, the living species whose MRCA is node X) adds the crown and stem rules of the
-   standard mode ([README, Crown and stem rules](README.md#crown-and-stem-rules)): on the stem of X only, or inside crown X.
+   `--rules RULES.tsv` (fossil, `stem` or `crown`, the living species whose MRCA is node X) adds the crown and stem rules of ND-fFBD
+   ([README, Crown and stem rules](README.md#crown-and-stem-rules)): on the stem of X only, or inside crown X.
    With way (a), `--living-se SE.tsv` gives the standard error of each edge of the genomic phylogram directly (the taxa on one side
    of the edge, comma-separated, and the error) instead of `--living-boot`, for example when the bootstrap trees have another
    topology.
@@ -151,7 +151,7 @@ fossils) single chains of 4e8 steps disagreed on 16 and 13 fossils; heated runs 
 Heated copies help, they do not prove convergence: still compare two runs with different seeds (step 3), better with the fossils
 of each run starting in different places.
 
-**Run time.** The morphology likelihood is computed at every step, so a run takes longer than in the standard mode: about
+**Run time.** The morphology likelihood is computed at every step, so a run takes longer than in ND-fFBD: about
 30 s per chain on the bears (18 taxa with characters), about 2 hours for 1e8 steps on the reduced Tetraodontiformes matrix
 (30 living species, 37 fossils, 210 characters with up to 9 states). The four copies run side by side, so with four free processors a
 heated run takes about as long as a single chain, and four times as long on one processor. Only the branches above a changed node are recomputed. When run time is the bottleneck (very large matrices), the
@@ -161,7 +161,7 @@ placed-fossil mode below is faster.
 
 Tip dating can push the root and the deepest nodes much too far back in time, even when the fossil places are right and the
 younger clades have sensible ages. Arcila et al. (2015) showed this in tetraodontiform fishes, before the effect had a name: tip
-dating in MrBayes and BEAST put the origin of the order at about 119-185 Ma, node dating of the same group at about 86-96 Ma, and
+dating in MrBayes and BEAST put the origin of the order at about 119-185 Ma, node calibration of the same group at about 86-96 Ma, and
 the older ages implied long gaps before the first fossils. Ronquist et al. (2016) named it **deep root attraction**. They traced it
 to vague or wrong priors combined with a model that fits the data poorly, in their mammal data mostly a conflict between the
 morphology and the molecules under the Mk model. TD-fFBD uses the Mk model too, so **it can happen in TD-fFBD**.
@@ -169,7 +169,7 @@ morphology and the molecules under the Mk model. TD-fFBD uses the Mk model too, 
 **How to find it.**
 
 1. Get both runs to converge first: the deep nodes are often the slowest to reach an effective sample size of 200.
-2. Date the same living tree and fossils without the characters (node dating, the standard mode), with the same root prior and the
+2. Date the same living tree and fossils without the characters (ND-fFBD), with the same root prior and the
    same clade constraints. Deep nodes much older in TD-fFBD, with younger clades that agree, are the sign of deep root attraction.
 3. Run both inputs with `--no-data` and compare the root ages. If they agree, the priors are the same and the characters are what
    pulls the root back.
@@ -262,7 +262,7 @@ on that topology pruned to the taxa that have the data:
 
 | Block | Taxa (tips of its phylogram) | Branch lengths from | Standard errors |
 |---|---|---|---|
-| DNA | species with sequences: the living species, and any fossil with ancient DNA | the DNA partitions only (gene x codon position, merged), IQ-TREE on the fixed pruned topology | bootstrap of the sites, as in the standard mode |
+| DNA | species with sequences: the living species, and any fossil with ancient DNA | the DNA partitions only (gene x codon position, merged), IQ-TREE on the fixed pruned topology | bootstrap of the sites, as in ND-fFBD |
 | Morphology | species scored for the characters: fossils, and the living species that were scored | the morphological characters only (Mk + ascertainment bias + gamma), IQ-TREE on the fixed pruned topology | bootstrap of the characters |
 
 Each block's branches are paths in the full dated tree. Their expected lengths are sums of rate x time over the segments
@@ -272,7 +272,7 @@ fossil has ancient DNA, as two of the bears do).
 
 ### 2. Separate clocks for morphology and DNA
 
-Each block has its own clock. The DNA block keeps the five clocks of the standard mode (`--clock`). The morphology block
+Each block has its own clock. The DNA block keeps the five clocks of ND-fFBD (`--clock`). The morphology block
 has its own clock (`--morph-clock strict|ln|igr`, default `strict`, as in the RevBayes total-evidence tutorial; [choose it by fit](#choose-the-clocks-by-fit)), with
 its own mean rate (prior Exponential(1), as the tutorial's morphological clock) and, for `ln` and `igr`, its own
 variance. The two clocks share nothing but the dates.
@@ -328,11 +328,11 @@ it uses: those fossils are **placed** (fixed where the combined analysis put the
 Placement uncertainty is handled in three ways:
 
 1. **Weakly placed fossils are released.** `ffbd_tipdate.py --release-below S` takes every fossil whose position has
-   bootstrap support below S (default 0: no fossil is released) out of the morphology block. It is then dated as in the standard mode: placed by
+   bootstrap support below S (default 0: no fossil is released) out of the morphology block. It is then dated as in ND-fFBD: placed by
    a clade constraint, the smallest clade around it whose support is at least S, and moved by TD-fFBD's fossil moves.
-2. **Fossils without characters** (for example the two bears with no characters in the tutorial) are dated as in the
-   standard mode, with a clade constraint or none.
-3. **Several trees.** As for living species in the standard mode, date several trees (bootstrap trees of the combined
+2. **Fossils without characters** (for example the two bears with no characters in the tutorial) are dated as in
+   ND-fFBD, with a clade constraint or none.
+3. **Several trees.** As for living species in ND-fFBD, date several trees (bootstrap trees of the combined
    matrix, or trees from different gene subsets) and pool or compare the ages.
 
 What is **not** done: moving a placed fossil and recomputing its branch lengths at each step. That would need the morphological
