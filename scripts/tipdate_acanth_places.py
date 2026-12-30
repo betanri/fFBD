@@ -4,7 +4,8 @@
 The place of a fossil is the branch of the tree of living species it attaches to (the living species below the first node above
 it that has living species below it; living species shared by all sets only), named after the surgeonfish clades.
 Writes a TSV: per fossil, for each set, the most probable place and its probability, and the overlap of each fFBD set with the
-first set (sum over places of the smaller probability; 1 = same distribution, 0 = no place in common).
+first set (sum over places of the smaller probability; 1 = same distribution, 0 = no place in common), and the probability in each fFBD set of
+the most probable place of the first set.
 
   python3 scripts/tipdate_acanth_places.py --rename RENAME.tsv --out OUT.tsv --set NAME:FORMAT:FILES [--set ...]
   FORMAT: ffbd (burn-in 25% removed) or newick (as given)
@@ -104,12 +105,13 @@ def places(T):
 P = [(nm, places(T)) for nm, T in sets]
 ref = P[0][1]
 with open(a.out, 'w') as fh:
-    fh.write('fossil\t' + '\t'.join('%s_top_place\t%s_p' % (nm, nm) for nm, _ in P) + '\t' + '\t'.join('overlap_%s_vs_%s' % (nm, P[0][0]) for nm, _ in P[1:]) + '\n')
+    fh.write('fossil\t' + '\t'.join('%s_top_place\t%s_p' % (nm, nm) for nm, _ in P) + '\t' + '\t'.join('overlap_%s_vs_%s' % (nm, P[0][0]) for nm, _ in P[1:]) + '\t' + '\t'.join('%s_p_at_%s_place' % (nm, P[0][0]) for nm, _ in P[1:]) + '\n')
     for f in sorted(ref):
         row = [f.replace('FF_', '')]
         for _, d in P:
             p = d.get(f, {}); k = max(p, key=p.get); row += [k, '%.2f' % p[k]]
         for _, d in P[1:]:
             p = d.get(f, {}); row.append('%.2f' % sum(min(ref[f].get(k, 0), p.get(k, 0)) for k in set(ref[f]) | set(p)))
+        for _, d in P[1:]: row.append('%.2f' % d.get(f, {}).get(max(ref[f], key=ref[f].get), 0))
         fh.write('\t'.join(row) + '\n')
 print('wrote', a.out)

@@ -1,38 +1,38 @@
-fossil	con_place_n_living	con_p_top	con_p_troyer_place	con_match	free_place_n_living	free_p_top	free_p_troyer_place	free_match
-Acanthopleurus_collettei	3	1.0	1.0	yes	3	1.0	1.0	yes
-Acanthopleurus_serratus	3	1.0	1.0	yes	3	1.0	1.0	yes
-Acanthopleurus_trispinosus	3	1.0	1.0	yes	3	1.0	1.0	yes
-Archaeotetraodon_jamestyleri	30	1.0	0.0	no	1	0.27	0.0	no
-Archaeotetraodon_winterbottomi	30	1.0	0.0	no	15	0.47	0.03	no
-Balistomorphus_orbiculatus	20	1.0	1.0	yes	20	1.0	1.0	yes
-Balistomorphus_ovalis	20	1.0	1.0	yes	20	0.99	0.99	yes
-Balistomorphus_spinosus	20	0.99	0.99	yes	20	1.0	1.0	yes
-Balkaria_histiopterygia	7	1.0	0.0	no	30	0.7	0.7	yes
-Bolcabalistes_varii	11	1.0	1.0	yes	31	0.99	0.0	no
-Carpathospinosus_propheticus	5	0.93	0.93	yes	5	1.0	1.0	yes
-Cretatriacanthus_guidottii	88	1.0	1.0	yes	89	1.0	0.0	no
-Cryptobalistes_brevis	3	1.0	1.0	yes	3	1.0	1.0	yes
-Eolactoria_sorbinii	16	1.0	0.0	no	16	1.0	0.0	no
-Eomola_bimaxillaria	30	0.92	0.03	no	23	0.45	0.32	no
-Eoplectus_bloti	33	0.73	0.0	no	33	0.94	0.0	no
-Eospinus_daniltshenkoi	31	0.79	0.0	no	31	0.99	0.0	no
-Eotetraodon_pygmaeus	30	0.86	0.0	no	1	0.81	0.0	no
-Heptadiodonechinus	2	1.0	0.0	no	7	0.94	0.94	yes
-Moclaybalistes_danekrus	31	0.78	0.2	no	31	0.95	0.04	no
-Oligobalistes_robustus	20	1.0	1.0	yes	20	0.99	0.99	yes
-Oligolactoria_bubiki	16	1.0	0.0	no	16	1.0	0.0	no
-Plectocretacicus_clarae	88	1.0	1.0	yes	89	1.0	0.0	no
-Proaracana_dubia	16	1.0	0.0	no	16	1.0	0.0	no
-Prodiodon_erinaceus	2	1.0	0.0	no	23	0.65	0.33	no
-Prodiodon_tenuispinus	2	1.0	0.0	no	7	0.92	0.92	yes
-Prohollardia_avita	5	0.95	0.95	yes	5	1.0	1.0	yes
-Protacanthodes_nimesensis	3	1.0	1.0	yes	3	1.0	1.0	yes
-Protacanthodes_ombonii	3	1.0	1.0	yes	3	1.0	1.0	yes
-Protobalistum_imperialis	16	1.0	1.0	yes	16	1.0	1.0	yes
-Protriacanthus_gortanii	88	1.0	1.0	yes	89	1.0	0.0	no
-Pshekhadiodon_parini	2	1.0	0.0	no	7	0.95	0.95	yes
-Sphoeroides_hyperostosus	30	1.0	0.0	no	1	0.39	0.01	no
-Spinacanthus_cuneiformis	16	1.0	1.0	yes	16	1.0	1.0	yes
-Triodon_antiquus	1	1.0	1.0	yes	1	1.0	1.0	yes
-Zignodon_fornasieroae	2	1.0	0.0	no	7	0.93	0.93	yes
-Zignoichthys_oblongus	2	1.0	1.0	yes	1	0.76	0.09	no
+fossil	place_n_living	p_top	troyer_place_n_living	troyer_p_top	p_at_troyer_place	match
+Acanthopleurus_collettei	3	0.94	3	0.77	0.94	yes
+Acanthopleurus_serratus	3	0.90	3	0.64	0.90	yes
+Acanthopleurus_trispinosus	3	0.97	3	0.85	0.97	yes
+Archaeotetraodon_jamestyleri	30	1.00	3	0.16	0.00	no
+Archaeotetraodon_winterbottomi	30	1.00	4	0.54	0.00	no
+Balistomorphus_orbiculatus	20	0.97	20	0.63	0.97	yes
+Balistomorphus_ovalis	20	0.97	20	0.68	0.97	yes
+Balistomorphus_spinosus	20	0.94	20	0.58	0.94	yes
+Balkaria_histiopterygia	7	1.00	30	1.00	0.00	no
+Bolcabalistes_varii	11	1.00	11	1.00	1.00	yes
+Carpathospinosus_propheticus	2	0.65	5	0.83	0.00	no
+Cretatriacanthus_guidottii	88	1.00	88	1.00	1.00	yes
+Cryptobalistes_brevis	3	0.97	3	0.79	0.97	yes
+Eolactoria_sorbinii	16	1.00	11	0.91	0.00	no
+Eomola_bimaxillaria	30	0.92	2	1.00	0.03	no
+Eoplectus_bloti	33	0.53	8	0.32	0.00	no
+Eospinus_daniltshenkoi	31	0.87	11	1.00	0.00	no
+Eotetraodon_pygmaeus	30	0.91	23	0.88	0.00	no
+Heptadiodonechinus	2	1.00	7	1.00	0.00	no
+Moclaybalistes_danekrus	31	0.91	31	0.36	0.91	yes
+Oligobalistes_robustus	20	1.00	20	0.97	1.00	yes
+Oligolactoria_bubiki	16	1.00	11	0.50	0.00	no
+Plectocretacicus_clarae	88	1.00	88	1.00	1.00	yes
+Proaracana_dubia	16	1.00	5	1.00	0.00	no
+Prodiodon_erinaceus	2	1.00	7	1.00	0.00	no
+Prodiodon_tenuispinus	2	1.00	7	1.00	0.00	no
+Prohollardia_avita	1	0.86	5	0.89	0.14	no
+Protacanthodes_nimesensis	3	1.00	3	1.00	1.00	yes
+Protacanthodes_ombonii	3	1.00	3	1.00	1.00	yes
+Protobalistum_imperialis	16	1.00	16	1.00	1.00	yes
+Protriacanthus_gortanii	88	1.00	88	1.00	1.00	yes
+Pshekhadiodon_parini	2	1.00	7	1.00	0.00	no
+Sphoeroides_hyperostosus	30	1.00	1	0.47	0.00	no
+Spinacanthus_cuneiformis	16	1.00	16	1.00	1.00	yes
+Triodon_antiquus	1	1.00	1	1.00	1.00	yes
+Zignodon_fornasieroae	2	1.00	7	1.00	0.00	no
+Zignoichthys_oblongus	2	1.00	2	1.00	1.00	yes

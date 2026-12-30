@@ -414,9 +414,7 @@ Plain-language summary and figure: README [question 10](README.md#10-does-tip-da
   fossil place 0.44; RevBayes with the same clock 98.5%, 1.27 Ma, 0.47; same most probable place for 124 of 143 fossils
   (`validation/tipdate_sim_relaxed_morph_clock.tsv`). RevBayes reaches an effective sample size of 200 for every clade age in 2 of
   these 10 sets.
-- **Acanthuriformes** (published data, Santaquiteria et al. 2026): with the published topology and fossil places, TD-fFBD is within
-  1.1 Ma of the published MrBayes ages on average; with the fossils moving, 26 of 32 fossils go where MrBayes puts them and the
-  95% intervals overlap for all 81 clades on her topology, 76 of 80 on the DNA-only tree (test 10e).
+- **Acanthuriformes** (published data, Santaquiteria et al. 2026; clocks and rate model chosen by fit): 28 of 32 fossils have the same most probable place as in the published MrBayes trees (the other 4 have a probability below 0.5 there), the 95% intervals overlap for all 79 clades, and TD-fFBD is 1.0 Ma younger on average (crown Acanthurinae 47.6 against 47.3 Ma) (test 10e).
 
 - **Fossil places, 160 simulated data sets** (20 trees, 314 fossils, 8 settings; lognormal morphological clock; 2 runs per set
   from different random fossil places; heated chains on the 44 sets where single chains disagreed). The two runs agree on every
@@ -447,5 +445,5 @@ living tree, where some species have no characters, they hold it for 14 of 19 an
 could not be direct ancestors (a run in which they could not be sampled ancestors), the counts were 14 and 13 of 18. **With weak characters
 TD-fFBD can be too sure of a fossil's place.** RevBayes does the same: on the same 18 species in a reduced data set (30 living species), the
 probability of the true place is 0.62 in RevBayes and 0.63 in TD-fFBD, and their 95% sets hold it for 15 and 16 of the 18
-(Validation 10f). RevBayes from wrong starting places did not pass the stop rule within its run limit on 4 simulated sets. Tetraodontiformes against Troyer et al. (2022; test 10c): with their
-fossil constraints, crown 94 Ma against 104 Ma; intervals overlap for 87 of 88 clades, TD-fFBD younger for 84 (7.5 Ma on average).
+(Validation 10f). RevBayes from wrong starting places did not pass the stop rule within its run limit on 4 simulated sets. Tetraodontiformes against Troyer et al. (2022; test 10c), with their
+fossil constraints: 19 of 37 fossils have the same most probable place, the 95% intervals overlap for 70 of 88 clades, and TD-fFBD is 7.0 Ma younger on average (crown 95 against 104 Ma). All 18 clades without overlap are inside Tetraodontidae, Monacanthidae and Diodontidae, where the two analyses put the early fossils in different places.

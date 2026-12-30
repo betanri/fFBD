@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Test 10c: where each Tetraodontiformes fossil goes in fFBD runs, against the majority-rule tree of Troyer et al. (2022).
+"""Test 10c: where each Tetraodontiformes fossil goes in TD-fFBD runs, against the posterior trees of Troyer et al. (2022).
 
 Place of a fossil = the living species (shared by both trees) below the first ancestor that has living species below it.
-Prints, per fossil: size of the top fFBD place, its probability, the probability of Troyer's place, and whether they match.
+Prints, per fossil: number of living species of the most probable place and its probability, in TD-fFBD and in Troyer's trees, the
+probability of Troyer's place in TD-fFBD, and whether the two places match.
 
-  python3 scripts/tipdate_tetra_places.py MAJORITY.nwk RUN1.trees [RUN2.trees ...]   (25% burn-in per file)
+  python3 scripts/tipdate_tetra_places.py TROYER.nwk RUN1.trees [RUN2.trees ...]   (TROYER.nwk: one tree per line; 25% burn-in per run)
 """
 import sys, re, collections
 def parse(s):
@@ -42,20 +43,21 @@ def places(t, shared):
             a=a["p"]
         res[f["name"]]=liv
     return res
-maj=parse(open(sys.argv[1]).read())
-shared=set(x["name"] for x in leaves(maj) if not x["name"].startswith("FF_"))
+ref_trees=[parse(l) for l in open(sys.argv[1]) if l.strip().startswith("(")]
+shared=set(x["name"] for x in leaves(ref_trees[0]) if not x["name"].startswith("FF_"))
 trees=[]
 for fn in sys.argv[2:]:
     ls=[l.split("\t")[-1] for l in open(fn).read().splitlines()[1:] if l.strip()]
     ls=ls[len(ls)//4:]; trees+=ls
 first=parse(trees[0]); shared&=set(x["name"] for x in leaves(first) if not x["name"].startswith("FF_"))
-ref=places(maj,shared)
-cnt=collections.defaultdict(collections.Counter)
-for s in trees:
-    for f,p in places(parse(s),shared).items(): cnt[f][p]+=1
-n=len(trees); same=0
-print("fossil\ttop_place_n\tp_top\tp_troyer_place\tmatch")
-for f in sorted(ref):
-    top,c=cnt[f].most_common(1)[0]; pt=cnt[f][ref[f]]/n; m=top==ref[f]; same+=m
-    print(f"{f}\t{len(top)}\t{c/n:.2f}\t{pt:.2f}\t{'yes' if m else 'NO (troyer '+str(len(ref[f]))+')'}")
-print(f"# top place = Troyer majority place: {same}/{len(ref)}; trees {n}; shared living {len(shared)}")
+def count(T):
+    c=collections.defaultdict(collections.Counter)
+    for t in T:
+        for f,p in places(t,shared).items(): c[f][p]+=1/len(T)
+    return c
+ref=count(ref_trees); cnt=count([parse(s) for s in trees]); same=0; F=sorted(set(ref)&set(cnt))
+print("fossil\tplace_n_living\tp_top\ttroyer_place_n_living\ttroyer_p_top\tp_at_troyer_place\tmatch")
+for f in F:
+    top,c=cnt[f].most_common(1)[0]; tr,d=ref[f].most_common(1)[0]; m=top==tr; same+=m
+    print(f"{f.replace('FF_','')}\t{len(top)}\t{c:.2f}\t{len(tr)}\t{d:.2f}\t{cnt[f][tr]:.2f}\t{'yes' if m else 'no'}")
+print(f"most probable place the same: {same}/{len(F)}; TD-fFBD trees {len(trees)}, Troyer trees {len(ref_trees)}, living species in both {len(shared)}",file=sys.stderr)
