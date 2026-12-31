@@ -134,7 +134,7 @@ This file holds the settings and numbers behind the [README Validation section](
 | 10. Tip dating (TD-fFBD) | 10a | Bears: TD-fFBD against RevBayes total-evidence FBD, same combined matrix and model | DNA + morphology vs two phylograms | Fossils fixed at their places in the combined ML tree (RevBayes moves them): living-clade ages 0.57 Ma from RevBayes on average; 7 of 7 RevBayes medians inside TD-fFBD's 95% HPD |
 | | 10.0 | 10 simulated data sets, known true ages, fossils moving; checks against exact values | Simulated DNA + morphology | TD-fFBD 96.8% coverage, mean error 0.92 Ma; RevBayes 97.1%, 0.92 Ma; medians 0.06 Ma apart; same most probable fossil place for 144 of 147 fossils |
 | | 10b | The same sets, fossils placed at their true places | Simulated DNA + morphology vs two phylograms | 91% coverage with the profile curves, 97.5% with the exact likelihood |
-| | 10c | Tetraodontiformes (Bannikov et al. 2017 matrix) against the published ages of Troyer et al. 2022 | Published DNA + morphology | Default: 19 of 37 fossils in Troyer's most probable place; intervals overlap for 70 of 88 clades, crown 95 Ma against 104. |
+| | 10c | Tetraodontiformes (Bannikov et al. 2017 matrix) against the published ages of Troyer et al. 2022 | Published DNA + morphology | Default: 19 of 37 fossils in Troyer's most probable place; intervals overlap for 70 of 88 clades, crown 95 Ma against 104. Fossils held at the published places: 81 of 88 clades, crown 101 Ma. |
 | | 10d | The same matrix, reduced, against RevBayes total-evidence FBD | DNA + morphology | Same best place for 34 of 37 fossils; ages 1.20 Ma apart (tied fossil ages; repeated in 10f) |
 | | 10e | Acanthuriformes (Santaquiteria et al. 2026) against the published MrBayes analysis | Published DNA + morphology | 28 of 32 fossils in MrBayes's most probable place; intervals overlap for all 79 clades, 1.0 Ma younger on average |
 | | 10f | TD-fFBD against RevBayes on the same inputs, ages and fossil places, rising difficulty | Simulated and published | Clade ages 0.12 Ma apart and same best place for 95% of fossils on 112 simulated sets (0.07 Ma and 98% where RevBayes converged); equal accuracy against the truth, ages and fossil places |
@@ -1531,11 +1531,27 @@ heated copies: every clade age has an effective sample size of at least 391, the
   (probability 0.52 and 0.32), and Prohollardia and Carpathospinosus go inside Triacanthodidae (its stem in Troyer).
 - **Ages.** Crown Tetraodontiformes 95 Ma (95% HPD 82-107) against Troyer's 104 Ma (92-144). The intervals overlap for 70 of the 88 clades of living
   species found in both analyses (the 88 include the node joining the outgroup Antigonia to Tetraodontiformes; the root with fossils is left
-  out). TD-fFBD is younger for 67 of the 88 and 7.0 Ma younger on average (median absolute difference 6.8 Ma). All 18 clades without overlap are inside Tetraodontidae, Monacanthidae and Diodontidae, where the two analyses put the early fossils in different places: crown Tetraodontidae 33 Ma
-  against 66, crown Monacanthidae 27 against 56.
+  out). TD-fFBD is younger for 67 of the 88 and 7.0 Ma younger on average (median absolute difference 6.8 Ma). All 18 clades without overlap are inside Tetraodontidae, Monacanthidae and Diodontidae: crown Tetraodontidae 33 Ma
+  against 66, crown Monacanthidae 27 against 56. The placed-fossil runs below show how much of the difference comes from the places of the fossils.
 - **Other rate models.** With one free shift, the next best model, 19 of 37 fossils again have Troyer's place, and the crown is 88 Ma (79-99).
 - **Not matched:** Troyer's larger matrix, their Ctenoplectus constraint (not in this matrix), their fossil-only clade Plectocretacicoidea (not
   used here), and their outgroups and root prior.
+
+**Placed-fossil option** (`--fossils placed`): every fossil is held at a given place and only the ages are estimated, with the same clocks and rate
+model as above. Four chains of 4,000 million steps for each set of places: every clade age has an effective sample size of at least 2,450
+(published places) and 600 (maximum-likelihood places), and the chain medians of the crown age are within 1.1 and 1.6 Ma.
+Both topologies also hold Ostracion tuberculatus, a living species with characters but no DNA.
+
+- **Fossils at the published places** (Troyer's majority-rule tree: 33 of 37 fossils are at their most probable place in the 500 trees, and the
+  other 4 have a probability of 0.50 or less there). Crown 101 Ma (95% HPD 88-114) against Troyer's 104 Ma (92-144). The intervals overlap for
+  81 of the 88 clades, and TD-fFBD is younger for 57 (3.3 Ma on average; median absolute difference 4.6 Ma). Crown Tetraodontidae is 46 Ma
+  (33 with the fossils moving; Troyer 66) and crown Monacanthidae 30 Ma (27; 56). Of the 18 clades without overlap in the default, 7 remain:
+  5 inside Monacanthidae, 1 in Tetraodontidae and 1 in Diodontidae. About half of the age difference of the default therefore comes from
+  where the fossils are; the rest, largest in Monacanthidae, does not.
+- **Fossils where a maximum-likelihood tree of the DNA and the characters together puts them** (17 of 37 at Troyer's most probable place).
+  Crown 133 Ma (108-160), Diodontidae 51 Ma against Troyer's 21, Triacanthodidae 76 against 21 and Ostraciidae 79 against 41: that tree puts
+  Eocene and Oligocene fossils inside these crowns. The intervals overlap for 69 of the 88 clades, and TD-fFBD is 8.1 Ma older on average.
+  A single best tree is not a safe source of fossil places.
 
 ![Tetraodontiformes, ages and fossil places against Troyer et al.](validation/tipdate_tetraodontiformes_clades_vs_troyer.png)
 
@@ -1544,7 +1560,7 @@ Troyer's trees, there and in TD-fFBD (points moved slightly apart).
 
 ![Tetraodontiformes, time trees with fossils](validation/tipdate_tetraodontiformes_three_trees.png)
 
-Result files: 12 groups, `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (Troyer et al. and TD-fFBD); fossil places, `tipdate_tetraodontiformes_places.tsv` (`tipdate_tetra_places.py`); all clades, `tipdate_tetraodontiformes_clades_vs_troyer.tsv` (`compare_tipdate.py`). Trees: `tipdate_three_trees.py`, Troyer's 500 trees pruned to the same taxa.
+Result files: 12 groups, `validation/tipdate_tetraodontiformes_vs_troyer.tsv` (Troyer et al., TD-fFBD with the fossils moving, and the two placed-fossil runs); fossil places, `tipdate_tetraodontiformes_places.tsv` (`tipdate_tetra_places.py`); all clades, `tipdate_tetraodontiformes_clades_vs_troyer.tsv` (`compare_tipdate.py`). Trees: `tipdate_three_trees.py`, Troyer's 500 trees pruned to the same taxa.
 
 ### 10d. The same matrix, reduced, against RevBayes
 

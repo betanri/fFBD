@@ -1,13 +1,13 @@
-group	living_species	troyer_median	troyer_hpd_lo	troyer_hpd_hi	ffbd_median	ffbd_hpd_lo	ffbd_hpd_hi
-Tetraodontiformes	94	104.3	92.2	144.3	94.56	82.37	107.07
-Monacanthidae	11	55.7	41.2	76.1	27.43	21.18	33.89
-Tetraodontidae	25	65.6	49.9	91.4	33.29	28.13	40.17
-Diodontidae	7	20.7	10.6	31.4	14.43	10.28	19.73
-Triacanthidae	4	32.5	16.4	44.0	22.59	16.06	31.76
-Balistidae	21	33.0	22.2	45.1	25.05	20.47	30.53
-Molidae	3	29.2	14.5	44.6	22.73	15.24	32.28
-Triacanthodidae	5	20.9	13.9	43.0	38.99	31.65	48.70
-Ostraciidae	12	40.6	26.8	53.6	30.20	20.05	41.14
-Aracanidae	5	12.5	5.9	24.6	21.18	13.73	29.47
-Balistoidei	32	83.2	66.4	116.1	61.40	54.20	70.04
-Ostracioidei	17	60.7	51.9	74.6	44.60	32.02	59.10
+group	living_species	troyer_median	troyer_hpd_lo	troyer_hpd_hi	ffbd_median	ffbd_hpd_lo	ffbd_hpd_hi	placed_published_median	placed_published_hpd_lo	placed_published_hpd_hi	placed_ml_median	placed_ml_hpd_lo	placed_ml_hpd_hi
+Tetraodontiformes	94	104.3	92.2	144.3	94.56	82.37	107.07	100.97	88.13	113.93	132.64	108.20	159.72
+Monacanthidae	11	55.7	41.2	76.1	27.43	21.18	33.89	29.99	22.24	37.44	38.08	26.06	44.33
+Tetraodontidae	25	65.6	49.9	91.4	33.29	28.13	40.17	46.22	42.16	51.09	55.25	49.35	64.65
+Diodontidae	7	20.7	10.6	31.4	14.43	10.28	19.73	16.06	10.96	21.76	51.19	49.37	54.21
+Triacanthidae	4	32.5	16.4	44.0	22.59	16.06	31.76	23.37	17.21	29.71	27.78	19.85	37.12
+Balistidae	21	33.0	22.2	45.1	25.05	20.47	30.53	26.10	21.00	30.36	31.92	28.40	36.30
+Molidae	3	29.2	14.5	44.6	22.73	15.24	32.28	23.74	15.65	33.80	35.46	20.27	49.09
+Triacanthodidae	5	20.9	13.9	43.0	38.99	31.65	48.70	32.89	25.31	42.28	75.76	51.68	97.15
+Ostraciidae	12	40.6	26.8	53.6	30.20	20.05	41.14	43.52	35.31	52.57	78.55	67.85	93.19
+Aracanidae	5	12.5	5.9	24.6	21.18	13.73	29.47	28.99	20.30	38.14	41.31	32.79	54.45
+Balistoidei	32	83.2	66.4	116.1	61.40	54.20	70.04	64.41	54.18	74.74	74.95	60.34	91.08
+Ostracioidei	17	60.7	51.9	74.6	44.60	32.02	59.10	63.06	53.64	71.84	94.15	79.27	110.60
