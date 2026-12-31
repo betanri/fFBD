@@ -760,9 +760,9 @@ The root was treated in two ways:
 | 0.3 | **0.029** | RelTime 0.035 | 15 of 26 | 0.110 | **RelTime 0.059** |
 | 0.3 to 0.6 | **0.028** | RelTime 0.035 | 18 of 28 | 0.058 | **RelTime 0.040** |
 
-- **With a sound root interval, poor fossils hardly hurt fFBD.** Its error stayed at 0.025 to 0.029 at every level, the lowest of all methods, and it was barely biased (mean signed error -0.009 to 0.003). Its 95% interval held the true age at 89 to 92% of nodes.
+- **With a well-constrained root interval, poor fossils hardly hurt fFBD.** Its error stayed at 0.025 to 0.029 at every level, the lowest of all methods, and it was barely biased (mean signed error -0.009 to 0.003). Its 95% interval held the true age at 89 to 92% of nodes.
 - **When the root's minimum is poor too, fFBD becomes too young.** fFBD follows the fossils down: at the 30% level its root was about half the true age, and its error (0.110) was among the highest. The node-calibration methods placed the root near the root maximum, which was close to the truth, so they suffered less.
-- **So fFBD needs a sound root interval** (or old fossils near the root) when the fossils are poor. The node-calibration methods lean on the root maximum instead.
+- **So fFBD needs a well-constrained root interval** (or old fossils near the root) when the fossils are poor. The node-calibration methods lean on the root maximum instead.
 - **Run checks.** With the root as in 5a, 24 of 160 fFBD runs (all `acln`) had a root-age ESS under 200 at first; rerun with 80 billion proposals, all passed. With the poor root, 13 of 160 (all `acln`) were still under 200 after 80 billion; they are kept. The data sets where every fFBD run passed give the same means. chronos relaxed gave a tree in too few data sets to be compared.
 
 ### Tests 5c, 5g and 5h in one figure
@@ -777,7 +777,7 @@ The root was treated in two ways:
 - **The SE rule matches the data.** fFBD's rule for branch-length standard errors matches how the phylograms were made (Poisson noise at 1000 sites).
 - **True topology.** All methods used the true topology.
 - **Minimum ages only.** Node calibration got minimum ages (plus the root interval), as is common practice. Maximum ages from expert judgment were not tested.
-- **Poor fossils need a sound root.** Test 5h shows that when the root's own minimum is far too young, fFBD is too young too.
+- **Poor fossils need a well-constrained root.** Test 5h shows that when the root's own minimum is far too young, fFBD is too young too.
 - **Scripts.** The simulation and scoring scripts belong to a separate simulation pipeline and are not in this repository; the result tables are.
 
 Result files (in `validation/`):
