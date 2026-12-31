@@ -1522,8 +1522,8 @@ Models with two or more free shifts of all three rates have higher values (-1361
 fossils have point ages, many of them the same, and two shifts close in around a shared age, so the value keeps rising with every shift added (README, [The skyline model](README.md#the-skyline-model-rate-changes-through-time)).
 
 **Default (fossils move)**, on a tree of the living species from DNA only (maximum likelihood on the 95 species with DNA, topology
-constrained to Troyer's majority tree) and with Troyer's fossil constraints (all fossils inside Tetraodontiformes; Bolcabalistes with Monacanthidae; Zignoichthys with Molidae; Protobalistum and Spinacanthus with Ostracioidea; Balkaria with Tetraodontoidea). Four chains of 650 to 840 million steps, each with four
-heated copies: every clade age has an effective sample size of at least 322, the root medians are within 0.5 Ma, and no fossil place differs
+constrained to Troyer's majority tree) and with Troyer's fossil constraints (all fossils inside Tetraodontiformes; Bolcabalistes with Monacanthidae; Zignoichthys with Molidae; Protobalistum and Spinacanthus with Ostracioidea; Balkaria with Tetraodontoidea). Four chains of 860 to 1,000 million steps, each with four
+heated copies: every clade age has an effective sample size of at least 391, the root medians are within 0.6 Ma, and no fossil place differs
 (largest distance between chains 0.04).
 
 - **Fossil places.** 19 of 37 fossils have the same most probable place as in Troyer's 500 trees. Of the 18 fossils that differ, 8 go deeper in TD-fFBD, on a stem rather than inside a crown, so they no longer date that crown: Eolactoria, Oligolactoria and Proaracana on the stem of Ostraciidae + Aracanidae (Troyer: stem Ostraciidae or stem Aracanidae), Eospinus on the stem of Balistidae + Monacanthidae (stem Monacanthidae), and Eotetraodon, two Archaeotetraodon and Sphoeroides hyperostosus on the stem of Tetraodontidae + Diodontidae (stem or crown Tetraodontidae). The 5 Eocene diodontid fossils (Heptadiodon, two Prodiodon, Pshekhadiodon, Zignodon) go to the stem of Molidae (stem Diodontidae). Eomola goes from the stem of Molidae
@@ -1532,7 +1532,7 @@ heated copies: every clade age has an effective sample size of at least 322, the
 - **Ages.** Crown Tetraodontiformes 95 Ma (95% HPD 82-107) against Troyer's 104 Ma (92-144). The intervals overlap for 70 of the 88 clades of living
   species found in both analyses (the 88 include the node joining the outgroup Antigonia to Tetraodontiformes; the root with fossils is left
   out). TD-fFBD is younger for 67 of the 88 and 7.0 Ma younger on average (median absolute difference 6.8 Ma). All 18 clades without overlap are inside Tetraodontidae, Monacanthidae and Diodontidae, where the two analyses put the early fossils in different places: crown Tetraodontidae 33 Ma
-  against 66, crown Monacanthidae 28 against 56.
+  against 66, crown Monacanthidae 27 against 56.
 - **Other rate models.** With one free shift, the next best model, 19 of 37 fossils again have Troyer's place, and the crown is 88 Ma (79-99).
 - **Not matched:** Troyer's larger matrix, their Ctenoplectus constraint (not in this matrix), their fossil-only clade Plectocretacicoidea (not
   used here), and their outgroups and root prior.

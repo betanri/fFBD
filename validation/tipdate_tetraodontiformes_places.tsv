@@ -1,5 +1,5 @@
 fossil	place_n_living	p_top	troyer_place_n_living	troyer_p_top	p_at_troyer_place	match
-Acanthopleurus_collettei	3	0.94	3	0.77	0.94	yes
+Acanthopleurus_collettei	3	0.95	3	0.77	0.95	yes
 Acanthopleurus_serratus	3	0.90	3	0.64	0.90	yes
 Acanthopleurus_trispinosus	3	0.97	3	0.85	0.97	yes
 Archaeotetraodon_jamestyleri	30	1.00	3	0.16	0.00	no
@@ -14,8 +14,8 @@ Cretatriacanthus_guidottii	88	1.00	88	1.00	1.00	yes
 Cryptobalistes_brevis	3	0.97	3	0.79	0.97	yes
 Eolactoria_sorbinii	16	1.00	11	0.91	0.00	no
 Eomola_bimaxillaria	30	0.92	2	1.00	0.03	no
-Eoplectus_bloti	33	0.53	8	0.32	0.00	no
-Eospinus_daniltshenkoi	31	0.87	11	1.00	0.00	no
+Eoplectus_bloti	33	0.52	8	0.32	0.00	no
+Eospinus_daniltshenkoi	31	0.88	11	1.00	0.00	no
 Eotetraodon_pygmaeus	30	0.91	23	0.88	0.00	no
 Heptadiodonechinus	2	1.00	7	1.00	0.00	no
 Moclaybalistes_danekrus	31	0.91	31	0.36	0.91	yes
