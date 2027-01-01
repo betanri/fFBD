@@ -3,7 +3,7 @@ places (VALIDATION.md, 10f). Reads the data files in DIR (default validation/) a
   td_clade_ages.tsv         A: median age of each clade of living species, both programs (both data, the step-1 sets)
   td_fossil_places.tsv      B: each fossil x place with probability >= 0.02 in either program
   td_living_as_fossils.tsv  C: living Acanthuriformes species treated as fossils (true place known): probability of the true place
-  td_vs_truth.tsv           D, E: simulated sets of rising difficulty: coverage of the 95% age intervals, probability of the true place
+  td_vs_truth.tsv           D, E: simulated sets of rising difficulty, numbered in file order: coverage of the 95% age intervals, probability of the true place
   td_parts.tsv              F: each part of the data (step 1): TD-fFBD minus RevBayes, clade ages and fossil places
   td_sparse.tsv             G: sparse sets (a quarter of the living species scored) against the truth: ages and places
   td_summary.tsv            interim = 1 stamps 'INTERIM' on the figure (reference runs still settling)
@@ -21,6 +21,7 @@ PA = rd('td_parts.tsv') if (D / 'td_parts.tsv').exists() else []; SP = rd('td_sp
 INTERIM = (D / 'td_summary.tsv').exists() and any(r['key'] == 'interim' and r['value'] == '1' for r in rd('td_summary.tsv'))
 TD, RB, INK, MUTE, LINE = '#2a6fdb', '#1aa27a', '#262626', '#9a9a9a', '#d9d9d9'
 GROUPS = [('sims', 'Simulated', '#2a6fdb'), ('acanthj', 'Acanthuriformes', '#e8743b'), ('tetraj', 'Tetraodontiformes', '#7a4fbf')]
+# D, E: conditions are drawn as numbers 1-10; these are their names, in the same order (for the caption)
 SHORT = {'200 characters (reference rung)': '200 characters', '80 characters': '80 characters', '200 characters, 75% of fossil scores missing': '75% of scores missing',
          '6,000 bp': '6,000 bp DNA', '300 bp': '300 bp DNA', 'very uneven clocks': 'Uneven clocks', 'wrong model (unequal frequencies, correlated characters)': 'Wrong model',
          '55-70 living species': '55-70 species', '25 characters': '25 characters', 'a quarter of the living species scored': '1/4 of species scored'}
@@ -43,7 +44,7 @@ m = max(max(f(r['td_ffbd_median']), f(r['revbayes_median'])) for r in AG); m = n
 for g, lab, c in GROUPS:
     X = [r for r in AG if r['data'] == g]
     if X: aA.scatter([f(r['revbayes_median']) for r in X], [f(r['td_ffbd_median']) for r in X], color=c, **dot)
-aA.set(title='Clade ages', xlabel='RevBayes (Ma)', ylabel='TD-fFBD (Ma)'); tag(aA, 'A')
+aA.set(title='Clade ages', xlabel='Age in RevBayes (Ma)', ylabel='Age in TD-fFBD (Ma)'); tag(aA, 'A')
 fig.legend(handles=[Line2D([], [], marker='o', ls='', ms=4, color=c, alpha=1 if has(g) else .3, label=lab if has(g) else lab + ' (pending)') for g, lab, c in GROUPS],
            frameon=False, loc='upper center', bbox_to_anchor=(.575, 1.0), ncol=3, fontsize=7.25, handletextpad=.1, columnspacing=1.5)
 # B: probability of each place of each fossil
@@ -51,15 +52,15 @@ square(aB, 1, [0, .5, 1])
 for g, lab, c in GROUPS:
     X = [r for r in PL if r['data'] == g]
     if X: aB.scatter([f(r['revbayes_prob']) for r in X], [f(r['td_ffbd_prob']) for r in X], color=c, **dot)
-aB.set(title='Fossil places', xlabel='RevBayes probability', ylabel='TD-fFBD probability'); tag(aB, 'B')
+aB.set(title='Fossil places', xlabel='Placement probability\nin RevBayes', ylabel='Placement probability\nin TD-fFBD'); tag(aB, 'B')
 # C: living species used as fossils, probability of the true place
 square(aC, 1, [0, .5, 1])
 if LV: aC.scatter([f(r['p_true_place_revbayes']) for r in LV], [f(r['p_true_place_td_ffbd']) for r in LV], color='#e8743b', **{**dot, 's': 16})
-aC.set(title='Known places', xlabel='RevBayes p(true place)', ylabel='TD-fFBD p(true place)'); tag(aC, 'C')
+aC.set(title='Known places', xlabel='Probability of the true\nplace in RevBayes', ylabel='Probability of the true\nplace in TD-fFBD'); tag(aC, 'C')
 
 # D, E: against the truth, by condition (dumbbells: TD-fFBD and RevBayes)
 y = np.arange(len(TR))[::-1]
-for a, kf, kr, title, xl, lim, ref in ((aD, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Ages vs truth', '95% intervals holding the true age', (.8, 1), .95),
+for a, kf, kr, title, xl, lim, ref in ((aD, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Ages vs truth', '95% intervals that include the true age', (.8, 1), .95),
                                       (aE, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Fossil places vs truth', 'Probability of the true place', (.2, .8), None)):
     if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
     for yy, r in zip(y, TR):
@@ -69,9 +70,9 @@ for a, kf, kr, title, xl, lim, ref in ((aD, 'age_coverage_td_ffbd', 'age_coverag
     a.scatter([f(r[kf]) for r in TR], np.asarray(y) + .14, s=20, color=TD, zorder=3, lw=.4, edgecolor='white')  # TD-fFBD just above, RevBayes just below: equal values stay visible
     a.scatter([f(r[kr]) for r in TR], np.asarray(y) - .14, s=18, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white')
     a.set_xlim(*lim); a.set_ylim(-.7, len(TR) - .3); a.set_yticks(y); a.set_title(title); a.set_xlabel(xl)
-    a.set_yticklabels([SHORT.get(r['condition'], r['condition']) for r in TR] if a is aD else []); a.tick_params(axis='y', length=0)
+    a.set_yticklabels([str(i + 1) for i in range(len(TR))] if a is aD else []); a.tick_params(axis='y', length=0)   # the conditions are named in the caption, in the order of td_vs_truth.tsv
     a.spines['left'].set_visible(False)
-aD.set_xticks([.8, .85, .9, .95, 1]); aD.xaxis.set_major_formatter(mt.PercentFormatter(1, decimals=0)); aE.set_xticks([.2, .4, .6, .8]); tag(aD, 'D'); tag(aE, 'E')
+aD.set_ylabel('Simulated condition'); aD.set_xticks([.8, .85, .9, .95, 1]); aD.xaxis.set_major_formatter(mt.PercentFormatter(1, decimals=0)); aE.set_xticks([.2, .4, .6, .8]); tag(aD, 'D'); tag(aE, 'E')
 aE.legend(handles=[Line2D([], [], marker='o', ls='', ms=4.5, color=TD, label='TD-fFBD'), Line2D([], [], marker='D', ls='', ms=4, color=RB, label='RevBayes')],
           frameon=False, loc='lower right', fontsize=7.25, handletextpad=.2, borderaxespad=0)
 
@@ -105,7 +106,7 @@ else: pending(aF, 'F', 'Each part of the data'); pending(aF2, None, '')
 
 # G: sparse sets against the truth (small: each set; large: mean; hollow: RevBayes has not passed its stop rule)
 if SP:
-    for a, kf, kr, title, xl, lim, ref in ((aG, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Sparse sets: ages vs truth', '95% intervals holding the true age', (.8, 1), .95),
+    for a, kf, kr, title, xl, lim, ref in ((aG, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Sparse sets: ages vs truth', '95% intervals that include the true age', (.8, 1), .95),
                                           (aG2, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Sparse sets: places vs truth', 'Probability of the true place', (0, 1), None)):
         if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
         xf = np.array([f(r[kf]) for r in SP]); a.scatter(xf, np.zeros(len(xf)) + .12, s=9, color=TD, alpha=.45, lw=0, zorder=2, clip_on=False)

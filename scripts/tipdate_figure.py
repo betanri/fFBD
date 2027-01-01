@@ -41,7 +41,7 @@ def bears(a, letter):
     a.errorbar(x, x, xerr=[x - d.rb_bb_hpd_lo, d.rb_bb_hpd_hi - x], fmt='none', ecolor=GREEN, elinewidth=1, alpha=.6, label='RevBayes 95% interval')
     for v, c, lab, off in (('ffbd_profile', GREY, 'TD-fFBD, fossils held in place (option)', -.25), ('ffbd_free', BLUE, 'TD-fFBD, fossils move (default)', .25)):
         y = d[v + '_median']; a.errorbar(x + off, y, yerr=[y - d[v + '_hpd_lo'], d[v + '_hpd_hi'] - y], fmt='o', color=c, elinewidth=1.2, ms=6, mec='white', label=lab)
-    one2one(a, 40); style(a); a.legend(frameon=False, loc='lower right', bbox_to_anchor=(1, .06), fontsize=8.5); a.set_xlabel('RevBayes median (Ma)'); a.set_ylabel('TD-fFBD median (Ma)')
+    one2one(a, 40); style(a); a.legend(frameon=False, loc='lower right', bbox_to_anchor=(1, .06), fontsize=8.5); a.set_xlabel('Age in RevBayes (Ma)'); a.set_ylabel('Age in TD-fFBD (Ma)')
     title(a, letter, 'Bears (software check)', '7 clades of living bears, %.2f Ma apart on average' % (d.ffbd_free_median - x).abs().mean())
 
 
@@ -52,7 +52,7 @@ def sims(a, letter):
     a.scatter(d.true_age[~inside], d.free_median[~inside], s=18, color=ORANGE, lw=0, label='TD-fFBD, true age outside (%d)' % (~inside).sum())
     a.scatter(d.true_age, d.revbayes_median, s=10, marker='+', color=GREEN, lw=.8, alpha=.8, label='RevBayes')
     c = d[d.clade.str.startswith('crown')]; a.scatter(c.true_age, c.free_median, s=40, facecolor='none', edgecolor=RED, lw=1.2, label='crown of the living species')
-    one2one(a, 45); style(a); a.legend(frameon=False, loc='upper left', fontsize=8.5); a.set_xlabel('true age (Ma)'); a.set_ylabel('median (Ma)')
+    one2one(a, 45); style(a); a.legend(frameon=False, loc='upper left', fontsize=8.5); a.set_xlabel('True age (Ma)'); a.set_ylabel('Estimated age (Ma)')
     title(a, letter, 'Simulated data sets', 'coverage %.1f%% (RevBayes %.1f%%), mean error %.2f Ma' % (100 * inside.mean(), 100 * rb.mean(), (d.free_median - d.true_age).abs().mean()))
 
 
@@ -65,7 +65,7 @@ def ages(a, letter, f, ref, who, m, labels, short):
         s = d[k]; a.errorbar(x[k], y[k], xerr=[x[k] - s[ref + '_hpd_lo'], s[ref + '_hpd_hi'] - x[k]], yerr=[y[k] - s.ffbd_hpd_lo, s.ffbd_hpd_hi - y[k]], fmt='o', ms=4, color=c, elinewidth=.6, alpha=.8, mec='white', mew=.5, label=l)
     for k, lab, dx, dy in labels:
         r = d[d.clade.str.startswith(k)].iloc[0]; a.annotate(lab, (r[ref + '_median'], r.ffbd_median), xytext=(r[ref + '_median'] + dx * m, r.ffbd_median + dy * m), fontsize=8.5, arrowprops=dict(arrowstyle='-', color='grey', lw=.7))
-    one2one(a, m); style(a); a.legend(frameon=False, loc='upper left', fontsize=8.5); a.set_xlabel('%s, median (Ma)' % who); a.set_ylabel('TD-fFBD median (Ma)')
+    one2one(a, m); style(a); a.legend(frameon=False, loc='upper left', fontsize=8.5); a.set_xlabel('Age in %s (Ma)\n(%s' % tuple(who.split(' (', 1))); a.set_ylabel('Age in TD-fFBD (Ma)')
     df = y - x; title(a, letter, short, '%d clades, TD-fFBD %.1f Ma %s on average' % (len(d), abs(df.mean()), 'younger' if df.mean() < 0 else 'older')); return len(d), int(ov.sum()), df.mean(), df.abs().median()
 
 
@@ -76,7 +76,7 @@ def places(a, letter, P, who, short):
     for k, c, mk, l in ((same, BLUE, 'o', 'same most probable place (%d)' % same.sum()), (~same, ORANGE, 'D', 'another place (%d)' % (~same).sum())):
         a.scatter(j(P.ref_p[k]), j(P.p[k]), s=34, color=c, marker=mk, alpha=.65, lw=.5, edgecolor='white', label=l)
     a.set_xlim(-.04, 1.04); a.set_ylim(-.04, 1.04); a.set_aspect('equal'); style(a); a.legend(frameon=True, framealpha=.9, edgecolor='none', loc='center left', bbox_to_anchor=(0, .26), fontsize=8.5)
-    a.set_xlabel('probability in %s' % who); a.set_ylabel('probability of the same place in TD-fFBD')
+    a.set_xlabel('Placement probability in %s\n(%s' % tuple(who.split(' (', 1))); a.set_ylabel('Placement probability\nin TD-fFBD')
     title(a, letter, short, 'each point is a fossil, at its published best place')
 
 
@@ -92,7 +92,6 @@ def te_places():
 SA, TR = 'MrBayes (Santaquiteria et al. 2026)', 'MrBayes (Troyer et al. 2022)'
 acl = [('60 species', 'crown Acanthurinae', -.60, .13), ('20 species: Acanthuridae_Naso', 'crown Naso', .22, -.16)]; tcl = [('94 species', 'crown Tetraodontiformes', -.64, .25)]
 wrap = lambda s: s.replace('in the 95% interval', 'in the\n95% interval')
-two = lambda s: s.replace('), median', '),\nmedian').replace('probability in MrBayes ', 'probability in MrBayes\n').replace('same place in', 'same place\nin')
 
 
 def lay_out(fig, ax, W, head='', tx=-.2, ly=-.3, page=6.0, **adjust):
@@ -102,7 +101,7 @@ def lay_out(fig, ax, W, head='', tx=-.2, ly=-.3, page=6.0, **adjust):
         h, l = a.get_legend_handles_labels(); a.get_legend().remove()
         a.legend(h, [wrap(x) for x in l], frameon=False, loc='upper left', bbox_to_anchor=(tx, ly), borderaxespad=0, fontsize=PT['tick'], handletextpad=.4, labelspacing=.3)
         a.set_title(a.get_title(loc='left').split('\n')[0], loc='left', fontsize=PT['title'], x=tx, pad=18 * s)
-        a.set_xlabel(two(a.get_xlabel()), fontsize=PT['label']); a.set_ylabel(two(a.get_ylabel()), fontsize=PT['label']); a.tick_params(labelsize=PT['tick'])
+        a.set_xlabel(a.get_xlabel(), fontsize=PT['label']); a.set_ylabel(a.get_ylabel(), fontsize=PT['label']); a.tick_params(labelsize=PT['tick'])
         for t in a.texts: t.set_fontsize(PT['tick'])
     if head: fig.suptitle(head, x=.012, y=.985, ha='left', va='top', fontsize=PT['title'])
     fig.subplots_adjust(**adjust)
