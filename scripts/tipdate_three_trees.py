@@ -12,9 +12,9 @@ living species of the middle panel.
           [--rename RENAME.tsv] [--burnin 0.25] [--max-trees 400] [--title T] --out FIG.png
   FORMAT: ffbd (fFBD .trees: tree in the last column; burn-in removed) or newick (one tree per line, used as given)
 """
-import argparse, re
+import argparse, re, textwrap
 import numpy as np
-import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; import matplotlib.ticker
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--left', required=True); ap.add_argument('--mid', required=True); ap.add_argument('--phylogram', required=True); ap.add_argument('--right', help='optional third time tree, NAME:FORMAT:FILES')
@@ -184,7 +184,17 @@ N = max(nL, nM, nP, place_y(R) if R is not None else 0)
 short = lambda t: re.sub(r'_(USNM|CSIRO|STRI|UPR|EPLATE|BGI|CAS|KU|AMS|LACM)\w*$', '', re.sub(r'^(FF_)?[A-Z][a-z]+idae_', '', t)).replace('_', ' ')
 BLACK, RED, GREY, ORANGE, BLUE = '#222222', '#c23b3b', '#9a9a9a', '#e8743b', '#2a6fdb'
 nc = 4 if R is not None else 3
-fig, axs = plt.subplots(1, nc, figsize=(8 * nc, 0.15 * N + 2.4), gridspec_kw={'width_ratios': [1] * (nc - 1) + [.8]})
+# axis text at the size of the other figures of the repository when the image is shown 6 in wide; the species names need the full size
+FW = 8 * nc; k = FW / 7.1; TICK, LAB, TITLE, NOTE = 7.5 * k, 8 * k, 8.5 * k, 6.5 * k
+TOP = 6.4   # rows kept above the trees for the names of the epochs, on two levels
+def wrap(t, inches):   # as few lines as fit in this width, of about the same length
+    w = max(10, int(inches * 72 / (.6 * TITLE))); n = len(textwrap.wrap(t, w))
+    while w > 10 and len(textwrap.wrap(t, w - 1)) == n: w -= 1
+    return textwrap.fill(t, w)
+
+
+head = wrap(a.title, FW - .5); FH = 0.15 * (N + TOP) + 1.75 * k
+fig, axs = plt.subplots(1, nc, figsize=(FW, FH), gridspec_kw={'width_ratios': [1] * (nc - 1) + [.8]})
 
 
 def draw_time(ax, t, col, name, T):
@@ -202,12 +212,14 @@ def draw_time(ax, t, col, name, T):
             if sa: ax.plot([x["age"]], [x["y"]], 'o', ms=3.2, color=RED)
             ax.text(x["age"] - .4, x["y"], short(x["name"]) + ((' (SA %.0f%%)' % (100 * x['psa']) if 'psa' in x else ' (SA)') if sa else ''), fontsize=5.2, va='center', ha='left',
                     color=RED if f else BLACK, style='italic')
-    ax.set_xlim(T, -14); ax.set_ylim(N, -1); ax.set_yticks([])
+    ax.set_xlim(T, -14); ax.set_ylim(N, -TOP); ax.set_yticks([])
     for s in ('top', 'right', 'left'): ax.spines[s].set_visible(False)
-    ax.set_xticks(range(0, int(T) + 1, 10)); ax.set_xlabel('Ma'); ax.grid(axis='x', alpha=.25, lw=.6)
-    for b, lab in ((66, 'K/Pg'), (56, 'Eocene'), (33.9, 'Oligocene'), (23.03, 'Miocene')):
-        ax.axvline(b, color=GREY, lw=.5, ls=':', zorder=0); ax.text(b, -1.2, lab, fontsize=6, color=GREY, ha='center')
-    ax.set_title(name, loc='left', fontsize=10.5, color=col, pad=12)
+    ax.set_xticks(range(0, int(T) + 1, 10 if T <= 100 else 20 if T <= 200 else 50)); ax.set_xlabel('Ma', fontsize=LAB); ax.tick_params(labelsize=TICK)
+    ax.grid(axis='x', alpha=.25, lw=.6)
+    for i, (b, lab) in enumerate(((66, 'K/Pg'), (56, 'Eocene'), (33.9, 'Oligocene'), (23.03, 'Miocene'))):
+        y = -1.3 - 2.6 * ((i + 1) % 2)
+        ax.plot([b, b], [N, y + .3], color=GREY, lw=.5, ls=':', zorder=0); ax.text(b, y, lab, fontsize=NOTE, color=GREY, ha='center', va='bottom')
+    ax.set_title(wrap(name, 8), loc='left', fontsize=TITLE, color=col, pad=12)
 
 
 T = max(L["age"], M["age"], R["age"] if R is not None else 0) * 1.03
@@ -221,9 +233,12 @@ for x in nodes(P):
     if not x["ch"]:
         ax.text(x["dep"] + .002, x["y"], short(x["name"]), fontsize=5.2, va='center', ha='left', style='italic')
 D = max(x["dep"] for x in nodes(P))
-ax.set_xlim(0, D * 1.35); ax.set_ylim(N, -1); ax.set_yticks([])
+ax.set_xlim(0, D * 1.35); ax.set_ylim(N, -TOP); ax.set_yticks([])
 for s in ('top', 'right', 'left'): ax.spines[s].set_visible(False)
-ax.set_xlabel('substitutions per site'); ax.grid(axis='x', alpha=.25, lw=.6)
-ax.set_title('Phylogram of the living species given to fFBD (DNA only)', loc='left', fontsize=10.5, pad=12)
-fig.suptitle(a.title, x=.01, ha='left', fontsize=12)
-plt.tight_layout(rect=[0, 0, 1, .985]); plt.savefig(a.out, dpi=150); print('wrote', a.out, len(ltr), len(mtr))
+ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(4)); ax.tick_params(labelsize=TICK)
+ax.set_xlabel('substitutions per site', fontsize=LAB); ax.grid(axis='x', alpha=.25, lw=.6)
+ax.set_title(wrap('Phylogram of the living species given to fFBD (DNA only)', 6.4), loc='left', fontsize=TITLE, pad=12)
+fig.suptitle(head, x=.01, y=1 - .12 / FH, ha='left', va='top', fontsize=TITLE)
+plt.tight_layout(); rd = fig.canvas.get_renderer()   # then the panels go down until their titles clear the heading
+gap = (fig._suptitle.get_window_extent(rd).y0 - max(x.get_window_extent(rd).y1 for q in axs for x in (q.title, q._left_title))) / fig.dpi
+fig.subplots_adjust(top=fig.subplotpars.top + (gap - .3) / FH); plt.savefig(a.out, dpi=150); print('wrote', a.out, len(ltr), len(mtr))
