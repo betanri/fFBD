@@ -90,34 +90,43 @@ def te_places():
 
 
 SA, TR = 'MrBayes (Santaquiteria et al. 2026)', 'MrBayes (Troyer et al. 2022)'
-acl = [('60 species', 'crown Acanthurinae', .04, -.13), ('20 species: Acanthuridae_Naso', 'crown Naso', .14, -.10)]; tcl = [('94 species', 'crown Tetraodontiformes', -.25, .24)]
+acl = [('60 species', 'crown Acanthurinae', -.60, .13), ('20 species: Acanthuridae_Naso', 'crown Naso', .22, -.16)]; tcl = [('94 species', 'crown Tetraodontiformes', -.64, .25)]
+wrap = lambda s: s.replace('in the 95% interval', 'in the\n95% interval')
+two = lambda s: s.replace('), median', '),\nmedian').replace('probability in MrBayes ', 'probability in MrBayes\n').replace('same place in', 'same place\nin')
+
+
+def lay_out(fig, ax, W, head='', tx=-.2, ly=-.3, page=6.0, **adjust):
+    """Text sized for a figure drawn W in wide and shown page in wide; each legend below its panel, long axis labels on two lines, short titles."""
+    s = W / 16.5 * 6.5 / page; PT = dict(label=17.2 * s, tick=16.1 * s, title=18.2 * s)
+    for a in ax:
+        h, l = a.get_legend_handles_labels(); a.get_legend().remove()
+        a.legend(h, [wrap(x) for x in l], frameon=False, loc='upper left', bbox_to_anchor=(tx, ly), borderaxespad=0, fontsize=PT['tick'], handletextpad=.4, labelspacing=.3)
+        a.set_title(a.get_title(loc='left').split('\n')[0], loc='left', fontsize=PT['title'], x=tx, pad=18 * s)
+        a.set_xlabel(two(a.get_xlabel()), fontsize=PT['label']); a.set_ylabel(two(a.get_ylabel()), fontsize=PT['label']); a.tick_params(labelsize=PT['tick'])
+        for t in a.texts: t.set_fontsize(PT['tick'])
+    if head: fig.suptitle(head, x=.012, y=.985, ha='left', va='top', fontsize=PT['title'])
+    fig.subplots_adjust(**adjust)
+
+
 if not PLAIN:
-    fig, ax = plt.subplots(1, 3, figsize=(17, 6.1))
+    fig, ax = plt.subplots(1, 3, figsize=(17, 7.8))
     print(ages(ax[0], 'A', 'tipdate_acanthuriformes_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl, 'Ages, tree from DNA only'))
     print(ages(ax[1], 'B', 'tipdate_acanthuriformes_her_topology_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl, 'Ages, published topology'))
     places(ax[2], 'C', ac_places('dna_tree'), SA, 'Fossil places, tree from DNA only')
-    fig.suptitle('Acanthuriformes: TD-fFBD against the published analysis', x=.01, ha='left', fontsize=12); plt.tight_layout(); plt.savefig(os.path.join(V, 'tipdate_acanthuriformes_vs_mrbayes_3ways.png'), dpi=150); plt.close()
-    fig, ax = plt.subplots(1, 2, figsize=(12, 6.3))
+    lay_out(fig, ax, 17, 'Acanthuriformes: TD-fFBD against the published analysis', left=.076, right=.97, top=.835, bottom=.3, wspace=.4)
+    plt.savefig(os.path.join(V, 'tipdate_acanthuriformes_vs_mrbayes_3ways.png'), dpi=150); plt.close()
+    fig, ax = plt.subplots(1, 2, figsize=(12, 7.6))
     print(ages(ax[0], 'A', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl, 'Ages, tree from DNA only'))
     places(ax[1], 'B', te_places(), TR, 'Fossil places')
-    fig.suptitle('Tetraodontiformes (matrix of Bannikov et al. 2017): TD-fFBD against the published analysis of a larger matrix', x=.01, ha='left', fontsize=11.5); plt.tight_layout(); plt.savefig(os.path.join(V, 'tipdate_tetraodontiformes_clades_vs_troyer.png'), dpi=150); plt.close()
-# the six panels together: text sized for a page 6.5 in wide (axis labels 6.8 pt in print), each legend below its panel, long axis labels on two lines
-W, H = 16.5, 14.0; PT = dict(label=17.2, tick=16.1, title=18.2)
-acl6 = [('60 species', 'crown Acanthurinae', -.60, .13), ('20 species: Acanthuridae_Naso', 'crown Naso', .22, -.16)]; tcl6 = [('94 species', 'crown Tetraodontiformes', -.64, .25)]
-fig, ax = plt.subplots(2, 3, figsize=(W, H)); ax = ax.ravel()
+    lay_out(fig, ax, 12, 'Tetraodontiformes (matrix of Bannikov et al. 2017):\nTD-fFBD against the published analysis of a larger matrix', tx=-.17, ly=-.24, left=.105, right=.97, top=.825, bottom=.25, wspace=.34)
+    plt.savefig(os.path.join(V, 'tipdate_tetraodontiformes_clades_vs_troyer.png'), dpi=150); plt.close()
+# the six panels together (16.5 in drawn, 6.5 in wide in print: axis labels 6.8 pt)
+fig, ax = plt.subplots(2, 3, figsize=(16.5, 14.0)); ax = ax.ravel()
 bears(ax[0], 'A'); sims(ax[1], 'B')
-ages(ax[2], 'C', 'tipdate_acanthuriformes_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl6, 'Acanthuriformes, ages')
+ages(ax[2], 'C', 'tipdate_acanthuriformes_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl, 'Acanthuriformes, ages')
 places(ax[3], 'D', ac_places('dna_tree'), SA, 'Acanthuriformes, fossil places')
-ages(ax[4], 'E', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl6, 'Tetraodontiformes, ages')
+ages(ax[4], 'E', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl, 'Tetraodontiformes, ages')
 places(ax[5], 'F', te_places(), TR, 'Tetraodontiformes, fossil places')
-wrap = lambda s: s.replace('in the 95% interval', 'in the\n95% interval')
-two = lambda s: s.replace('), median', '),\nmedian').replace('probability in MrBayes ', 'probability in MrBayes\n').replace('same place in', 'same place\nin')
-for a in ax:
-    h, l = a.get_legend_handles_labels(); a.get_legend().remove()
-    a.legend(h, [wrap(x) for x in l], frameon=False, loc='upper left', bbox_to_anchor=(-.2, -.3), borderaxespad=0, fontsize=PT['tick'], handletextpad=.4, labelspacing=.3)
-    a.set_title(a.get_title(loc='left').split('\n')[0], loc='left', fontsize=PT['title'], x=-.2, pad=18)
-    a.set_xlabel(two(a.get_xlabel()), fontsize=PT['label']); a.set_ylabel(two(a.get_ylabel()), fontsize=PT['label']); a.tick_params(labelsize=PT['tick'])
-    for t in a.texts: t.set_fontsize(PT['tick'])
 ax[4].set_xticks(range(0, 161, 40)); ax[4].set_yticks(range(0, 161, 40))
-fig.subplots_adjust(left=.072, right=.97, top=.962, bottom=.142, wspace=.38, hspace=.84)   # room for each legend below its panel
+lay_out(fig, ax, 16.5, page=6.5, left=.072, right=.97, top=.962, bottom=.142, wspace=.38, hspace=.84)
 out = PLAIN or os.path.join(V, 'tipdate_validation.png'); plt.savefig(out, dpi=300 if PLAIN else 150); print('wrote', out)

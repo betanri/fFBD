@@ -237,52 +237,67 @@ def summary(out):
     if "default" not in tables: return
     rows = tables["default"]; groups = [r["group"] for r in rows]
     SPEC, EXT, INK, MUTED = "#1f6fb2", "#c2571a", "#222222", "#777777"
+    # figures drawn 7.1 in wide, with the text sizes of the other figures of the repository
+    LAB, TICK, TITLE, NOTE = 8, 7.5, 8.5, 6.5
+    plt.rcParams.update({"font.size": TICK, "axes.labelsize": LAB, "axes.titlesize": TITLE, "xtick.labelsize": TICK, "ytick.labelsize": TICK,
+                         "legend.fontsize": TICK, "axes.linewidth": 0.6})
     # figure 1: change in each group, fFBD against the paper
-    fig, axs = plt.subplots(1, 2, figsize=(11, 5.4))
+    fig, axs = plt.subplots(1, 2, figsize=(7.1, 4.75))
     for ax, (w, lab, colr) in zip(axs, (("spec", "Speciation", SPEC), ("ext", "Extinction", EXT))):
         x = np.array([r[f"{w}_paper_change"] for r in rows]); y = np.array([r[f"{w}_ffbd_change"] for r in rows])
         lo = np.array([r[f"{w}_ffbd_lo"] for r in rows]); hi = np.array([r[f"{w}_ffbd_hi"] for r in rows])
         lim = (-4.4, 5.6)
-        ax.axhline(0, color=MUTED, lw=0.6); ax.axvline(0, color=MUTED, lw=0.6)
-        ax.plot(lim, lim, color=MUTED, lw=1, ls="--"); ax.text(4.9, 5.25, "equal", color=MUTED, fontsize=8, ha="right")
+        ax.axhline(0, color=MUTED, lw=0.5); ax.axvline(0, color=MUTED, lw=0.5)
+        ax.plot(lim, lim, color=MUTED, lw=0.8, ls="--"); ax.text(5.5, 4.45, "equal", color=MUTED, fontsize=NOTE, ha="right", va="top")
         cred = np.array([r[f"{w}_ffbd_credible"] == "yes" for r in rows])
-        ax.vlines(x, np.clip(lo, *lim), np.clip(hi, *lim), color=colr, lw=1.2, alpha=0.35)
-        ax.plot(x[~cred], y[~cred], "o", ms=7, mfc="white", mec=colr, mew=1.6, label="fFBD: change not credible")
-        ax.plot(x[cred], y[cred], "o", ms=7, color=colr, mec="white", mew=0.8, label="fFBD: credible change (95% interval away from 0)")
-        # labels: groups with a credible change or far from the rest; each put where it does not cover another label or point
-        boxes = [(xi - 0.12, yi - 0.12, xi + 0.12, yi + 0.12) for xi, yi in zip(x, y)]
-        hit = lambda b: any(b[0] < c[2] and c[0] < b[2] and b[1] < c[3] and c[1] < b[3] for c in boxes)
+        ax.vlines(x, np.clip(lo, *lim), np.clip(hi, *lim), color=colr, lw=0.9, alpha=0.35)
+        ax.plot(x[~cred], y[~cred], "o", ms=4.6, mfc="white", mec=colr, mew=1.1, label="fFBD: change not credible")
+        ax.plot(x[cred], y[cred], "o", ms=4.6, color=colr, mec="white", mew=0.6, label="fFBD: credible change\n(95% interval away from 0)")
+        # labels: groups with a credible change or far from the rest; each put where it covers no other label or point (or the least)
+        boxes = [(xi - 0.2, yi - 0.2, xi + 0.2, yi + 0.2) for xi, yi in zip(x, y)] + [(4.3, 3.8, 5.6, 4.5)]
+        cover = lambda b: sum(max(0, min(b[2], c[2]) - max(b[0], c[0])) * max(0, min(b[3], c[3]) - max(b[1], c[1])) for c in boxes)
         for r, xi, yi, cr in sorted(zip(rows, x, y, cred), key=lambda t: -abs(t[1] - t[2])):
             if not (cr or abs(xi - yi) > 1.5 or abs(xi) > 2.5): continue
-            wd, ht = 0.105 * len(r["group"]), 0.26
-            for dx, dy, ha, va in ((0.16, 0.1, "left", "bottom"), (-0.16, 0.1, "right", "bottom"), (0.16, -0.1, "left", "top"), (-0.16, -0.1, "right", "top"),
-                                   (0.16, 0.42, "left", "bottom"), (-0.16, 0.42, "right", "bottom"), (0.16, -0.42, "left", "top"), (-0.16, -0.42, "right", "top")):
-                x0 = xi + dx if ha == "left" else xi + dx - wd; y0 = yi + dy if va == "bottom" else yi + dy - ht
-                b = (x0, y0, x0 + wd, y0 + ht)
-                if not hit(b) and lim[0] < b[0] and b[2] < lim[1]: break
-            boxes.append(b); ax.text(xi + dx, yi + dy, r["group"], ha=ha, va=va, fontsize=7.5, color=INK)
-        ax.set_xlim(*lim); ax.set_ylim(*lim); ax.set_aspect("equal")
-        ax.set_title(f"{lab}: rank correlation {spearman(x, y):.2f}", fontsize=11, loc="left")
-        ax.set_xlabel("Change in the paper (average of its lineages; read by eye)"); ax.set_ylabel("Change in fFBD (median, 95% interval)")
-        ax.grid(alpha=0.15); ax.legend(fontsize=7.5, loc="lower right", frameon=False)
+            wd, ht = 0.2 * len(r["group"]), 0.46; best = None
+            for dy in (0.14, 0.6, 1.1, 1.6, 2.2, 2.8):
+                for dx, sy, ha, va in ((0.24, 1, "left", "bottom"), (-0.24, 1, "right", "bottom"), (0.24, -1, "left", "top"), (-0.24, -1, "right", "top")):
+                    x0 = xi + dx if ha == "left" else xi + dx - wd; y0 = yi + sy * dy if va == "bottom" else yi + sy * dy - ht
+                    b = (x0, y0, x0 + wd, y0 + ht); c = cover(b)
+                    if lim[0] + 0.1 < b[0] and b[2] < lim[1] - 0.1 and lim[0] + 0.1 < b[1] and b[3] < lim[1] - 0.1 and (best is None or c < best[0] - 1e-9):
+                        best = (c, b, dx, sy * dy, ha, va)
+                if best and best[0] == 0: break
+            _, b, dx, dy, ha, va = best
+            boxes.append(b); ax.text(xi + dx, yi + dy, r["group"], ha=ha, va=va, fontsize=NOTE, color=INK)
+            if abs(dy) > 0.2: ax.plot([xi, xi + dx * 0.7], [yi + 0.17 * np.sign(dy), yi + dy], color=MUTED, lw=0.4)
+        ax.set_xlim(*lim); ax.set_ylim(*lim); ax.set_aspect("equal"); ax.set_xticks(range(-4, 5, 2)); ax.set_yticks(range(-4, 5, 2)); ax.tick_params(length=2.5)
+        ax.set_title(f"{lab}: rank correlation {spearman(x, y):.2f}", loc="left", pad=6)
+        ax.set_xlabel("Change in the paper\n(average of its lineages; read by eye)"); ax.set_ylabel("Change in fFBD (median, 95% interval)")
+        ax.grid(alpha=0.15); ax.legend(loc="upper left", bbox_to_anchor=(-0.02, -0.27), borderaxespad=0, frameon=False, handletextpad=0.4)
         for s in ("top", "right"): ax.spines[s].set_visible(False)
-    fig.suptitle("Change of the rate from the oldest to the youngest time, as ln(youngest / oldest): above 0 the rate rose towards the present", fontsize=10)
-    fig.tight_layout(); fig.savefig(f"{out}/rate_diffusion_vs_paper.png", dpi=130); plt.close(fig)
+    fig.suptitle("Change of the rate from the oldest to the youngest time, as ln(youngest / oldest):\nabove 0 the rate rose towards the present",
+                 fontsize=TITLE, x=0.02, ha="left")
+    fig.subplots_adjust(left=0.09, right=0.985, top=0.84, bottom=0.285, wspace=0.3)
+    fig.savefig(f"{out}/rate_diffusion_vs_paper.png", dpi=300); plt.close(fig)
     # figure 2: rates through time in every group
+    import matplotlib.ticker
+
+    class Plain(matplotlib.ticker.LogFormatterSciNotation):   # the ticks a log axis labels, written as plain numbers
+        def __call__(self, v, pos=None): return ("%g" % v) if super().__call__(v, pos) else ""
+    nc = 3; nr = -(-len(groups) // nc)
     for w, j, colr, lab in (("spec", 0, SPEC, "Speciation rate"), ("ext", 3, EXT, "Extinction rate")):
-        fig, axs = plt.subplots(4, 6, figsize=(15, 9)); axs = axs.ravel()
+        fig, axs = plt.subplots(nr, nc, figsize=(7.1, 1.28 * nr + 0.9)); axs = axs.ravel()
         for ax in axs[len(groups):]: ax.axis("off")
         for ax, c in zip(axs, groups):
             H, q = curves[(c, w)]; edges = np.append(np.arange(10) * 0.1 * H, H); xs = np.repeat(edges, 2)[1:-1]
             ax.fill_between(xs, np.repeat(q[1], 2), np.repeat(q[2], 2), color=colr, alpha=0.2, lw=0)
-            ax.plot(xs, np.repeat(q[0], 2), color=colr, lw=2)
-            ax.plot([H, H / 2, 0], paper[c][j:j + 3], "o-", color="black", ms=5, lw=1, mfc="white")
-            ax.set_yscale("log"); ax.set_xlim(H, 0); ax.set_title(c, fontsize=10); ax.tick_params(labelsize=8); ax.grid(alpha=0.2)
-        fig.supxlabel("Time before present (Myr)"); fig.supylabel(lab + " (per Myr, log scale)")
-        fig.suptitle(f"{lab}: fFBD rate diffusion on the paper's trees (line, 95% band) and the paper's average over lineages, read by eye (circles)", fontsize=11)
-        fig.tight_layout(); fig.savefig(f"{out}/rate_diffusion_vs_paper_{'speciation' if w == 'spec' else 'extinction'}.png", dpi=110); plt.close(fig)
-
-
+            ax.plot(xs, np.repeat(q[0], 2), color=colr, lw=1.4)
+            ax.plot([H, H / 2, 0], paper[c][j:j + 3], "o-", color="black", ms=3.2, lw=0.8, mfc="white")
+            ax.set_yscale("log"); ax.set_xlim(H, 0); ax.set_title(c, pad=3); ax.tick_params(length=2.5); ax.tick_params(which="minor", length=1.5); ax.grid(alpha=0.2)
+            ax.yaxis.set_major_formatter(Plain()); ax.yaxis.set_minor_formatter(Plain(labelOnlyBase=False))
+        fig.supxlabel("Time before present (Myr)", fontsize=LAB); fig.supylabel(lab + " (per Myr, log scale)", fontsize=LAB)
+        fig.suptitle(f"{lab}: fFBD rate diffusion on the paper's trees (line, 95% band)\nand the paper's average over lineages, read by eye (circles)",
+                     fontsize=TITLE, x=0.02, ha="left")
+        fig.tight_layout(h_pad=0.7, w_pad=0.8); fig.savefig(f"{out}/rate_diffusion_vs_paper_{'speciation' if w == 'spec' else 'extinction'}.png", dpi=300); plt.close(fig)
 def diversity(out, spearman):
     """Rise or decline of expected diversity (scripts/diversity_through_time.py) against the paper's classes."""
     import numpy as np

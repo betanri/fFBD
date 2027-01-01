@@ -120,7 +120,7 @@ if dr:
         if x['scenario'] not in scen: scen.append(x['scenario'])
     title = {'constant': 'Constant rates', 'speciation_falls': 'Speciation falls', 'extinction_rises': 'Extinction rises', 'one_sharp_shift': 'One sharp shift'}
     mids = [5 + 10 * i for i in range(10)]
-    fig, axes = plt.subplots(2, len(scen), figsize=(3.0 * len(scen), 5.6), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, len(scen), figsize=(3.0 * len(scen), 6.6), sharex=True, sharey=True)
     for j, sc in enumerate(scen):
         for i, rate in enumerate(('speciation', 'extinction')):
             ax = axes[i][j]; grid(ax)
@@ -131,16 +131,16 @@ if dr:
             ax.plot(mids, get('const'), '--', color=GREY, lw=1.2, label='Constant rates')
             tp = get('tapestree', tap) if tap else None
             if tp: ax.plot(mids, tp, 's-', color=AQUA, ms=3.5, lw=1.2, label='Tapestree on fFBD trees (per-lineage diffusion)')
-            if i == 0: ax.set_title(title.get(sc, sc), fontsize=9.5, color=INK)
-            if i == 1: ax.set_xlabel('Age (Ma)')
-            if j == 0: ax.set_ylabel(('Speciation' if i == 0 else 'Extinction') + ' rate (per Myr)')
-            ax.set_xlim(100, 0); ax.set_ylim(0, 0.22)
+            if i == 0: ax.set_title(title.get(sc, sc), fontsize=14.4, color=INK)
+            if i == 1: ax.set_xlabel('Age (Ma)', fontsize=13.5)
+            if j == 0: ax.set_ylabel(('Speciation' if i == 0 else 'Extinction') + ' rate\n(per Myr)', fontsize=13.5)
+            ax.set_xlim(100, 0); ax.set_ylim(0, 0.22); ax.tick_params(labelsize=12.7)
     h, l = [], []
     for ax in axes.flat:
         for hh, ll in zip(*ax.get_legend_handles_labels()):
             if ll not in l: h.append(hh); l.append(ll)
-    fig.legend(h, l, loc='lower center', ncol=3, fontsize=8.5)
-    fig.tight_layout(rect=(0, 0.09, 1, 1))
+    fig.legend(h, l, loc='lower center', ncol=2, fontsize=12.7)
+    fig.tight_layout(rect=(0, 0.19, 1, 1))
     fig.savefig(f'{O}/rate_diffusion_recovery.png', dpi=170)
     plt.close(fig)
 
