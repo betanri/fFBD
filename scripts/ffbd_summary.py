@@ -179,7 +179,7 @@ def main():
         ypos[s] = (min(ys) + max(ys)) / 2; return ypos[s]
     y_of(root)
     n = len(order_tips); H = a.height or max(2.5, 0.16 * n + 1)
-    fs = 7 if n <= 60 else max(3, 7 - (n - 60) / 40)
+    fs = 7.4 if n <= 60 else max(3, 7.4 - (n - 60) / 40)
     fig, ax = plt.subplots(figsize=(a.width, H))
     for s in clades:
         h = height[s]; ch = kids[s] + [sp for sp, p in tip_parent.items() if p == s]
@@ -193,7 +193,7 @@ def main():
         ax.text(0, ypos[sp], ' ' + sp.replace('_', ' '), va='center', fontsize=fs, style='italic')
     top = max(summ[s]['hi'] for s in clades)
     ax.set_xlim(top * 1.03, -top * 0.35); ax.set_ylim(-1, n)
-    ax.set_yticks([]); ax.set_xlabel('Age (Ma)')
+    ax.set_yticks([]); ax.set_xlabel('Age (Ma)', fontsize=7.9); ax.tick_params(labelsize=7.4)
     for side in ('left', 'right', 'top'): ax.spines[side].set_visible(False)
     ax.spines['bottom'].set_bounds(top * 1.03, 0)
     ax.set_xticks([t for t in ax.get_xticks() if 0 <= t <= top * 1.03])

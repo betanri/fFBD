@@ -8,7 +8,7 @@
 
   python3 scripts/tipdate_figure.py [validation]   -> tipdate_validation.png, tipdate_acanthuriformes_vs_mrbayes_3ways.png,
                                                       tipdate_tetraodontiformes_clades_vs_troyer.png
-  python3 scripts/tipdate_figure.py validation --plain OUT.png   -> the six panels with short titles only
+  python3 scripts/tipdate_figure.py validation --plain OUT.png   -> only the six panels of tipdate_validation.png, at 300 dpi
 """
 import sys, os
 import numpy as np, pandas as pd
@@ -101,11 +101,23 @@ if not PLAIN:
     print(ages(ax[0], 'A', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl, 'Ages, tree from DNA only'))
     places(ax[1], 'B', te_places(), TR, 'Fossil places')
     fig.suptitle('Tetraodontiformes (matrix of Bannikov et al. 2017): TD-fFBD against the published analysis of a larger matrix', x=.01, ha='left', fontsize=11.5); plt.tight_layout(); plt.savefig(os.path.join(V, 'tipdate_tetraodontiformes_clades_vs_troyer.png'), dpi=150); plt.close()
-fig, ax = plt.subplots(2, 3, figsize=(16.5, 11.2)); ax = ax.ravel()
+# the six panels together: text sized for a page 6.5 in wide (axis labels 6.8 pt in print), each legend below its panel, long axis labels on two lines
+W, H = 16.5, 14.0; PT = dict(label=17.2, tick=16.1, title=18.2)
+acl6 = [('60 species', 'crown Acanthurinae', -.60, .13), ('20 species: Acanthuridae_Naso', 'crown Naso', .22, -.16)]; tcl6 = [('94 species', 'crown Tetraodontiformes', -.64, .25)]
+fig, ax = plt.subplots(2, 3, figsize=(W, H)); ax = ax.ravel()
 bears(ax[0], 'A'); sims(ax[1], 'B')
-ages(ax[2], 'C', 'tipdate_acanthuriformes_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl, 'Acanthuriformes, ages')
+ages(ax[2], 'C', 'tipdate_acanthuriformes_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl6, 'Acanthuriformes, ages')
 places(ax[3], 'D', ac_places('dna_tree'), SA, 'Acanthuriformes, fossil places')
-ages(ax[4], 'E', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl, 'Tetraodontiformes, ages')
+ages(ax[4], 'E', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl6, 'Tetraodontiformes, ages')
 places(ax[5], 'F', te_places(), TR, 'Tetraodontiformes, fossil places')
-if not PLAIN: fig.suptitle('TD-fFBD: tip dating in fFBD (test 10)', x=.01, ha='left', fontsize=13)
-plt.tight_layout(rect=[0, 0, 1, 1 if PLAIN else .98]); out = PLAIN or os.path.join(V, 'tipdate_validation.png'); plt.savefig(out, dpi=300 if PLAIN else 150); print('wrote', out)
+wrap = lambda s: s.replace('in the 95% interval', 'in the\n95% interval')
+two = lambda s: s.replace('), median', '),\nmedian').replace('probability in MrBayes ', 'probability in MrBayes\n').replace('same place in', 'same place\nin')
+for a in ax:
+    h, l = a.get_legend_handles_labels(); a.get_legend().remove()
+    a.legend(h, [wrap(x) for x in l], frameon=False, loc='upper left', bbox_to_anchor=(-.2, -.3), borderaxespad=0, fontsize=PT['tick'], handletextpad=.4, labelspacing=.3)
+    a.set_title(a.get_title(loc='left').split('\n')[0], loc='left', fontsize=PT['title'], x=-.2, pad=18)
+    a.set_xlabel(two(a.get_xlabel()), fontsize=PT['label']); a.set_ylabel(two(a.get_ylabel()), fontsize=PT['label']); a.tick_params(labelsize=PT['tick'])
+    for t in a.texts: t.set_fontsize(PT['tick'])
+ax[4].set_xticks(range(0, 161, 40)); ax[4].set_yticks(range(0, 161, 40))
+fig.subplots_adjust(left=.072, right=.97, top=.962, bottom=.142, wspace=.38, hspace=.84)   # room for each legend below its panel
+out = PLAIN or os.path.join(V, 'tipdate_validation.png'); plt.savefig(out, dpi=300 if PLAIN else 150); print('wrote', out)

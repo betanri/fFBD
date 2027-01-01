@@ -25,27 +25,27 @@ SHORT = {'200 characters (reference rung)': '200 characters', '80 characters': '
          '6,000 bp': '6,000 bp DNA', '300 bp': '300 bp DNA', 'very uneven clocks': 'Uneven clocks', 'wrong model (unequal frequencies, correlated characters)': 'Wrong model',
          '55-70 living species': '55-70 species', '25 characters': '25 characters', 'a quarter of the living species scored': '1/4 of species scored'}
 
-plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 7, 'axes.linewidth': .6, 'axes.edgecolor': MUTE, 'axes.labelcolor': INK,
+plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 7.25, 'axes.labelsize': 7.75, 'axes.linewidth': .6, 'axes.edgecolor': MUTE, 'axes.labelcolor': INK,
                      'xtick.color': INK, 'ytick.color': INK, 'xtick.major.width': .6, 'ytick.major.width': .6, 'xtick.major.size': 2.5, 'ytick.major.size': 2.5,
-                     'axes.spines.top': False, 'axes.spines.right': False, 'axes.titlesize': 8, 'axes.titleweight': 'bold', 'axes.titlepad': 6})
+                     'axes.spines.top': False, 'axes.spines.right': False, 'axes.titlesize': 8.3, 'axes.titleweight': 'bold', 'axes.titlepad': 6})
 fig = plt.figure(figsize=(7.2, 9.0))
-gs = fig.add_gridspec(4, 6, height_ratios=[1, 1.05, .62, .22], hspace=.72, wspace=1.4, left=.17, right=.98, top=.935, bottom=.045)
+gs = fig.add_gridspec(4, 6, height_ratios=[1, 1.05, .62, .22], hspace=.72, wspace=1.4, left=.185, right=.98, top=.935, bottom=.045)
 aA, aB, aC = (fig.add_subplot(gs[0, 2 * i:2 * i + 2]) for i in range(3)); aD, aE = fig.add_subplot(gs[1, 0:3]), fig.add_subplot(gs[1, 3:6])
 aF, aF2 = fig.add_subplot(gs[2, 0:3]), fig.add_subplot(gs[2, 3:6]); aG, aG2 = fig.add_subplot(gs[3, 0:3]), fig.add_subplot(gs[3, 3:6])
-tag = lambda a, s: a.text(-.02, 1.04, s, transform=a.transAxes, fontsize=10, fontweight='bold', color=INK, ha='right', va='bottom')
+tag = lambda a, s: a.text(-.02, 1.04, s, transform=a.transAxes, fontsize=10.35, fontweight='bold', color=INK, ha='right', va='bottom')
 def square(a, m, ticks):
     a.plot([0, m], [0, m], color=LINE, lw=.8, zorder=0); a.set_xlim(0, m); a.set_ylim(0, m); a.set_aspect('equal'); a.set_xticks(ticks); a.set_yticks(ticks)
 dot = dict(s=9, lw=.3, edgecolor='white', alpha=.85)
 has = lambda g: any(r['data'] == g for r in AG)
 
 # A: ages of living clades, TD-fFBD against RevBayes
-m = max(max(f(r['td_ffbd_median']), f(r['revbayes_median'])) for r in AG); m = np.ceil(m / 20) * 20; square(aA, m, np.arange(0, m + 1, 20))
+m = max(max(f(r['td_ffbd_median']), f(r['revbayes_median'])) for r in AG); m = np.ceil(m / 20) * 20; square(aA, m, np.arange(0, m + 1, 40))
 for g, lab, c in GROUPS:
     X = [r for r in AG if r['data'] == g]
     if X: aA.scatter([f(r['revbayes_median']) for r in X], [f(r['td_ffbd_median']) for r in X], color=c, **dot)
 aA.set(title='Clade ages', xlabel='RevBayes (Ma)', ylabel='TD-fFBD (Ma)'); tag(aA, 'A')
 fig.legend(handles=[Line2D([], [], marker='o', ls='', ms=4, color=c, alpha=1 if has(g) else .3, label=lab if has(g) else lab + ' (pending)') for g, lab, c in GROUPS],
-           frameon=False, loc='upper center', bbox_to_anchor=(.575, 1.0), ncol=3, fontsize=7, handletextpad=.1, columnspacing=1.5)
+           frameon=False, loc='upper center', bbox_to_anchor=(.575, 1.0), ncol=3, fontsize=7.25, handletextpad=.1, columnspacing=1.5)
 # B: probability of each place of each fossil
 square(aB, 1, [0, .5, 1])
 for g, lab, c in GROUPS:
@@ -65,7 +65,7 @@ for a, kf, kr, title, xl, lim, ref in ((aD, 'age_coverage_td_ffbd', 'age_coverag
     for yy, r in zip(y, TR):
         xf, xr = f(r[kf]), f(r[kr])
         if not np.isnan(xr): a.plot([xf, xr], [yy + .14, yy - .14], color=LINE, lw=1.6, zorder=1, solid_capstyle='round')
-        else: a.text(xf + .025 * (lim[1] - lim[0]), yy, 'pending', va='center', fontsize=6, color=MUTE)
+        else: a.text(xf + .025 * (lim[1] - lim[0]), yy, 'pending', va='center', fontsize=6.2, color=MUTE)
     a.scatter([f(r[kf]) for r in TR], np.asarray(y) + .14, s=20, color=TD, zorder=3, lw=.4, edgecolor='white')  # TD-fFBD just above, RevBayes just below: equal values stay visible
     a.scatter([f(r[kr]) for r in TR], np.asarray(y) - .14, s=18, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white')
     a.set_xlim(*lim); a.set_ylim(-.7, len(TR) - .3); a.set_yticks(y); a.set_title(title); a.set_xlabel(xl)
@@ -73,12 +73,12 @@ for a, kf, kr, title, xl, lim, ref in ((aD, 'age_coverage_td_ffbd', 'age_coverag
     a.spines['left'].set_visible(False)
 aD.set_xticks([.8, .85, .9, .95, 1]); aD.xaxis.set_major_formatter(mt.PercentFormatter(1, decimals=0)); aE.set_xticks([.2, .4, .6, .8]); tag(aD, 'D'); tag(aE, 'E')
 aE.legend(handles=[Line2D([], [], marker='o', ls='', ms=4.5, color=TD, label='TD-fFBD'), Line2D([], [], marker='D', ls='', ms=4, color=RB, label='RevBayes')],
-          frameon=False, loc='lower right', fontsize=6.5, handletextpad=.2, borderaxespad=0)
+          frameon=False, loc='lower right', fontsize=7.25, handletextpad=.2, borderaxespad=0)
 
 def pending(a, s, title):
     a.set_xticks([]); a.set_yticks([]); [sp.set_visible(False) for sp in a.spines.values()]
     a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, facecolor='#f4f4f4', edgecolor=LINE, lw=.8, ls=(0, (3, 2))))
-    a.text(.5, .5, 'pending', transform=a.transAxes, ha='center', va='center', color=MUTE, fontsize=7, style='italic'); a.set_title(title)
+    a.text(.5, .5, 'pending', transform=a.transAxes, ha='center', va='center', color=MUTE, fontsize=7.25, style='italic'); a.set_title(title)
     if s: tag(a, s)
 def strip(a):
     a.tick_params(axis='y', length=0); a.spines['left'].set_visible(False)
@@ -99,7 +99,7 @@ if PA:
         a.set_yticklabels([lab for _, lab in PARTS] if a is aF else [])
         for yy in yp[:-1]: a.axhline(yy - .5, color=LINE, lw=.4, zorder=0)
     aF.legend(handles=[Line2D([], [], marker='o', ls='', ms=4.5, color=MUTE, label='RevBayes passed'), Line2D([], [], marker='o', ls='', ms=4.5, mfc='white', mec=MUTE, label='RevBayes not passed')],
-               frameon=False, loc='upper right', fontsize=6.5, handletextpad=.2, borderaxespad=0)
+               frameon=False, loc='upper right', fontsize=7.25, handletextpad=.2, borderaxespad=0)
     tag(aF, 'F')
 else: pending(aF, 'F', 'Each part of the data'); pending(aF2, None, '')
 
@@ -116,6 +116,6 @@ if SP:
         a.set_xlim(*lim); a.set_ylim(-.35, .35); a.set_yticks([]); a.set_title(title); a.set_xlabel(xl); strip(a)
     aG.set_xticks([.8, .85, .9, .95, 1]); aG.xaxis.set_major_formatter(mt.PercentFormatter(1, decimals=0)); tag(aG, 'G')
 else: pending(aG, 'G', 'Sparse sets'); pending(aG2, None, '')
-if INTERIM: fig.text(.995, .995, 'INTERIM: reference runs still settling', ha='right', va='top', fontsize=5.5, color=MUTE, style='italic')
+if INTERIM: fig.text(.995, .995, 'INTERIM: reference runs still settling', ha='right', va='top', fontsize=5.7, color=MUTE, style='italic')
 for ext in ('png', 'pdf'): fig.savefig(D / f'tipdate_td_ffbd_vs_revbayes.{ext}', dpi=300)
 print('wrote', D / 'tipdate_td_ffbd_vs_revbayes.png')
