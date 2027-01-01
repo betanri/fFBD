@@ -1715,7 +1715,7 @@ RevBayes 0.62; the true place is in the 95% set of places for 16 of the 18 in TD
 Acanthuriformes and Tetraodontiformes; 336 clades, 0.11 Ma apart on average). B: probability of each place of each fossil (same best
 place for 98% of 216 fossils). C: living Acanthuriformes species used as fossils, probability of the true place (mean 0.63 and 0.62).
 D, E: simulated sets of rising difficulty against the truth: share of 95% age intervals that hold the true age, and probability of
-the true fossil place. F: each part of the data (step 1): TD-fFBD minus RevBayes for clade ages and fossil places, by data set;
+the true fossil place; conditions 1 to 10 are the rows of the step 3 table, in the same order. F: each part of the data (step 1): TD-fFBD minus RevBayes for clade ages and fossil places, by data set;
 hollow where RevBayes did not pass the stop rule in every set (`validation/td_parts.tsv`). G: sparse sets against the truth
 (10 simulated sets, lognormal morphological clock, characters for a quarter of the living species): share of 95% age intervals that
 hold the true age, and probability of the true fossil place; small markers are sets, large ones means, hollow where RevBayes did not pass the stop rule (`validation/td_sparse.tsv`).
@@ -1781,6 +1781,24 @@ of deep root attraction were not simulated. Of the 48 pairs of chains per model,
 some clade age; leaving them out changes the mean root errors by about 3 points at most, with the same conclusions.
 
 ### Test 10 in one figure
+
+![TD-fFBD tip dating: node ages and fossil places in every test](validation/tipdate_overview.png)
+
+*All the tests of tip dating* (`scripts/tipdate_overview_figure.py`), with node ages and fossil places for every data set.
+a, b: simulated sets against the truth, TD-fFBD and RevBayes (10f, step 3): share of 95% age intervals that hold the true age,
+and mean probability of the true fossil place. Conditions 1 to 10 are the rows of the step 3 table, in the same order; 11 is
+the sparse sets (lognormal morphological clock, characters for a quarter of the living species). RevBayes passed its stop rule
+in 21 of the 92 sets of conditions 1 to 10 and in 1 of the 10 sparse sets. c to j: TD-fFBD against RevBayes on the same inputs
+(10f and 10a), one column per data set (10 simulated sets; the bears; Acanthuriformes and Tetraodontiformes with 30 living
+species each): median ages of the clades of living species above (with 95% intervals for the bears), and the probability of each
+place of each fossil below (for the bears, of its place in the combined maximum-likelihood tree). Open diamonds: probability
+that a bear fossil is a sampled ancestor. Open circles: probability of the true place of living Acanthuriformes species used as
+fossils. k, l: 12 simulated trees for each of four histories of the character rate, dated with one mean character rate, a trend
+or a shift (10g): error of the root age and probability of the true fossil place; points are trees, bars are means. m to p:
+TD-fFBD against the published MrBayes analyses of Acanthuriformes (Santaquiteria et al. 2026; 10e) and Tetraodontiformes
+(Troyer et al. 2022; 10c): median ages with 95% intervals (blue where the intervals overlap, orange where they do not), and the
+probability of the best published place of each fossil in the published analysis and in TD-fFBD (blue where it is also the best
+place in TD-fFBD, orange where it is not).
 
 ![TD-fFBD tip dating, test 10](validation/tipdate_validation.png)
 
