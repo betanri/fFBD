@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""All the tests of tip dating with TD-fFBD (test 10) in one figure: node ages and fossil places for every data set.
+"""All the tests of tip dating with TD-fFBD (test 10) in one figure: node ages and fossil placements for every data set.
 
   (a, b)  simulated data sets of rising difficulty, both programs against the truth (conditions numbered in the order of
           td_vs_truth.tsv; 11 is the mean of the sparse sets of td_sparse.tsv)
   (c-j)   the same inputs in RevBayes: one column per data set (simulated, bears, Acanthuriformes, Tetraodontiformes),
-          clade ages above and fossil places below
+          clade ages above and fossil placements below
   (k, l)  simulated early bursts of character change: one mean character rate or a rate that changes through time
   (m-p)   Acanthuriformes and Tetraodontiformes against the published analyses
 
@@ -68,7 +68,7 @@ tr = tsv('td_vs_truth.tsv'); sp = tsv('td_sparse.tsv'); K = ['age_coverage_td_ff
 tr = pd.concat([tr[['condition'] + K], pd.DataFrame([dict(condition='sparse', **{k: sp[k].mean() for k in K})])], ignore_index=True)
 names = [str(i + 1) for i in range(len(tr))]; y = np.arange(len(tr))[::-1]   # the conditions are listed in the caption, in the order of td_vs_truth.tsv, then the sparse sets
 for a, kf, kr, ttl, xl, lim, ref in ((box(X[0], PA, X[1] + S - X[0], HA), K[0], K[1], '(a) Ages', '95% intervals that include the true age', (.8, 1), .95),
-                                      (box(X[2], PA, X[3] + S - X[2], HA), K[2], K[3], '(b) Fossil places', 'Probability of the true place', (.2, .8), None)):
+                                      (box(X[2], PA, X[3] + S - X[2], HA), K[2], K[3], '(b) Fossil placements', 'Probability of the true placement', (.2, .8), None)):
     if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
     for yy, xf, xr in zip(y, tr[kf], tr[kr]): a.plot([xf, xr], [yy + .16, yy - .16], color=LINE, lw=1.4, zorder=1, solid_capstyle='round')
     a.scatter(tr[kf], y + .16, s=15, color=TD, zorder=3, lw=.4, edgecolor='white'); a.scatter(tr[kr], y - .16, s=13, color=RB, marker='D', zorder=3, lw=.4, edgecolor='white')
@@ -80,10 +80,10 @@ for a, kf, kr, ttl, xl, lim, ref in ((box(X[0], PA, X[1] + S - X[0], HA), K[0], 
 
 # ---- (c-j) the same inputs in RevBayes: one column per data set ----------------------------------------------------------------------------
 TB = PA + HA + .56; P1 = TB + .47; P2 = P1 + S + .45
-heading(TB, 'Same inputs in RevBayes', [mark(TD, 'o', 'Fossil place'), mark(TD, 'D', 'Sampled ancestor', mfc='white', mew=.8),
+heading(TB, 'Same inputs in RevBayes', [mark(TD, 'o', 'Fossil placement'), mark(TD, 'D', 'Sampled ancestor', mfc='white', mew=.8),
                                                         mark(TD, 'o', 'Hidden living species', mfc='white', mew=.8)])
 for i, n in enumerate(('Simulated', 'Bears', 'Acanthuriformes', 'Tetraodontiformes')): colhead(i, TB + .27, n)
-rowlabel(P1, 'Ages'); rowlabel(P2, 'Fossil places')
+rowlabel(P1, 'Ages'); rowlabel(P2, 'Fossil placements')
 ag, pl, lv, ba, bf = tsv('td_clade_ages.tsv'), tsv('td_fossil_places.tsv'), tsv('td_living_as_fossils.tsv'), tsv('tipdate_bears_ages.tsv'), tsv('tipdate_bears_free_fossils.tsv')
 dot = dict(s=7, lw=.25, edgecolor='white', alpha=.85, color=TD, zorder=3); ring = dict(s=11, facecolor='white', edgecolor=TD, lw=.7, zorder=4)
 ba = ba[~ba.clade.str.startswith('root')]; bf = bf[bf.status == 'placed']
@@ -109,9 +109,9 @@ heading(TC, 'Simulated early bursts')
 heading(TC, 'Published analyses', [mark(TD, 'o', 'Agrees'), mark(DIFF, 'D', 'Differs')], x=X[2] - .62, rule=False)
 fig.legend(handles=[Line2D([], [], marker=mk, ls='', ms=4, color=c, label=lab) for _, lab, c, mk in ARMS], frameon=False, loc='upper left', bbox_to_anchor=(X[0] / W, 1 - (TC + .265) / H),
            ncol=3, fontsize=Z['legend'], handletextpad=.1, columnspacing=.9, borderaxespad=0, borderpad=0, handlelength=1.1)
-colhead(2, TC + .27, 'Acanthuriformes'); colhead(3, TC + .27, 'Tetraodontiformes'); rowlabel(P3, 'Ages'); rowlabel(P4, 'Fossil places')
+colhead(2, TC + .27, 'Acanthuriformes'); colhead(3, TC + .27, 'Tetraodontiformes'); rowlabel(P3, 'Ages'); rowlabel(P4, 'Fossil placements')
 rt = tsv('td_rate_through_time.tsv'); CELLS = [('ctl', 'Constant\nrate'), ('e5', 'Early burst\n5\u00d7'), ('e15', 'Early burst\n15\u00d7'), ('t15', 'Slowdown\nfrom 15\u00d7')]; rng = np.random.default_rng(1)
-for top, k, lt, yl in ((P3, 'root_err_pct', '(k)', 'Root age error (%)'), (P4, 'p_true', '(l)', 'Probability of\nthe true place')):
+for top, k, lt, yl in ((P3, 'root_err_pct', '(k)', 'Root age error (%)'), (P4, 'p_true', '(l)', 'Probability of the\ntrue placement')):
     a = box(X[0], top, X[1] + S - X[0], S)
     for i, (c, _) in enumerate(CELLS):
         for jj, (arm, _, col, mk) in enumerate(ARMS):

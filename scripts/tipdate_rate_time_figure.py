@@ -1,11 +1,11 @@
-"""Figure of test 10g: root age and fossil places with one mean character rate and with a rate that changes through time.
+"""Figure of test 10g: root age and fossil placements with one mean character rate and with a rate that changes through time.
 usage: tipdate_rate_time_figure.py td_rate_through_time.tsv OUT.png"""
 import sys, csv, numpy as np, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 Z = list(csv.DictReader(open(sys.argv[1]), delimiter='\t')); C = [('ctl', 'Constant\nrate'), ('e5', 'Early burst\n5x'), ('e15', 'Early burst\n15x'), ('t15', 'Slowdown\nfrom 15x')]
 A = [('ln', 'One mean rate (default)', '#8a8984', 'o'), ('lntrend', 'Rate changes: trend', '#eda100', 's'), ('lnshift', 'Rate changes: shift', '#2a78d6', 'D')]
 plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 9.3, 'axes.labelsize': 9.9, 'axes.spines.top': False, 'axes.spines.right': False, 'text.color': '#0b0b0b', 'axes.edgecolor': '#c3c2b7', 'xtick.color': '#52514e', 'ytick.color': '#52514e'})
 f, ax = plt.subplots(1, 2, figsize=(9.2, 3.7), dpi=200); rng = np.random.default_rng(1)
-for q, k, t, y in ((ax[0], 'root_err_pct', 'A  Root age', 'Error of the root age (%)'), (ax[1], 'p_true', 'B  Fossil places', 'Probability of the true place')):
+for q, k, t, y in ((ax[0], 'root_err_pct', 'A  Root age', 'Error of the root age (%)'), (ax[1], 'p_true', 'B  Fossil placements', 'Probability of the true placement')):
     for i, (c, _) in enumerate(C):
         for j, (a, l, col, m) in enumerate(A):
             v = np.array([float(z[k]) for z in Z if z['cell'] == c and z['arm'] == a]); x = i + (j - 1) * .26

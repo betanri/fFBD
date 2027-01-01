@@ -47,21 +47,21 @@ for g, lab, c in GROUPS:
 aA.set(title='Clade ages', xlabel='Age in RevBayes (Ma)', ylabel='Age in TD-fFBD (Ma)'); tag(aA, 'A')
 fig.legend(handles=[Line2D([], [], marker='o', ls='', ms=4, color=c, alpha=1 if has(g) else .3, label=lab if has(g) else lab + ' (pending)') for g, lab, c in GROUPS],
            frameon=False, loc='upper center', bbox_to_anchor=(.575, 1.0), ncol=3, fontsize=7.25, handletextpad=.1, columnspacing=1.5)
-# B: probability of each place of each fossil
+# B: probability of each placement of each fossil
 square(aB, 1, [0, .5, 1])
 for g, lab, c in GROUPS:
     X = [r for r in PL if r['data'] == g]
     if X: aB.scatter([f(r['revbayes_prob']) for r in X], [f(r['td_ffbd_prob']) for r in X], color=c, **dot)
-aB.set(title='Fossil places', xlabel='Placement probability\nin RevBayes', ylabel='Placement probability\nin TD-fFBD'); tag(aB, 'B')
-# C: living species used as fossils, probability of the true place
+aB.set(title='Fossil placements', xlabel='Placement probability\nin RevBayes', ylabel='Placement probability\nin TD-fFBD'); tag(aB, 'B')
+# C: living species used as fossils, probability of the true placement
 square(aC, 1, [0, .5, 1])
 if LV: aC.scatter([f(r['p_true_place_revbayes']) for r in LV], [f(r['p_true_place_td_ffbd']) for r in LV], color='#e8743b', **{**dot, 's': 16})
-aC.set(title='Known places', xlabel='Probability of the true\nplace in RevBayes', ylabel='Probability of the true\nplace in TD-fFBD'); tag(aC, 'C')
+aC.set(title='Known placements', xlabel='Probability of the true\nplacement in RevBayes', ylabel='Probability of the true\nplacement in TD-fFBD'); tag(aC, 'C')
 
 # D, E: against the truth, by condition (dumbbells: TD-fFBD and RevBayes)
 y = np.arange(len(TR))[::-1]
 for a, kf, kr, title, xl, lim, ref in ((aD, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Ages vs truth', '95% intervals that include the true age', (.8, 1), .95),
-                                      (aE, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Fossil places vs truth', 'Probability of the true place', (.2, .8), None)):
+                                      (aE, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Fossil placements vs truth', 'Probability of the true placement', (.2, .8), None)):
     if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
     for yy, r in zip(y, TR):
         xf, xr = f(r[kf]), f(r[kr])
@@ -89,7 +89,7 @@ PARTS = [('no data', 'No data'), ('characters only', 'Characters only'), ('DNA o
 if PA:
     yp = np.arange(len(PARTS))[::-1]
     for a, k, title, xl in ((aF, 'age_mean_abs_diff_ma', 'Each part of the data: clade ages', 'TD-fFBD minus RevBayes (Ma, mean absolute)'),
-                            (aF2, 'places_mean_diff', 'Each part of the data: fossil places', 'Difference of fossil places (0 = same)')):
+                            (aF2, 'places_mean_diff', 'Each part of the data: fossil placements', 'Difference of fossil placements (0 = same)')):
         for (g, lab, c), dy in zip(GROUPS, (.2, 0, -.2)):
             for yy, (part, _) in zip(yp, PARTS):
                 r = next((r for r in PA if r['data'] == g and r['part'] == part), None)
@@ -107,7 +107,7 @@ else: pending(aF, 'F', 'Each part of the data'); pending(aF2, None, '')
 # G: sparse sets against the truth (small: each set; large: mean; hollow: RevBayes has not passed its stop rule)
 if SP:
     for a, kf, kr, title, xl, lim, ref in ((aG, 'age_coverage_td_ffbd', 'age_coverage_revbayes', 'Sparse sets: ages vs truth', '95% intervals that include the true age', (.8, 1), .95),
-                                          (aG2, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Sparse sets: places vs truth', 'Probability of the true place', (0, 1), None)):
+                                          (aG2, 'p_true_place_td_ffbd', 'p_true_place_revbayes', 'Sparse sets: placements vs truth', 'Probability of the true placement', (0, 1), None)):
         if ref: a.axvline(ref, color=LINE, lw=.8, zorder=0)
         xf = np.array([f(r[kf]) for r in SP]); a.scatter(xf, np.zeros(len(xf)) + .12, s=9, color=TD, alpha=.45, lw=0, zorder=2, clip_on=False)
         a.scatter([xf.mean()], [.12], s=26, color=TD, zorder=3, lw=.4, edgecolor='white', clip_on=False)

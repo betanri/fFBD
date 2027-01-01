@@ -70,14 +70,14 @@ def ages(a, letter, f, ref, who, m, labels, short):
 
 
 def places(a, letter, P, who, short):
-    """P: fossil, probability of the published best place in the published trees, the same in TD-fFBD, same best place?"""
+    """P: fossil, probability of the published best placement in the published trees, the same in TD-fFBD, same best placement?"""
     rng = np.random.default_rng(1); j = lambda v: np.clip(np.asarray(v, float), 0, 1) + rng.uniform(-.013, .013, len(v)); same = np.array(P.same, bool)
     a.axhline(.5, color=GREY, lw=.6, ls=':'); 
-    for k, c, mk, l in ((same, BLUE, 'o', 'same most probable place (%d)' % same.sum()), (~same, ORANGE, 'D', 'another place (%d)' % (~same).sum())):
+    for k, c, mk, l in ((same, BLUE, 'o', 'same most probable placement (%d)' % same.sum()), (~same, ORANGE, 'D', 'another placement (%d)' % (~same).sum())):
         a.scatter(j(P.ref_p[k]), j(P.p[k]), s=34, color=c, marker=mk, alpha=.65, lw=.5, edgecolor='white', label=l)
     a.set_xlim(-.04, 1.04); a.set_ylim(-.04, 1.04); a.set_aspect('equal'); style(a); a.legend(frameon=True, framealpha=.9, edgecolor='none', loc='center left', bbox_to_anchor=(0, .26), fontsize=8.5)
     a.set_xlabel('Placement probability in %s\n(%s' % tuple(who.split(' (', 1))); a.set_ylabel('Placement probability\nin TD-fFBD')
-    title(a, letter, short, 'each point is a fossil, at its published best place')
+    title(a, letter, short, 'each point is a fossil, at its published best placement')
 
 
 def ac_places(col):
@@ -111,21 +111,21 @@ if not PLAIN:
     fig, ax = plt.subplots(1, 3, figsize=(17, 7.8))
     print(ages(ax[0], 'A', 'tipdate_acanthuriformes_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl, 'Ages, tree from DNA only'))
     print(ages(ax[1], 'B', 'tipdate_acanthuriformes_her_topology_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl, 'Ages, published topology'))
-    places(ax[2], 'C', ac_places('dna_tree'), SA, 'Fossil places, tree from DNA only')
+    places(ax[2], 'C', ac_places('dna_tree'), SA, 'Fossil placements, DNA-only tree')
     lay_out(fig, ax, 17, 'Acanthuriformes: TD-fFBD against the published analysis', left=.076, right=.97, top=.835, bottom=.3, wspace=.4)
     plt.savefig(os.path.join(V, 'tipdate_acanthuriformes_vs_mrbayes_3ways.png'), dpi=150); plt.close()
     fig, ax = plt.subplots(1, 2, figsize=(12, 7.6))
     print(ages(ax[0], 'A', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl, 'Ages, tree from DNA only'))
-    places(ax[1], 'B', te_places(), TR, 'Fossil places')
+    places(ax[1], 'B', te_places(), TR, 'Fossil placements')
     lay_out(fig, ax, 12, 'Tetraodontiformes (matrix of Bannikov et al. 2017):\nTD-fFBD against the published analysis of a larger matrix', tx=-.17, ly=-.24, left=.105, right=.97, top=.825, bottom=.25, wspace=.34)
     plt.savefig(os.path.join(V, 'tipdate_tetraodontiformes_clades_vs_troyer.png'), dpi=150); plt.close()
 # the six panels together (16.5 in drawn, 6.5 in wide in print: axis labels 6.8 pt)
 fig, ax = plt.subplots(2, 3, figsize=(16.5, 14.0)); ax = ax.ravel()
 bears(ax[0], 'A'); sims(ax[1], 'B')
 ages(ax[2], 'C', 'tipdate_acanthuriformes_vs_mrbayes.tsv', 'mrbayes', SA, 70, acl, 'Acanthuriformes, ages')
-places(ax[3], 'D', ac_places('dna_tree'), SA, 'Acanthuriformes, fossil places')
+places(ax[3], 'D', ac_places('dna_tree'), SA, 'Acanthuriformes, fossil placements')
 ages(ax[4], 'E', 'tipdate_tetraodontiformes_clades_vs_troyer.tsv', 'troyer', TR, 160, tcl, 'Tetraodontiformes, ages')
-places(ax[5], 'F', te_places(), TR, 'Tetraodontiformes, fossil places')
+places(ax[5], 'F', te_places(), TR, 'Tetraodontiformes, fossil placements')
 ax[4].set_xticks(range(0, 161, 40)); ax[4].set_yticks(range(0, 161, 40))
 lay_out(fig, ax, 16.5, page=6.5, left=.072, right=.97, top=.962, bottom=.142, wspace=.38, hspace=.84)
 out = PLAIN or os.path.join(V, 'tipdate_validation.png'); plt.savefig(out, dpi=300 if PLAIN else 150); print('wrote', out)
